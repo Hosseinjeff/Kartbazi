@@ -1,0 +1,31 @@
+# Runs the whole test suite on GitHub, since the phone the game is written on
+# has no shell. Everything uses Node built-ins only (no npm install needed).
+# `test/deploy.test.js` validates docker-compose.yml with Docker when it is
+# available, and the compose file reads `.env`, so CI creates it from
+# `.env.example` exactly as DEPLOY.md tells the deploy host to do.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Create .env from the example (needed by docker compose config)
+        run: cp .env.example .env
+
+      - name: Engine, room, accounts, coins, WebSocket and deploy tests
+        run: npm test
+
+      - name: UI smoke test (both drivers with a DOM stub)
+        run: node test/ui-smoke.js both
