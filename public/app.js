@@ -7,9 +7,7 @@ import {
   BOT_NAMES,
   SUIT_FA,
   cardEl,
-  faNum,
   rankLabel,
-  renderTrumpBadge,
   sleep,
   trickWhoEl,
 } from './table-ui.js';
@@ -28,18 +26,15 @@ function setStatus(text) {
 function render() {
   const s = game.snapshot();
   // Scores: team 0 = you + bot 2, team 1 = bot 1 + bot 3.
-  $('scores').innerHTML =
-    `<span class="score-side">شما</span><b>${faNum(s.matchScores[0])}</b>` +
-    `<span class="dash">—</span><b>${faNum(s.matchScores[1])}</b>` +
-    `<span class="score-side">حریف</span>`;
-  $('matchInfo').textContent = `دست ${faNum(s.handNumber)} · تا ۱۱۵`;
-  renderTrumpBadge(
-    $('trump'),
-    s.trump,
-    s.currentBid === null
-      ? null
-      : `بالاترین پیشنهاد ${faNum(s.currentBid)} از ${s.highestBidder === 0 ? 'شما' : BOT_NAMES[s.highestBidder]}`,
-  );
+  $('scores').textContent =
+    `تیم شما (شما و بات ۲): ${s.matchScores[0]} امتیاز — تیم حریف: ${s.matchScores[1]} امتیاز`;
+  $('matchInfo').textContent = `دست ${s.handNumber} — هدف مسابقه: ۱۱۵ امتیاز`;
+  $('trump').textContent = s.trump
+    ? `حکم: ${SUIT_FA[s.trump]} ${SUIT_SYMBOL[s.trump]}`
+    : 'حکم هنوز مشخص نشده است';
+  if (s.currentBid !== null) {
+    $('trump').textContent += ` — بالاترین پیشنهاد: ${s.currentBid} (بازیکن ${s.highestBidder === 0 ? 'شما' : BOT_NAMES[s.highestBidder]})`;
+  }
 
   // Bot seats: card backs + tricks won.
   for (const p of [1, 2, 3]) {
@@ -54,9 +49,9 @@ function render() {
       }
       backs.appendChild(b);
     }
-    $('info' + p).textContent = `${faNum(s.hands[p].length)} ورق · ${faNum(s.tricksWon[p])} دست`;
+    $('info' + p).textContent = `دست‌های برده: ${s.tricksWon[p]}`;
   }
-  $('info0').textContent = `${faNum(s.hands[0].length)} ورق · ${faNum(s.tricksWon[0])} دست`;
+  $('info0').textContent = `دست‌های برده: ${s.tricksWon[0]}`;
 
   // Turn indicator glow on the active seat.
   const activePlayer =
@@ -78,13 +73,15 @@ function render() {
     );
   }
 
-  // Human hand.
+  // Human hand. Shelem hands arrive grouped by suit (sortHand); a
+  // visible gap between suit groups makes the grouping readable.
   const handEl = $('hand0');
   handEl.innerHTML = '';
   const hand = sortHand(s.hands[0], s.trump);
   const inDiscard = s.phase === 'discard' && s.bidder === 0;
   const inPlay = s.phase === 'playing' && game.currentPlayer() === 0;
   const legal = inPlay ? game.legalPlaysFor(0) : hand;
+  let prevSuit = null;
   for (const card of hand) {
     const isLegal = legal.some((c) => cardId(c) === cardId(card));
     const el = cardEl(card, {
@@ -95,6 +92,11 @@ function render() {
         (inDiscard && discardSelection.has(cardId(card))),
       markLegal: inPlay && isLegal,
     });
+    if (prevSuit !== null && card.suit !== prevSuit) {
+      el.classList.add('suit-gap');
+      el.style.marginInlineStart = '18px';
+    }
+    prevSuit = card.suit;
     // Hand fan: slight 3D rotation around the hand's center, staggered deal-in.
     const idx = hand.indexOf(card);
     const offset = idx - (hand.length - 1) / 2;
@@ -133,8 +135,7 @@ function renderBidPanel() {
   for (const amount of options) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.textContent = amount === 165 ? 'شلم! ۱۶۵' : faNum(amount);
-    btn.title = `پیشنهاد ${faNum(amount)}`;
+    btn.textContent = amount === 165 ? 'شلم! ۱۶۵' : `پیشنهاد ${amount}`;
     if (amount === 165) btn.classList.add('primary');
     btn.addEventListener('click', () => {
       game.bid(0, amount);

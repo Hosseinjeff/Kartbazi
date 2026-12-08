@@ -23,7 +23,7 @@ export class Lobby {
     this.accounts = accounts;
   }
 
-  create({ game, isPrivate, entryFee = 0 }) {
+  create({ game, isPrivate, entryFee = 0, mode = 'voice' }) {
     const id = randomId();
     // Private rooms get a 5-letter invite code; public rooms get one too
     // (harmless — the code is only shown to players inside the room).
@@ -38,6 +38,7 @@ export class Lobby {
       game,
       isPrivate,
       entryFee: fee,
+      mode: mode === 'silent' ? 'silent' : 'voice',
       opts: {
         ...this.roomOpts,
         accounts: this.accounts,
@@ -85,10 +86,16 @@ export class Lobby {
       try {
         const profile = this.accounts.publicProfile(seat.playerId);
         const won = wonById.get(seat.playerId);
+        const coinsNotice =
+          won === undefined
+            ? null
+            : result.rake > 0
+              ? `+${won} سکه بردی! (۱۰٪ حق میز: ${result.rake} سکه)`
+              : `+${won} سکه بردی!`;
         seat.send({
           type: 'profile',
           profile,
-          coinsNotice: won !== undefined ? `+${won} سکه بردی!` : null,
+          coinsNotice,
         });
       } catch {
         // A broken socket is detached by the server layer on close.

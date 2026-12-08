@@ -12,14 +12,58 @@ export const GIFT_RATE_MS = 5000;
 export const VOICE_PAYLOAD_MAX_LEN = 16 * 1024;
 
 // Free cosmetic gifts — never coins, never convertible to anything.
+// Priced gifts (tabs کلاسیک / خوراکی / اشیاء) charge the SENDER coins;
+// the coins go nowhere (a sink) and the recipient receives nothing.
 // id is what travels over the wire; emoji is what the table shows.
+// The 18 priced کلاسیک items are the exact list from the rebuild
+// contract (football 50 … ashtray 6000); the خوراکی/اشیاء items are
+// extra cosmetic gifts in the same spirit.
 export const GIFTS = [
-  { id: 'flower', emoji: '🌹', fa: 'گل' },
-  { id: 'trophy', emoji: '🏆', fa: 'جام' },
-  { id: 'clap', emoji: '👏', fa: 'تشویق' },
-  { id: 'heart', emoji: '❤️', fa: 'قلب' },
-  { id: 'crown', emoji: '👑', fa: 'تاج' },
+  // Free classics (price 0).
+  { id: 'flower', emoji: '🌹', fa: 'گل', tab: 'کلاسیک', price: 0 },
+  { id: 'trophy', emoji: '🏆', fa: 'جام', tab: 'کلاسیک', price: 0 },
+  { id: 'clap', emoji: '👏', fa: 'تشویق', tab: 'کلاسیک', price: 0 },
+  { id: 'heart', emoji: '❤️', fa: 'قلب', tab: 'کلاسیک', price: 0 },
+  { id: 'crown', emoji: '👑', fa: 'تاج', tab: 'کلاسیک', price: 0 },
+  // Priced classics.
+  { id: 'football', emoji: '⚽', fa: 'توپ فوتبال', tab: 'کلاسیک', price: 50 },
+  { id: 'american-football', emoji: '🏈', fa: 'توپ آمریکایی', tab: 'کلاسیک', price: 75 },
+  { id: 'red-car', emoji: '🚗', fa: 'ماشین قرمز', tab: 'کلاسیک', price: 100 },
+  { id: 'headphones', emoji: '🎧', fa: 'هدفون', tab: 'کلاسیک', price: 150 },
+  { id: 'christmas-tree', emoji: '🎄', fa: 'درخت کریسمس', tab: 'کلاسیک', price: 200 },
+  { id: 'butterfly', emoji: '🦋', fa: 'پروانه', tab: 'کلاسیک', price: 300 },
+  { id: 'fish', emoji: '🐟', fa: 'ماهی', tab: 'کلاسیک', price: 350 },
+  { id: 'saturn', emoji: '🪐', fa: 'زحل', tab: 'کلاسیک', price: 600 },
+  { id: 'rocket', emoji: '🚀', fa: 'موشک', tab: 'کلاسیک', price: 850 },
+  { id: 'skateboard', emoji: '🛹', fa: 'اسکیت‌بورد', tab: 'کلاسیک', price: 1100 },
+  { id: 'rose', emoji: '🌹', fa: 'رز', tab: 'کلاسیک', price: 1500 },
+  { id: 'parrot', emoji: '🦜', fa: 'طوطی', tab: 'کلاسیک', price: 1900 },
+  { id: 'fire-extinguisher', emoji: '🧯', fa: 'کپسول آتش‌نشانی', tab: 'کلاسیک', price: 2400 },
+  { id: 'cash-stack', emoji: '💵', fa: 'پول نقد', tab: 'کلاسیک', price: 2900 },
+  { id: 'trophy-gold', emoji: '🏆', fa: 'جام طلایی', tab: 'کلاسیک', price: 3500 },
+  { id: 'medal', emoji: '🎖', fa: 'مدال', tab: 'کلاسیک', price: 4100 },
+  { id: 'hookah', emoji: '💨', fa: 'قلیان', tab: 'کلاسیک', price: 5000 },
+  { id: 'ashtray', emoji: '🚬', fa: 'زیرسیگاری', tab: 'کلاسیک', price: 6000 },
+  // Food (خوراکی).
+  { id: 'cake', emoji: '🎂', fa: 'کیک', tab: 'خوراکی', price: 500 },
+  { id: 'coffee', emoji: '☕', fa: 'قهوه', tab: 'خوراکی', price: 250 },
+  { id: 'icecream', emoji: '🍦', fa: 'بستنی', tab: 'خوراکی', price: 400 },
+  { id: 'pizza', emoji: '🍕', fa: 'پیتزا', tab: 'خوراکی', price: 700 },
+  { id: 'strawberry', emoji: '🍓', fa: 'توت‌فرنگی', tab: 'خوراکی', price: 350 },
+  { id: 'burger', emoji: '🍔', fa: 'برگر', tab: 'خوراکی', price: 800 },
+  // Objects (اشیاء).
+  { id: 'watch', emoji: '⌚', fa: 'ساعت', tab: 'اشیاء', price: 1200 },
+  { id: 'sunglasses', emoji: '🕶', fa: 'عینک آفتابی', tab: 'اشیاء', price: 900 },
+  { id: 'guitar', emoji: '🎸', fa: 'گیتار', tab: 'اشیاء', price: 2500 },
+  { id: 'book', emoji: '📚', fa: 'کتاب', tab: 'اشیاء', price: 600 },
+  { id: 'camera', emoji: '📷', fa: 'دوربین', tab: 'اشیاء', price: 1800 },
+  { id: 'golden-key', emoji: '🔑', fa: 'کلید طلایی', tab: 'اشیاء', price: 2200 },
 ];
+
+// The gift catalog as sent to the client (censored room state).
+export function giftCatalog() {
+  return GIFTS.map((g) => ({ id: g.id, emoji: g.emoji, fa: g.fa, tab: g.tab, price: g.price }));
+}
 
 export function isGiftId(id) {
   return GIFTS.some((g) => g.id === id);

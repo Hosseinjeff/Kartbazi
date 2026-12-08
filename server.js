@@ -1,6 +1,7 @@
 // Static file server + multiplayer WebSocket server.
 // Serves public/ pages/assets and src/ engine modules, answers
-// GET /api/rooms with the public lobby list, GET /api/config with the
+// GET /api/rooms with the public lobby list, GET /api/leaderboard with
+// the top 20 players by wins, GET /api/config with the
 // public (secret-free) client config, GET /healthz and /readyz for the
 // monitoring watcher, and upgrades /ws to the game protocol (see
 // src/net.js). Node built-ins only, no dependencies.
@@ -31,7 +32,6 @@ const MIME = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.svg': 'image/svg+xml',
-  '.woff2': 'font/woff2',
 };
 
 export function createGameServer({ port = cfg.port, host = cfg.host, roomOpts = {}, dataDir = cfg.dataDir } = {}) {
@@ -60,6 +60,11 @@ export function createGameServer({ port = cfg.port, host = cfg.host, roomOpts = 
       };
       if (url.pathname === '/api/rooms' && req.method === 'GET') {
         json(200, lobby.listPublic());
+        return;
+      }
+      // Leaderboard: top 20 players by wins. Public, no auth.
+      if (url.pathname === '/api/leaderboard' && req.method === 'GET') {
+        json(200, accounts.topPlayers(20));
         return;
       }
       // Public client config (secret-free): TURN URL + LiveKit URL.

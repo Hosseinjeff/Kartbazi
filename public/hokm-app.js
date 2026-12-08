@@ -9,12 +9,10 @@ import {
   $,
   BOT_NAMES,
   SUIT_FA,
+  SUIT_SYMBOL,
   cardEl,
-  faNum,
   rankLabel,
-  renderTrumpBadge,
   sleep,
-  suitMark,
   trickWhoEl,
 } from './table-ui.js';
 
@@ -38,18 +36,14 @@ function setStatus(text) {
 function render() {
   const s = game.snapshot();
   // Scores: team 0 = you + bot 2, team 1 = bot 1 + bot 3.
-  $('scores').innerHTML =
-    `<span class="score-side">شما</span><b>${faNum(s.matchPoints[0])}</b>` +
-    `<span class="dash">—</span><b>${faNum(s.matchPoints[1])}</b>` +
-    `<span class="score-side">حریف</span>`;
+  $('scores').textContent =
+    `تیم شما (شما و بات ۲): ${s.matchPoints[0]} امتیاز — تیم حریف: ${s.matchPoints[1]} امتیاز`;
   $('matchInfo').textContent =
-    `دست ${faNum(s.roundNumber)} · ${faNum(s.teamTricks[0])}–${faNum(s.teamTricks[1])} · تا ۷`;
+    `دست ${s.roundNumber} — این دست: تیم شما ${s.teamTricks[0]} از ۷ | تیم حریف ${s.teamTricks[1]} از ۷ — هدف مسابقه: ۷ امتیاز`;
   const rulerName = s.ruler === null ? '—' : nameFor(s.ruler);
-  renderTrumpBadge(
-    $('trump'),
-    s.trump,
-    s.trump ? `حاکم: ${rulerName}` : `حاکم: ${rulerName} — در حال انتخاب حکم…`,
-  );
+  $('trump').textContent = s.trump
+    ? `حکم: ${SUIT_FA[s.trump]} ${SUIT_SYMBOL[s.trump]} — حاکم: ${rulerName}`
+    : `حاکم: ${rulerName} — در حال انتخاب حکم…`;
 
   // Ruler crown on the ruler's seat name.
   for (const p of [0, 1, 2, 3]) {
@@ -70,9 +64,9 @@ function render() {
       }
       backs.appendChild(b);
     }
-    $('info' + p).textContent = `${faNum(s.hands[p].length)} ورق · ${faNum(s.tricksWon[p])} دست`;
+    $('info' + p).textContent = `دست‌های برده: ${s.tricksWon[p]}`;
   }
-  $('info0').textContent = `${faNum(s.hands[0].length)} ورق · ${faNum(s.tricksWon[0])} دست`;
+  $('info0').textContent = `دست‌های برده: ${s.tricksWon[0]}`;
 
   // Turn indicator glow on the active seat.
   const activePlayer =
@@ -91,12 +85,15 @@ function render() {
     trickEl.appendChild(trickWhoEl(play, nameFor(play.player)));
   }
 
-  // Human hand.
+  // Human hand. The display sort groups by suit (sortHand); a visible
+  // gap between suit groups makes the grouping readable. The deal
+  // itself stays fully random (engine shuffle — untouched).
   const handEl = $('hand0');
   handEl.innerHTML = '';
   const hand = sortHand(s.hands[0], s.trump);
   const inPlay = s.phase === 'playing' && game.currentPlayer() === 0;
   const legal = inPlay ? game.legalPlaysFor(0) : hand;
+  let prevSuit = null;
   for (const card of hand) {
     const isLegal = legal.some((c) => cardId(c) === cardId(card));
     const el = cardEl(card, {
@@ -105,6 +102,11 @@ function render() {
       selected: selectedCardId === cardId(card),
       markLegal: inPlay && isLegal,
     });
+    if (prevSuit !== null && card.suit !== prevSuit) {
+      el.classList.add('suit-gap');
+      el.style.marginInlineStart = '18px';
+    }
+    prevSuit = card.suit;
     // Hand fan: slight 3D rotation around the hand's center, staggered deal-in.
     const idx = hand.indexOf(card);
     const offset = idx - (hand.length - 1) / 2;
@@ -135,7 +137,7 @@ function renderTrumpPanel() {
   for (const suit of SUITS) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.innerHTML = `<span class="pip">${suitMark(suit)}</span>${SUIT_FA[suit]}`;
+    btn.textContent = `${SUIT_SYMBOL[suit]} ${SUIT_FA[suit]}`;
     if (suit === 'H' || suit === 'D') btn.classList.add('red-suit');
     btn.addEventListener('click', () => {
       try {
@@ -218,7 +220,7 @@ function showRoundResult() {
     <h2>${matchOver ? 'پایان مسابقه' : 'پایان دست'}</h2>
     <p>${winnerName} این دست را برد (${r.tricksTeam0} - ${r.tricksTeam1} دست) و ${r.points} امتیاز گرفت.</p>
     <p>${kotText}</p>
-    <p>حکم این دست: ${SUIT_FA[r.trump]} — حاکم: ${nameFor(r.ruler)}</p>
+    <p>حکم این دست: ${SUIT_FA[r.trump]} ${SUIT_SYMBOL[r.trump]} — حاکم: ${nameFor(r.ruler)}</p>
     <p>امتیاز مسابقه — تیم شما: ${game.matchPoints[0]} | تیم حریف: ${game.matchPoints[1]}</p>
     <p>${matchWinnerText}</p>`;
   const btn = document.createElement('button');

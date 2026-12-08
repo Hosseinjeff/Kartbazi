@@ -99,14 +99,22 @@ const matchDone = await a.waitForState(
   'full Shelem match to finish',
 );
 assert.ok(matchDone.matchWinnerTeam === 0 || matchDone.matchWinnerTeam === 1, 'match has a winner team');
-// No house cut: coins are conserved across the match (payments + payout).
+// 10% table rake: coins are conserved minus the rake (payments + payout).
 const total = coins('test-a1111111') + coins('test-b2222222');
-assert.equal(total, 600 + 1000, 'pot pays out whole — no house cut');
+assert.equal(total, 600 + 1000 - 20, 'pot pays out minus the 20-coin rake on a 200 pot');
 const winnerId = matchDone.matchWinnerTeam === 0 ? 'test-a1111111' : 'test-b2222222';
 const loserId = winnerId === 'test-a1111111' ? 'test-b2222222' : 'test-a1111111';
-// Each team has exactly one human here, so the winner takes the whole pot.
-assert.equal(coins(winnerId), (winnerId === 'test-a1111111' ? 500 : 900) + 200, 'winner takes the 200-coin pot');
+// Each team has exactly one human here, so the winner takes the whole payout.
+assert.equal(coins(winnerId), (winnerId === 'test-a1111111' ? 500 : 900) + 180, 'winner takes the 180-coin payout');
 assert.equal(coins(loserId), loserId === 'test-a1111111' ? 500 : 900, 'loser keeps what is left');
+// The winner is told the payout and the rake in Persian.
+const winnerClient = winnerId === 'test-a1111111' ? a : b;
+const notice = await winnerClient.waitFor(
+  (m) => m.type === 'profile' && typeof m.coinsNotice === 'string' && m.coinsNotice.includes('حق میز'),
+  5000,
+  'settle notice with rake',
+);
+assert.match(notice.coinsNotice, /\+180 سکه بردی! \(۱۰٪ حق میز: 20 سکه\)/, 'notice states payout and rake');
 assert.equal(accounts.get(winnerId).wins, 1, 'win is recorded');
 assert.equal(accounts.get(winnerId).gamesPlayed, 1);
 assert.equal(accounts.get(loserId).losses, 1);
@@ -143,6 +151,16 @@ await g.waitFor((m) => m.type === 'left', 5000, 'guest leaves');
 g.send({ type: 'create', game: 'shelem', private: false, entryFee: 100, name: 'مهمان' });
 const guestFee = await g.waitFor((m) => m.type === 'error', 5000, 'guest refused a paid table');
 assert.match(guestFee.message, /شناسایی/, 'paid tables require an account');
+
+// --- leaderboard endpoint ---------------------------------------------------------
+const lbRes = await fetch(`http://127.0.0.1:${port}/api/leaderboard`);
+assert.equal(lbRes.status, 200, 'leaderboard answers 200');
+const board = await lbRes.json();
+assert.ok(Array.isArray(board), 'leaderboard is a list');
+assert.ok(board.length >= 1, 'the match winner is on the board');
+assert.equal(board[0].wins, 1, 'top of the board has 1 win');
+assert.ok('name' in board[0] && 'level' in board[0] && 'gamesPlayed' in board[0], 'board rows carry name/level/wins/gamesPlayed');
+assert.ok(board.length <= 20, 'at most 20 rows');
 
 for (const cl of [a, b, c, d, g]) cl.close();
 await close();

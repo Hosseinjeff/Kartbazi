@@ -21,6 +21,40 @@ const adBtn = $('adBtn');
 const adSlotEl = $('adSlot');
 const adCountEl = $('adCount');
 
+// ۱۰٪ حق میز از جایزه کم می‌شود (قرارداد 0.7.0).
+const RAKE_RATE = 0.10;
+
+// جایزهٔ میز: ۴ بازیکن ورودی می‌دهند، ۱۰٪ حق میز کم می‌شود.
+function potPreview(entryFee) {
+  const pot = 4 * entryFee;
+  return pot - Math.floor(pot * RAKE_RATE);
+}
+
+function modeFa(mode) {
+  return mode === 'silent' ? 'سکوت' : 'ویس‌چت';
+}
+
+function renderTopbar() {
+  const name = (profile && profile.name) || (nameInput.value.trim() || 'بازیکن');
+  $('topName').textContent = name;
+  $('topAvatar').textContent = (name.trim()[0] || 'ب').toUpperCase();
+  $('topLevel').textContent = fa(profile ? profile.level : 1);
+  if (profile && typeof profile.xpIntoLevel === 'number' && profile.xpPerLevel) {
+    $('topXpFill').style.width = `${Math.round((profile.xpIntoLevel / profile.xpPerLevel) * 100)}%`;
+    $('topXpText').textContent = `${fa(profile.xpIntoLevel)} / ${fa(profile.xpPerLevel)}`;
+  }
+  $('topCoins').textContent = profile ? fa(profile.coins) : '…';
+  $('topDiamonds').textContent = profile ? fa(profile.diamonds ?? 0) : '…';
+  $('topVip').classList.toggle('active', !!(profile && profile.vip));
+}
+
+// پیش‌انتخاب بازی و حالت از ?game=&mode= (از کارت‌های خانه می‌آید).
+const urlParams = new URLSearchParams(location.search);
+const urlGame = urlParams.get('game');
+if (urlGame === 'shelem' || urlGame === 'hokm') $('createGame').value = urlGame;
+const urlMode = urlParams.get('mode');
+if (urlMode === 'silent' || urlMode === 'voice') $('createMode').value = urlMode;
+
 function fa(n) {
   return Number(n).toLocaleString('fa-IR');
 }
@@ -54,6 +88,7 @@ let wsReady = false;
 const pendingSends = [];
 
 function renderWallet() {
+  renderTopbar();
   if (!profile) {
     coinsEl.textContent = '…';
     dailyBtn.disabled = true;
@@ -102,8 +137,10 @@ function connect() {
       if (msg.coinsNotice) setStatus(msg.coinsNotice);
       renderWallet();
     } else if (msg.type === 'dailyResult') {
-      if (msg.granted) setStatus(`+${fa(msg.amount)} سکهٔ روزانه گرفتی! (روز ${fa(msg.streak)} از ۷)`);
-      else setStatus('سکهٔ روزانهٔ امروز را گرفته‌ای؛ فردا دوباره بیا.');
+      if (msg.granted) {
+        const dia = msg.diamonds ? ` و +${fa(msg.diamonds)} الماس` : '';
+        setStatus(`+${fa(msg.amount)} سکهٔ روزانه گرفتی! (روز ${fa(msg.streak)} از ۷)${dia}`);
+      } else setStatus('سکهٔ روزانهٔ امروز را گرفته‌ای؛ فردا دوباره بیا.');
     } else if (msg.type === 'adResult') {
       if (msg.granted) setStatus(`+${fa(msg.coins)} سکه از تبلیغ گرفتی! (${fa(msg.remaining)} بار دیگر امروز)`);
       else setStatus('تبلیغ امروز تمام شد؛ فردا دوباره بیا.');
@@ -145,16 +182,27 @@ function renderRooms(rooms) {
   }
   for (const room of rooms) {
     const row = document.createElement('div');
-    row.className = 'room-row';
+    row.className = 'room-row available';
     const info = document.createElement('div');
     info.className = 'room-info';
     const players = room.players.length > 0 ? room.players.join('، ') : 'هنوز کسی نیست';
-    const feeText = room.entryFee > 0 ? ` — ورودی: ${fa(room.entryFee)} سکه` : ' — رایگان';
+    const fee = Number(room.entryFee) || 0;
+    const feeText = fee > 0 ? ` — ورودی: ${fa(fee)} سکه` : ' — رایگان';
+    const potText = fee > 0
+      ? `<span class="room-pot">🏆 جایزهٔ میز: ${fa(potPreview(fee))} سکه</span>`
+      : '<span class="room-pot"><span class="pot-free">بدون جایزه — بازی دوستانه</span></span>';
+    // mode ممکن است هنوز روی سرور نباشد؛ پیش‌فرض ویس‌چت.
+    const mode = room.mode === 'silent' ? 'silent' : 'voice';
+    const modeLabel = room.modeFa || modeFa(mode);
+    const modeIcon = mode === 'silent' ? '🔇' : '🎙';
     info.innerHTML =
-      `<strong>${room.gameFa}</strong> — ${players} ` +
-      `<span class="room-seats">(${room.humanCount} بازیکن، ${room.openSeats} صندلی خالی)${feeText}</span>`;
+      `<strong>${room.gameFa}</strong> ` +
+      `<span class="mode-badge ${mode}">${modeIcon} ${modeLabel}</span> — ${players} ` +
+      `<span class="room-seats">(${room.humanCount} بازیکن، ${room.openSeats} صندلی خالی)${feeText}</span>` +
+      potText;
     const btn = document.createElement('button');
     btn.type = 'button';
+    btn.className = 'btn-green';
     btn.textContent = 'پیوستن';
     btn.addEventListener('click', () => {
       if (room.entryFee > 0 && profile && profile.coins < room.entryFee) {
@@ -179,6 +227,7 @@ $('createBtn').addEventListener('click', () => {
   send({
     type: 'create',
     game: $('createGame').value,
+    mode: $('createMode').value,
     private: $('createPrivate').checked,
     entryFee: fee,
     name: playerName(),
@@ -237,6 +286,7 @@ $('adCancelBtn').addEventListener('click', () => {
 });
 
 nameInput.addEventListener('change', () => {
+  renderTopbar();
   send({ type: 'identify', playerId: playerId(), name: playerName() });
 });
 

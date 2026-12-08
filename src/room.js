@@ -19,6 +19,7 @@ import { ShelemGame, cardId, teamOf } from './shelem.js';
 import { HokmGame } from './hokm.js';
 import { botMove } from './bot.js';
 import { hokmBotMove } from './hokmBot.js';
+import { RAKE_RATE, levelFor } from './accounts.js';
 import {
   CHAT_MAX_LEN,
   CHAT_RATE_MS,
@@ -26,6 +27,7 @@ import {
   VOICE_PAYLOAD_MAX_LEN,
   filterProfanity,
   giftById,
+  giftCatalog,
   isGiftId,
 } from './social.js';
 
@@ -39,6 +41,8 @@ export const RECONNECT_WINDOW_MS = 10 * 60 * 1000; // seat reserved 10 min
 
 const BOT_NAMES = { 0: 'بات ۱', 1: 'بات ۲', 2: 'بات ۳', 3: 'بات ۴' };
 const GAME_FA = { shelem: 'شلم', hokm: 'حکم' };
+export const ROOM_MODES = ['silent', 'voice'];
+const MODE_FA = { silent: 'سکوت', voice: 'ویس‌چت' };
 
 function randomToken() {
   return randomBytes(8).toString('hex');
@@ -59,13 +63,16 @@ function botDelayMs() {
 }
 
 export class Room {
-  constructor({ id, code, game, isPrivate, entryFee = 0, opts = {} }) {
+  constructor({ id, code, game, isPrivate, entryFee = 0, mode = 'voice', opts = {} }) {
     if (game !== 'shelem' && game !== 'hokm') throw new Error(`unknown game ${game}`);
     this.id = id;
     this.code = code;
     this.game = game;
     this.isPrivate = Boolean(isPrivate);
     this.entryFee = Number(entryFee) || 0;
+    // 'silent' tables allow no chat and no voice (server-enforced);
+    // gifts stay allowed in both modes.
+    this.mode = mode === 'silent' ? 'silent' : 'voice';
     this.accounts = opts.accounts || null; // charge/refund/settle (null = free tables only)
     this.onMatchEnd = opts.onMatchEnd || null;
     this.settled = false; // the pot is paid out exactly once per match
@@ -210,6 +217,7 @@ export class Room {
   sendChat(seatIndex, rawText) {
     const seat = this.seats[seatIndex];
     if (!seat || seat.isBot || !seat.connected) throw new Error('not at table');
+    if (this.mode === 'silent') throw new Error('silent table');
     if (this.mutedSeats.has(seatIndex)) throw new Error('muted by host');
     const text = String(rawText ?? '').trim();
     if (!text) throw new Error('empty chat');
@@ -249,8 +257,12 @@ export class Room {
     }
   }
 
-  // A free cosmetic gift (never coins) to another human at the table.
-  // Shows as a floating animation over the target's avatar.
+  // A cosmetic gift to another human at the table. Free gifts (price 0)
+  // cost nothing. A priced gift charges the SENDER via the accounts
+  // store — the coins go nowhere (a sink) and the recipient receives
+  // no coins. Without an accounts store (or without an account on this
+  // seat) only free gifts are allowed. Shows as a floating animation
+  // over the target's avatar.
   sendGift(fromSeat, toSeat, giftId) {
     const from = this.seats[fromSeat];
     if (!from || from.isBot || !from.connected) throw new Error('not at table');
@@ -262,17 +274,22 @@ export class Room {
     if (!target || target.isBot) throw new Error('gift target must be human');
     if (toSeat === fromSeat) throw new Error('cannot gift yourself');
     if (!isGiftId(giftId)) throw new Error('unknown gift');
+    const gift = giftById(giftId);
+    // Rate limit first: a rejected attempt must never take coins.
     const now = Date.now();
     if (now - this.giftLastAt[fromSeat] < GIFT_RATE_MS) {
       throw new Error('gift rate limited');
     }
+    if (gift.price > 0) {
+      if (!this.accounts || !from.playerId) throw new Error('gift needs account');
+      this.accounts.charge(from.playerId, gift.price); // throws 'not enough coins' when short
+    }
     this.giftLastAt[fromSeat] = now;
-    const gift = giftById(giftId);
     for (const viewer of this.seats) {
       if (viewer.isBot || !viewer.connected || !viewer.send) continue;
       if (viewer.blocked.has(fromSeat)) continue;
       try {
-        viewer.send({ type: 'gift', from: fromSeat, to: toSeat, giftId, emoji: gift.emoji });
+        viewer.send({ type: 'gift', from: fromSeat, to: toSeat, giftId, emoji: gift.emoji, price: gift.price });
       } catch {
         // ignore
       }
@@ -387,6 +404,7 @@ export class Room {
   relayVoice(fromSeat, toSeat, payload) {
     const from = this.seats[fromSeat];
     if (!from || from.isBot || !from.connected) throw new Error('not at table');
+    if (this.mode === 'silent') throw new Error('silent table');
     if (this.mutedSeats.has(fromSeat)) throw new Error('voice muted');
     if (!Number.isInteger(toSeat) || toSeat < 0 || toSeat > 3) {
       throw new Error('bad voice target');
@@ -705,32 +723,59 @@ export class Room {
   #censoredState(forSeat, notice) {
     const g = this.engine;
     const snap = g ? g.snapshot() : null;
-    const players = this.seats.map((s) => ({
-      seat: s.seat,
-      name: s.name,
-      isBot: s.isBot,
-      connected: s.isBot ? true : s.connected,
-      isYou: s.seat === forSeat,
-    }));
-    // The viewer's own equipped cosmetics (card back + felt); bots and
-    // players without an account see the defaults.
-    let cosmetics = { back: 'back-classic', felt: 'felt-classic' };
+    // Coins + level per seat: humans with an account show their real
+    // wallet and level; bots (and guests without an account) show their
+    // display-only stake — the entry fee — at level 1.
+    const players = this.seats.map((s) => {
+      let coins = this.entryFee;
+      let level = 1;
+      if (this.accounts && s.playerId) {
+        const p = this.accounts.get(s.playerId);
+        if (p) {
+          coins = p.coins;
+          level = levelFor(p.xp);
+        }
+      }
+      return {
+        seat: s.seat,
+        name: s.name,
+        isBot: s.isBot,
+        connected: s.isBot ? true : s.connected,
+        isYou: s.seat === forSeat,
+        coins,
+        level,
+      };
+    });
+    // The viewer's own equipped cosmetics (card back + felt + avatar);
+    // bots and players without an account see the defaults.
+    let cosmetics = { back: 'back-classic', felt: 'felt-classic', avatar: 'avatar-classic' };
     const viewer = this.seats[forSeat];
     if (this.accounts && viewer && viewer.playerId) {
       const p = this.accounts.get(viewer.playerId);
-      if (p) cosmetics = { back: p.shop.back, felt: p.shop.felt };
+      if (p) cosmetics = { back: p.shop.back, felt: p.shop.felt, avatar: p.shop.avatar || 'avatar-classic' };
     }
+    // Pot math (same as settlement): pot = paid seats × entry fee,
+    // rake = floor(pot × 10%), payout = pot − rake.
+    const pot = this.seats.filter((s) => s.paid).length * this.entryFee;
+    const rake = Math.floor(pot * RAKE_RATE);
+    const payout = pot - rake;
     const base = {
       roomId: this.id,
       code: this.code,
       game: this.game,
       gameFa: GAME_FA[this.game],
       isPrivate: this.isPrivate,
+      mode: this.mode,
+      modeFa: MODE_FA[this.mode],
       status: this.status,
       seat: forSeat,
       players,
       cosmetics,
       entryFee: this.entryFee,
+      pot,
+      rake,
+      payout,
+      gifts: giftCatalog(),
       hostSeat: this.hostSeat,
       mutedSeats: [...this.mutedSeats],
       blockedSeats: viewer ? [...viewer.blocked] : [],
@@ -899,6 +944,8 @@ export class Room {
       game: this.game,
       gameFa: GAME_FA[this.game],
       isPrivate: this.isPrivate,
+      mode: this.mode,
+      modeFa: MODE_FA[this.mode],
       entryFee: this.entryFee,
       status: this.status,
       humanCount: this.humanCount(),

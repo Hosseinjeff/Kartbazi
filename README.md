@@ -14,7 +14,7 @@
 - **پیکربندی:** همهٔ هاست/پورت/آدرس در `src/config.js` از متغیرهای محیطی
   خوانده می‌شود (`.env.example` را ببینید). پیش‌فرض‌های محلی بدون تغییر
   مانده‌اند — `npm start` مثل قبل روی `http://localhost:8080` کار می‌کند.
-- **داکر:** `Dockerfile` (Node 22 slim، کاربر غیرروت `node`) و
+- **داکر:** `Dockerfile` (Node 20 slim، کاربر غیرروت `node`) و
   `docker-compose.yml` فقط سرور بازی را بالا می‌آورند؛ دادهٔ بازیکن‌ها در
   والیوم `pasur-data` می‌ماند. روی این دستگاه داکر نیست، پس فایل‌ها با
   بازبینی + تست تأیید شده‌اند؛ روی سرور `docker compose config -q` را اجرا کنید.
@@ -36,8 +36,7 @@ npm start
 # then open http://localhost:8080
 ```
 
-Or without npm: `node server.js` (Node >= 22, built-ins only — the tests
-use Node's built-in `WebSocket` client, which 22 has and 20 does not).
+Or without npm: `node server.js` (Node >= 18, built-ins only).
 The home page is a game picker (شلم / حکم); Pasur is listed as coming soon.
 The lobby is at `/lobby.html`: create a table, join an open table, or
 join a private table with its 5-letter code. Two browser windows on
@@ -56,14 +55,23 @@ The profile + shop page is at `/profile.html`.
   می‌شود.
 - **میزهای با ورودی:** هنگام ساختن میز ورودی را انتخاب کنید: رایگان،
   ۵۰، ۱۰۰، ۲۵۰، ۵۰۰ یا ۱٬۰۰۰ سکه. ورودی هنگام پیوستن کم می‌شود؛
-  ترک میز پیش از شروع پس می‌دهد. تیم برنده کل ورودی میز را بین
-  بازیکنان انسانی‌اش تقسیم می‌کند؛ بدون کارمزد. سکهٔ کم باشد، میز
+  ترک میز پیش از شروع پس می‌دهد. از کل ورودی میز، ۱۰٪ حق میز کم
+  می‌شود و بقیه بین بازیکنان انسانی تیم برنده تقسیم می‌شود؛ اگر تقسیم
+  مساوی نشد، باقیمانده به اولین برنده می‌رسد. سکهٔ کم باشد، میز
   با پیام فارسی رد می‌کند و راه گرفتن سکه را می‌گوید.
-- **بازی با ربات رایگان است** — میزهای تمرینی هیچ ورودی ندارند و
-  به حساب نیازی نیست.
-- **فروشگاه:** فقط ظاهری — پشت کارت (۵ طرح) و نمد میز (۵ رنگ) با
-  سکه خریده می‌شود؛ خرید خودکار می‌پوشد؛ در پروفایل قابل تعویض است؛
-  سر میز آنلاین نشان داده می‌شود. هیچ آیتمی در برد و باخت اثر ندارد.
+- **میز سکوت / ویس‌چت:** هر میز یکی از این دو حالت را دارد؛ در میز
+  سکوت چت و ویس سرور رد می‌شود، ولی هدیه آزاد است.
+- **الماس:** هر حساب جدید ۰ الماس دارد؛ روز ۷ چرخهٔ سکهٔ روزانه
+  ۱۰ الماس هم می‌دهد. الماس برای آیتم‌های لاکچری فروشگاه خرج می‌شود.
+- **فروشگاه:** فقط ظاهری — پشت کارت و نمد میز و آواتار با سکه یا الماس
+  خریده می‌شود؛ خرید خودکار می‌پوشد؛ در پروفایل قابل تعویض است؛
+  سر میز آنلاین نشان داده می‌شود. بستهٔ سکه با الماس خریده می‌شود و
+  قابل تکرار است؛ تقویت تجربه (×۲ برای ۵ مسابقه یا ×۳ برای ۱۰ مسابقه)
+  تجربهٔ مسابقه را چند برابر می‌کند؛ بستهٔ شکلک VIP برای ۷ روز
+  ۱٬۰۰۰ سکه است. آیتم‌های لاکچری ۲۵٬۰۰۰ تا ۱۰۰٬۰۰۰ سکه یا ۲۵ تا
+  ۱۰۰ الماس قیمت دارند. هیچ آیتمی در برد و باخت اثر ندارد.
+- **رده‌بندی:** `GET /api/leaderboard` بیست بازیکن برتر را بر اساس
+  تعداد برد نشان می‌دهد.
 - **تبلیغ جایزه‌دار:** فعلاً جای خالیِ واضح (نمایشی) است: ۵ ثانیه
   شمارش معکوس، بعد ۱۰۰ سکه، حداکثر ۵ بار در روز. شبکهٔ تبلیغ واقعی
   بعداً با همان پیام `adWatch` وصل می‌شود.
@@ -161,7 +169,7 @@ The profile + shop page is at `/profile.html`.
 | --- | --- |
 | `package.json` | Project metadata; `npm test` / `npm start` |
 | `server.js` | Tiny dependency-free static server (Node built-ins only); serves `public/` pages/assets and `src/` engine modules; `GET /api/rooms` public lobby list; WebSocket on `/ws`; owns the accounts store (`data/players.json`) |
-| `src/accounts.js` | Guest accounts + wallet: 1,000 starting coins, 7-day daily ladder, rewarded-ad grants (max 5/day), cosmetics shop, XP/levels, achievements, match settlement (pot split, no house cut) — JSON file store |
+| `src/accounts.js` | Guest accounts + wallet: 1,000 starting coins, 7-day daily ladder (day 7 also grants 10 diamonds), rewarded-ad grants (max 5/day), cosmetics shop (backs/felts/avatars/boosts/coin packs/sticker pack, coins or diamonds), XP/levels, achievements, match settlement (pot split minus 10% table rake) — JSON file store |
 | `src/ws.js` | Minimal WebSocket server on Node built-ins only (RFC 6455 handshake, frame codec, ping/pong/close, fragmented messages, 1 MB cap) |
 | `src/room.js` | One table: server-side dealing, server-validated moves, censored states, reconnect by seat token, bot substitution, 30 s turn timer, entry-fee charge/refund, pot settlement hook |
 | `src/lobby.js` | Lobby: create/list/get/get-by-code, public list, prune idle empty rooms after 10 min, entry-fee validation, match settlement + profile push |

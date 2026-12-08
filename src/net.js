@@ -5,7 +5,7 @@
 //
 // Client -> server:
 //   { type: 'identify', playerId, name } — register the guest account
-//   { type: 'create', game: 'shelem'|'hokm', private: bool, entryFee, name }
+//   { type: 'create', game: 'shelem'|'hokm', private: bool, entryFee, mode: 'silent'|'voice', name }
 //   { type: 'join', roomId, name }
 //   { type: 'joinCode', code, name }
 //   { type: 'rejoin', roomId, token }
@@ -18,8 +18,8 @@
 //   { type: 'shopEquip', itemId } — equip an owned cosmetic item
 //   { type: 'adWatch' }          — claim the rewarded-ad grant (the
 //                                  client shows the placeholder first)
-//   { type: 'chat', text }       — table-only chat (filtered, rate-limited)
-//   { type: 'gift', to, giftId } — free cosmetic gift to a seat
+//   { type: 'chat', text }       — table-only chat (filtered, rate-limited; silent tables reject it)
+//   { type: 'gift', to, giftId } — cosmetic gift to a seat (priced gifts charge the sender's coins)
 //   { type: 'report', target, reason } — report a player (moderation log)
 //   { type: 'block' | 'unblock', target } — stop receiving a player's chat/gifts/voice
 //   { type: 'hostMute', target, muted } — host mutes a seat for the table
@@ -179,7 +179,15 @@ export function handleConnection(lobby, conn, accounts = null) {
             send({ type: 'error', message: 'برای خرید اول شناسایی شوید.' });
             break;
           }
-          const result = accounts.buyItem(state.playerId, String(msg.itemId || ''));
+          let result;
+          try {
+            result = accounts.buyItem(state.playerId, String(msg.itemId || ''));
+          } catch (err) {
+            // Shop funds errors get a shop message, not the entry-fee one.
+            if (err && err.message === 'not enough coins') throw new Error('shop not enough coins');
+            if (err && err.message === 'not enough diamonds') throw new Error('shop not enough diamonds');
+            throw err;
+          }
           send({ type: 'shopResult', action: 'buy', ...result });
           sendProfile(result.bought ? 'آیتم خریده شد و پوشیده شد.' : null);
           break;
@@ -213,6 +221,7 @@ export function handleConnection(lobby, conn, accounts = null) {
             game: msg.game,
             isPrivate: Boolean(msg.private),
             entryFee: Number(msg.entryFee) || 0,
+            mode: msg.mode === 'silent' ? 'silent' : 'voice',
           });
           joinRoom(room, String(msg.name || 'بازیکن').slice(0, 24));
           break;
@@ -282,7 +291,14 @@ export function handleConnection(lobby, conn, accounts = null) {
         }
         case 'gift': {
           if (!state.room || state.seat === null) throw new Error('you are not at a table');
-          state.room.sendGift(state.seat, Number(msg.to), String(msg.giftId || ''));
+          try {
+            state.room.sendGift(state.seat, Number(msg.to), String(msg.giftId || ''));
+          } catch (err) {
+            // A gift the sender cannot afford gets a gift message, not
+            // the entry-fee one.
+            if (err && err.message === 'not enough coins') throw new Error('gift not enough coins');
+            throw err;
+          }
           break;
         }
         case 'report': {
@@ -366,6 +382,18 @@ export function handleConnection(lobby, conn, accounts = null) {
         send({ type: 'error', message: 'این بازیکن را نمی‌شود بی‌صدا کرد.' });
       } else if (err && err.message === 'cannot mute yourself') {
         send({ type: 'error', message: 'نمی‌توانید خودتان را بی‌صدا کنید.' });
+      } else if (err && err.message === 'silent table') {
+        send({ type: 'error', message: 'در میز سکوت نمی‌شود حرف زد یا چت کرد.' });
+      } else if (err && err.message === 'gift needs account') {
+        send({ type: 'error', message: 'هدیه‌های پولی فقط با حساب کاربری فرستاده می‌شوند.' });
+      } else if (err && err.message === 'gift not enough coins') {
+        send({ type: 'error', message: 'سکهٔ کافی برای این هدیه نداری.' });
+      } else if (err && err.message === 'shop not enough coins') {
+        send({ type: 'error', message: 'سکهٔ کافی برای خرید این آیتم نداری.' });
+      } else if (err && err.message === 'shop not enough diamonds') {
+        send({ type: 'error', message: 'الماس کافی برای خرید این آیتم نداری.' });
+      } else if (err && err.message === 'cannot equip') {
+        send({ type: 'error', message: 'این آیتم پوشیدنی نیست.' });
       } else if (err && err.message === 'not enough coins') {
         send({
           type: 'error',

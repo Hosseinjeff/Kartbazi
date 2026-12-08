@@ -5,14 +5,19 @@
 // the voice tests cover the signalling relay only.
 
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createGameServer } from '../server.js';
 import { TestClient } from './ws-client.js';
 
 const FAST = { turnMs: 20000, botDelayMs: 5, nextHandDelayMs: 40, redealDelayMs: 10 };
+const dataDir = mkdtempSync(join(tmpdir(), 'pasur-social-'));
 
-const { lobby, ready, close } = createGameServer({ port: 0, roomOpts: FAST });
+const { lobby, accounts, ready, close } = createGameServer({ port: 0, roomOpts: FAST, dataDir });
 const port = await ready;
 const wsUrl = `ws://127.0.0.1:${port}/ws`;
+const base = `http://127.0.0.1:${port}`;
 
 const clients = [];
 async function makeTable(game = 'shelem') {
@@ -175,8 +180,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   assert.equal(giftB.emoji, '🌹');
   const giftA = await a.waitFor((m) => m.type === 'gift', 5000, 'A sees its own gift');
   assert.equal(giftA.emoji, '🌹');
-  // Invalid gift, gift to a bot, gift to self, and rate limit.
+  // Priced gift from a guest (no account): rejected — only free gifts
+  // are allowed without an account. Unknown gift id: also rejected.
   a.send({ type: 'gift', to: 1, giftId: 'rocket' });
+  const pricedGuest = await a.waitFor(
+    (m) => m.type === 'error' && m.message.includes('هدیه'),
+    5000,
+    'priced gift without an account rejected',
+  );
+  assert.ok(pricedGuest.message.length > 0);
+  a.send({ type: 'gift', to: 1, giftId: 'no-such-gift' });
   const badGift = await a.waitFor(
     (m) => m.type === 'error' && m.message.includes('هدیه'),
     5000,
@@ -300,7 +313,108 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   console.log('chat OK: late joiner receives session history');
 }
 
+// --- 10. priced gifts: sender is charged, recipient gets nothing ------------
+{
+  const a = new TestClient(wsUrl);
+  const b = new TestClient(wsUrl);
+  clients.push(a, b);
+  await a.open();
+  await b.open();
+  a.send({ type: 'identify', playerId: 'gift-a1111111', name: 'علی' });
+  await a.waitFor((m) => m.type === 'profile', 5000, 'A identified');
+  b.send({ type: 'identify', playerId: 'gift-b2222222', name: 'سارا' });
+  await b.waitFor((m) => m.type === 'profile', 5000, 'B identified');
+  a.send({ type: 'create', game: 'shelem', private: false, name: 'علی' });
+  const joinedA = await a.waitFor((m) => m.type === 'joined', 5000, 'A joined');
+  b.send({ type: 'join', roomId: joinedA.roomId, name: 'سارا' });
+  await b.waitFor((m) => m.type === 'joined', 5000, 'B joined');
+  assert.equal(accounts.get('gift-a1111111').coins, 1000);
+  a.send({ type: 'gift', to: 1, giftId: 'football' });
+  const giftB = await b.waitFor(
+    (m) => m.type === 'gift' && m.giftId === 'football',
+    5000,
+    'B receives the priced gift',
+  );
+  assert.equal(giftB.price, 50, 'gift event carries the price');
+  assert.equal(accounts.get('gift-a1111111').coins, 950, 'sender pays 50 coins');
+  assert.equal(accounts.get('gift-b2222222').coins, 1000, 'recipient gets no coins (sink)');
+  // Broke sender: charged down below the price, then refused.
+  accounts.charge('gift-a1111111', 910); // 950 -> 40
+  await sleep(5100); // out of the 5 s gift window
+  a.send({ type: 'gift', to: 1, giftId: 'football' });
+  const brokeErr = await a.waitFor(
+    (m) => m.type === 'error' && m.message.includes('هدیه'),
+    5000,
+    'broke sender refused',
+  );
+  assert.ok(brokeErr.message.includes('کافی'), 'refusal says not enough coins');
+  assert.equal(accounts.get('gift-a1111111').coins, 40, 'refused gift takes no coins');
+  console.log('gifts OK: priced gift charges the sender, sink, broke sender refused');
+}
+
+// --- 11. silent tables: no chat, no voice, gifts still work ----------------------
+{
+  const a = new TestClient(wsUrl);
+  const b = new TestClient(wsUrl);
+  clients.push(a, b);
+  await a.open();
+  await b.open();
+  a.send({ type: 'create', game: 'shelem', private: false, mode: 'silent', name: 'علی' });
+  const joinedA = await a.waitFor((m) => m.type === 'joined', 5000, 'A created a silent table');
+  b.send({ type: 'join', roomId: joinedA.roomId, name: 'سارا' });
+  await b.waitFor((m) => m.type === 'joined', 5000, 'B joined the silent table');
+  // The public lobby list shows the mode.
+  const roomsRes = await fetch(`${base}/api/rooms`);
+  const rooms = await roomsRes.json();
+  const listed = rooms.find((r) => r.id === joinedA.roomId);
+  assert.ok(listed, 'silent table is listed');
+  assert.equal(listed.mode, 'silent');
+  assert.equal(listed.modeFa, 'سکوت');
+  // Chat is rejected in Persian.
+  a.send({ type: 'chat', text: 'سلام' });
+  const chatErr = await a.waitFor(
+    (m) => m.type === 'error' && m.message.includes('سکوت'),
+    5000,
+    'chat rejected in a silent table',
+  );
+  assert.equal(chatErr.message, 'در میز سکوت نمی‌شود حرف زد یا چت کرد.');
+  // Voice signalling is rejected with the same message.
+  a.send({ type: 'voice', to: 1, payload: { kind: 'offer', data: {} } });
+  const voiceErr = await a.waitFor(
+    (m) => m.type === 'error' && m.message.includes('سکوت'),
+    5000,
+    'voice rejected in a silent table',
+  );
+  assert.equal(voiceErr.message, 'در میز سکوت نمی‌شود حرف زد یا چت کرد.');
+  // Gifts still work in a silent table.
+  a.send({ type: 'gift', to: 1, giftId: 'heart' });
+  const gift = await b.waitFor((m) => m.type === 'gift' && m.giftId === 'heart', 5000, 'gift in silent table');
+  assert.equal(gift.from, 0);
+  // The censored state carries mode, pot/rake/payout, the gift catalog,
+  // and coins + level per player.
+  const state = a.lastState();
+  assert.ok(state, 'a state was received');
+  assert.equal(state.mode, 'silent');
+  assert.equal(state.modeFa, 'سکوت');
+  assert.equal(state.pot, 0, 'free table has no pot');
+  assert.equal(state.rake, 0);
+  assert.equal(state.payout, 0);
+  assert.ok(Array.isArray(state.gifts) && state.gifts.length >= 23, 'gift catalog is in the state');
+  const priced = state.gifts.find((g) => g.id === 'football');
+  assert.deepEqual(
+    priced,
+    { id: 'football', emoji: '⚽', fa: 'توپ فوتبال', tab: 'کلاسیک', price: 50 },
+    'catalog rows carry id/emoji/fa/tab/price',
+  );
+  assert.ok(state.players.every((pl) => typeof pl.coins === 'number' && typeof pl.level === 'number'),
+    'every player entry has coins + level');
+  assert.equal(state.players[2].coins, 0, 'bots show their display-only stake (entry fee 0)');
+  assert.equal(state.cosmetics.avatar, 'avatar-classic', 'cosmetics include the avatar');
+  console.log('silent tables OK: chat + voice rejected, gifts allowed, state carries mode/pot/gifts');
+}
+
 for (const c of clients) c.close();
 await close();
+rmSync(dataDir, { recursive: true, force: true });
 console.log('Social e2e OK: chat, filter, rate limits, gifts, voice relay, moderation, isolation.');
 console.log('All assertions passed.');

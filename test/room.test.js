@@ -206,4 +206,75 @@ const FAST = { turnMs: 10000, botDelayMs: 5, nextHandDelayMs: 30, redealDelayMs:
   console.log('hokm leave OK: seat became a bot, round finished');
 }
 
+// --- Room mode: silent tables reject chat + voice; priced gifts need an account ---
+{
+  const { createAccountsStore } = await import('../src/accounts.js');
+  const { mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const accounts = createAccountsStore({ dataDir: mkdtempSync(join(tmpdir(), 'pasur-room-gifts-')) });
+  accounts.getOrCreate('room-a1b2c3d4', 'علی');
+  accounts.getOrCreate('room-b2c3d4e5', 'سارا');
+
+  // Default mode is voice; publicInfo carries mode + modeFa.
+  const voiceRoom = new Room({ id: 'mode1', code: 'KLMNO', game: 'shelem', isPrivate: false, opts: FAST });
+  assert.equal(voiceRoom.mode, 'voice');
+  assert.equal(voiceRoom.publicInfo().mode, 'voice');
+  assert.equal(voiceRoom.publicInfo().modeFa, 'ویس‌چت');
+  voiceRoom.destroy();
+
+  const silent = new Room({
+    id: 'mode2', code: 'PQRST', game: 'shelem', isPrivate: false,
+    mode: 'silent', opts: { ...FAST, accounts },
+  });
+  assert.equal(silent.mode, 'silent');
+  assert.equal(silent.publicInfo().mode, 'silent');
+  assert.equal(silent.publicInfo().modeFa, 'سکوت');
+  const s0 = mockHuman(silent, 'علی', { auto: false });
+  const s1 = mockHuman(silent, 'سارا', { auto: false });
+  assert.throws(() => silent.sendChat(0, 'سلام'), /silent table/, 'chat rejected in a silent room');
+  assert.throws(
+    () => silent.relayVoice(0, 1, { kind: 'offer', data: {} }),
+    /silent table/,
+    'voice rejected in a silent room',
+  );
+  // ...but only free gifts without an account on the seat.
+  assert.throws(() => silent.sendGift(0, 1, 'football'), /gift needs account/);
+  // Gifts stay allowed in silent rooms.
+  assert.equal(silent.sendGift(0, 1, 'heart').id, 'heart');
+  silent.destroy();
+
+  // With accounts + player ids, a priced gift charges the sender.
+  const paid = new Room({
+    id: 'mode3', code: 'UVWXY', game: 'hokm', isPrivate: false,
+    opts: { ...FAST, accounts },
+  });
+  const received = [];
+  const send0 = (m) => received.push(m);
+  const send1 = (m) => received.push(m);
+  paid.addHuman('علی', send0, 'room-a1b2c3d4');
+  paid.addHuman('سارا', send1, 'room-b2c3d4e5');
+  const before = accounts.get('room-a1b2c3d4').coins;
+  paid.sendGift(0, 1, 'football');
+  assert.equal(accounts.get('room-a1b2c3d4').coins, before - 50, 'priced gift charges the sender');
+  assert.equal(accounts.get('room-b2c3d4e5').coins, 1000, 'recipient gets nothing');
+  // A broke sender is refused and pays nothing.
+  accounts.charge('room-a1b2c3d4', accounts.get('room-a1b2c3d4').coins - 40); // -> 40 coins
+  // (gift rate limit: the previous gift was just now — wait it out)
+  await sleep(5100);
+  assert.throws(() => paid.sendGift(0, 1, 'football'), /not enough coins/);
+  assert.equal(accounts.get('room-a1b2c3d4').coins, 40, 'refused gift takes no coins');
+  // Censored state: pot/rake/payout + coins/level + avatar + gift catalog.
+  const state = received.filter((m) => m.type === 'state').pop();
+  assert.equal(state.mode, 'voice');
+  assert.equal(state.pot, 0);
+  assert.equal(state.rake, 0);
+  assert.equal(state.payout, 0);
+  assert.ok(state.gifts.some((g) => g.id === 'ashtray' && g.price === 6000), 'catalog has the 6000-coin ashtray');
+  assert.ok(state.players.every((pl) => typeof pl.coins === 'number' && typeof pl.level === 'number'));
+  assert.equal(state.cosmetics.avatar, 'avatar-classic');
+  paid.destroy();
+  console.log('room mode OK: silent rejects chat/voice, priced gifts charge the sender, state carries pot/gifts');
+}
+
 console.log('All assertions passed.');
