@@ -14,7 +14,7 @@
 - **پیکربندی:** همهٔ هاست/پورت/آدرس در `src/config.js` از متغیرهای محیطی
   خوانده می‌شود (`.env.example` را ببینید). پیش‌فرض‌های محلی بدون تغییر
   مانده‌اند — `npm start` مثل قبل روی `http://localhost:8080` کار می‌کند.
-- **داکر:** `Dockerfile` (Node 20 slim، کاربر غیرروت `node`) و
+- **داکر:** `Dockerfile` (Node 22 slim، کاربر غیرروت `node`) و
   `docker-compose.yml` فقط سرور بازی را بالا می‌آورند؛ دادهٔ بازیکن‌ها در
   والیوم `pasur-data` می‌ماند. روی این دستگاه داکر نیست، پس فایل‌ها با
   بازبینی + تست تأیید شده‌اند؛ روی سرور `docker compose config -q` را اجرا کنید.
@@ -36,7 +36,8 @@ npm start
 # then open http://localhost:8080
 ```
 
-Or without npm: `node server.js` (Node >= 18, built-ins only).
+Or without npm: `node server.js` (Node >= 22, built-ins only — the tests
+use Node's built-in `WebSocket` client, which 22 has and 20 does not).
 The home page is a game picker (شلم / حکم); Pasur is listed as coming soon.
 The lobby is at `/lobby.html`: create a table, join an open table, or
 join a private table with its 5-letter code. Two browser windows on

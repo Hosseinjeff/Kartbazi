@@ -1,9 +1,9 @@
 # Pasur card game — game server only (no LiveKit yet; see DEPLOY.md §4).
-# Node 20 slim, no dependencies (Node built-ins only), runs as the
+# Node 22 slim, no dependencies (Node built-ins only), runs as the
 # non-root `node` user that ships in the image. The player store lives
 # in /app/data (a named volume in docker-compose.yml) so coins/stats
 # survive container restarts.
-FROM node:20-slim
+FROM node:22-slim
 
 WORKDIR /app
 
