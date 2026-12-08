@@ -1,0 +1,25 @@
+# Game server alone (no LiveKit yet — see DEPLOY.md §4 for adding it).
+# Usage on the server:
+#   cp .env.example .env   # then fill in your own TURN/LiveKit values
+#   docker compose up -d --build
+#   curl http://localhost:8080/healthz
+# Player data (coins, stats) lives in the named volume pasur-data, so it
+# survives `docker compose down` and rebuilds.
+services:
+  game:
+    build: .
+    container_name: pasur-game
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - PORT=8080
+      - HOST=0.0.0.0
+      - DATA_DIR=/app/data
+    ports:
+      - "8080:8080"
+    volumes:
+      - pasur-data:/app/data
+
+volumes:
+  pasur-data:

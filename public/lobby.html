@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>میزهای آنلاین — پاسور، شلم، حکم آنلاین</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="home lobby">
+  <header class="home-header">
+    <h1>میزهای آنلاین</h1>
+    <p class="tagline">با دوستان یا بازیکنان دیگر بازی کنید</p>
+  </header>
+
+  <section class="wallet-bar" id="walletBar">
+    <span>سکه‌های شما: <b class="wallet-coins" id="walletCoins">…</b></span>
+    <span class="spacer"></span>
+    <span class="daily-box">
+      <button id="dailyBtn" type="button">گرفتن سکهٔ روزانه</button>
+      <span class="streak" id="dailyInfo"></span>
+    </span>
+    <button id="adBtn" type="button">تماشای تبلیغ (۱۰۰ سکه)</button>
+    <a class="home-link" href="profile.html">پروفایل و فروشگاه ←</a>
+  </section>
+
+  <section id="adSlot" class="ad-slot" hidden>
+    <span class="ad-tag">تبلیغات</span>
+    <p><strong>تبلیغ نمایشی</strong> — در نسخهٔ نهایی اینجا تبلیغ واقعی نمایش داده می‌شود.</p>
+    <div class="ad-count" id="adCount">۵</div>
+    <p>پس از چند ثانیه ۱۰۰ سکه می‌گیرید.</p>
+    <button id="adCancelBtn" type="button">انصراف</button>
+  </section>
+
+  <section class="lobby-name">
+    <label>نام شما
+      <input id="playerName" maxlength="24" placeholder="مثلاً علی" autocomplete="nickname">
+    </label>
+  </section>
+
+  <section class="lobby-create">
+    <h2>ساختن میز جدید</h2>
+    <div class="create-row">
+      <select id="createGame" aria-label="بازی">
+        <option value="shelem">شلم</option>
+        <option value="hokm">حکم</option>
+      </select>
+      <label class="check"><input type="checkbox" id="createPrivate"> میز خصوصی (با کد دعوت)</label>
+      <select id="createFee" aria-label="ورودی میز">
+        <option value="0">بدون ورودی (رایگان)</option>
+        <option value="50">ورودی ۵۰ سکه</option>
+        <option value="100">ورودی ۱۰۰ سکه</option>
+        <option value="250">ورودی ۲۵۰ سکه</option>
+        <option value="500">ورودی ۵۰۰ سکه</option>
+        <option value="1000">ورودی ۱٬۰۰۰ سکه</option>
+      </select>
+      <button id="createBtn" type="button" class="primary">ساختن میز</button>
+    </div>
+    <p class="lobby-note">صندلی‌های خالی را بات‌ها پر می‌کنند؛ دوستانتان باید پیش از شروع بازی به میز بپیوندند. در میزهای با ورودی، تیم برنده کل ورودی میز را بین خود تقسیم می‌کند؛ بدون کارمزد.</p>
+  </section>
+
+  <section class="lobby-join-code">
+    <h2>ورود با کد اتاق</h2>
+    <div class="create-row">
+      <input id="joinCode" maxlength="5" placeholder="کد ۵ حرفی" autocomplete="off">
+      <button id="joinCodeBtn" type="button">ورود به میز</button>
+    </div>
+  </section>
+
+  <section class="lobby-list">
+    <h2>میزهای باز</h2>
+    <div id="roomList" class="room-list"><p>در حال بارگذاری…</p></div>
+  </section>
+
+  <p id="lobbyStatus" class="status"></p>
+
+  <footer class="home-footer">
+    <a class="home-link" href="index.html">← انتخاب بازی</a>
+    <span class="note">میزهای خصوصی در فهرست نیستند؛ با کد ۵ حرفی وارد شوید.</span>
+  </footer>
+</main>
+<script type="module" src="lobby.js"></script>
+</body>
+</html>

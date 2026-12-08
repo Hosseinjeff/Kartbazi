@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>پروفایل و فروشگاه — پاسور، شلم، حکم آنلاین</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="home">
+  <header class="home-header">
+    <h1>پروفایل من</h1>
+    <p class="tagline">سکه، سطح، دستاوردها و فروشگاه ظاهری</p>
+  </header>
+
+  <section class="profile-card">
+    <div class="lobby-name">
+      <label>نام شما
+        <input id="profileName" maxlength="24" autocomplete="nickname">
+      </label>
+      <button id="saveNameBtn" type="button">ذخیرهٔ نام</button>
+    </div>
+    <p>سکه‌های شما: <b class="wallet-coins" id="profileCoins">…</b></p>
+    <p>سطح <b id="profileLevel">…</b> — تجربه: <span id="profileXp">…</span></p>
+    <div class="xp-bar"><i id="xpFill" style="width: 0%"></i></div>
+    <div class="profile-stats">
+      <span>بازی: <b id="statGames">…</b></span>
+      <span>برد: <b id="statWins">…</b></span>
+      <span>باخت: <b id="statLosses">…</b></span>
+    </div>
+  </section>
+
+  <section class="profile-card">
+    <h2>سکهٔ روزانه</h2>
+    <div class="daily-box">
+      <button id="dailyBtn" type="button">گرفتن سکهٔ روزانه</button>
+      <span class="streak" id="dailyInfo"></span>
+    </div>
+    <h2>تبلیغ جایزه‌دار</h2>
+    <p>با تماشای تبلیغ ۱۰۰ سکه بگیرید؛ حداکثر ۵ بار در روز.</p>
+    <button id="adBtn" type="button">تماشای تبلیغ (۱۰۰ سکه)</button>
+  </section>
+
+  <section id="adSlot" class="ad-slot" hidden>
+    <span class="ad-tag">تبلیغات</span>
+    <p><strong>تبلیغ نمایشی</strong> — در نسخهٔ نهایی اینجا تبلیغ واقعی نمایش داده می‌شود.</p>
+    <div class="ad-count" id="adCount">۵</div>
+    <p>پس از چند ثانیه ۱۰۰ سکه می‌گیرید.</p>
+    <button id="adCancelBtn" type="button">انصراف</button>
+  </section>
+
+  <section class="profile-card">
+    <h2>دستاوردها</h2>
+    <div id="achGrid" class="ach-grid"><p>در حال بارگذاری…</p></div>
+  </section>
+
+  <section class="profile-card">
+    <h2>فروشگاه — فقط ظاهری؛ در برد و باخت اثری ندارد</h2>
+    <p>سکه‌ها فقط مجازی‌اند؛ نقد کردن و انتقال سکه بین بازیکن‌ها وجود ندارد.</p>
+    <h3>پشت کارت</h3>
+    <div id="shopBacks" class="shop-grid"><p>در حال بارگذاری…</p></div>
+    <h3>نمد میز</h3>
+    <div id="shopFelts" class="shop-grid"><p>در حال بارگذاری…</p></div>
+  </section>
+
+  <p id="profileStatus" class="status"></p>
+
+  <footer class="home-footer">
+    <a class="home-link" href="lobby.html">← میزهای آنلاین</a>
+    <a class="home-link" href="index.html">← انتخاب بازی</a>
+  </footer>
+</main>
+<script type="module" src="profile.js"></script>
+</body>
+</html>

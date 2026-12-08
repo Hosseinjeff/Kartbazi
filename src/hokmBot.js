@@ -1,0 +1,63 @@
+// Hokm bot — dependency-free ES module.
+// Trump choice by suit strength; card play reuses the shared trick-taking
+// heuristics from bot.js (follow suit, lowest winning card, don't overtake
+// the partner, trump in cheaply). A bot NEVER returns an illegal move:
+// every choice is picked from the legal options the engine reports.
+
+import { choosePlay } from './bot.js';
+import { SUITS, cardsEqual } from './shelem.js';
+
+// Strength of one suit in a 5-card hand: length matters most, then high
+// cards. Aces are worth a lot (they win a trick on their own).
+export function suitStrength(hand, suit) {
+  const cards = hand.filter((c) => c.suit === suit);
+  let score = cards.length * 2;
+  for (const c of cards) {
+    if (c.rank === 14) score += 6;
+    else if (c.rank === 13) score += 4;
+    else if (c.rank === 12) score += 3;
+    else if (c.rank === 11) score += 2;
+    else if (c.rank === 10) score += 1;
+  }
+  if (cards.length >= 5) score += 2;
+  else if (cards.length === 4) score += 1;
+  return score;
+}
+
+// Pick the trump suit: the strongest suit in the ruler's 5-card hand.
+export function chooseTrump(hand) {
+  let best = SUITS[0];
+  let bestScore = -1;
+  for (const suit of SUITS) {
+    const score = suitStrength(hand, suit);
+    if (score > bestScore) {
+      bestScore = score;
+      best = suit;
+    }
+  }
+  return best;
+}
+
+// Convenience wrapper used by the self-play test and the UI: given a game,
+// return the bot's move for `player` (trump suit, or a card), depending
+// on the phase.
+export function hokmBotMove(game, player) {
+  if (game.phase === 'trumpPick' && player === game.ruler) {
+    return { type: 'trump', suit: chooseTrump(game.hands[player]) };
+  }
+  if (game.phase === 'playing') {
+    const legal = game.legalPlaysFor(player);
+    const card = choosePlay({
+      hand: game.hands[player],
+      legal,
+      trickPlays: game.currentTrick,
+      trump: game.trump,
+      player,
+    });
+    if (!legal.some((c) => cardsEqual(c, card))) {
+      throw new Error('bot chose an illegal card');
+    }
+    return { type: 'play', card };
+  }
+  return { type: 'none' };
+}
