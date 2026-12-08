@@ -1,73 +1,260 @@
-/* «پاسور، شلم، حکم آنلاین» — میز چوبی، نمد سبز، کارت‌های سه‌بعدی.
-   فقط CSS خالص؛ بدون وابستگی خارجی، بدون تصویر. */
-* { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; }
-body {
-  font-family: Tahoma, "Vazirmatn", sans-serif;
-  /* دیوار چوبی تیرهٔ پشت میز */
-  background:
-    radial-gradient(ellipse at 50% -10%, rgba(255, 190, 90, .12), transparent 55%),
-    repeating-linear-gradient(90deg, #241407 0 90px, #2b1a09 90px 180px),
-    #241407;
-  color: #f5f5f5;
-  min-height: 100vh;
-}
-.table { max-width: 1020px; margin: 0 auto; padding: 12px; }
-.topbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; justify-content: space-between; }
-.topbar h1 {
-  margin: 0; font-size: 30px; letter-spacing: .5px;
-  background: linear-gradient(180deg, #ffe98a 15%, #d4af37 55%, #9c7c1e 90%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, .45);
-}
-.tagline { margin: 0; font-size: 13px; color: #e8c96a; opacity: .9; }
-.scores, .match {
-  font-size: 14px; background: rgba(0, 0, 0, .45); border: 1px solid rgba(212, 175, 55, .55);
-  border-radius: 999px; padding: 6px 12px;
-}
-.status {
-  margin: 10px 0; font-size: 16px; min-height: 24px; text-align: center;
-  background: rgba(0, 0, 0, .35); border-radius: 999px; padding: 6px 14px;
+/* «پاسور، شلم، حکم آنلاین» — هویت بصری: شبِ قهوه‌خانه.
+   میز لاکی تیره، نمد فیروزه‌ای/لاجوردی با کاشیِ هشت‌پر، حاشیهٔ برنجی،
+   کارت‌های کاغذ کرم با خال‌های SVG. فقط CSS خالص؛ بدون وابستگی خارجی،
+   بدون فایل تصویر — همهٔ بافت‌ها از گرادیان و SVG درون‌خطی ساخته می‌شوند. */
+
+/* ---------------------------------------------------------------- ۰) فونت */
+/* وزیرمتن (OFL-1.1، فایل لایسنس کنار فونت: fonts/OFL.txt) — روی خود سرور */
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("fonts/Vazirmatn-wght.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
 }
 
-/* --- میز: قاب چوبی + نمد سبز + نوار برنجی --- */
+/* ---------------------------------------------------------------- ۱) توکن‌ها */
+:root {
+  /* رنگ پایه */
+  --ink: #0b1119;            /* پس‌زمینهٔ شب */
+  --ink-soft: #101a26;
+  --lacquer: #1b1512;        /* قاب لاکی میز */
+  --lacquer-edge: #2b2119;
+  --brass: #c79a4b;
+  --brass-line: rgba(199, 154, 75, .5);
+  --brass-faint: rgba(199, 154, 75, .22);
+  --saffron: #e7a93f;        /* زعفران: تأکید اصلی */
+  --turquoise: #3eb9a9;      /* فیروزه: تأکید دوم */
+  --pomegranate: #b3232f;    /* انار: خال سرخ و پشت کارت */
+  --cream: #f4edde;
+  --cream-dim: rgba(244, 237, 222, .68);
+  --card-stock: #fbf6e8;
+  --card-edge: #d8cdb5;
+
+  /* نمد شلم (پیش‌فرض سبز-فیروزه) */
+  --felt-c: #12574f;
+  --felt-m: #0d423d;
+  --felt-e: #092e2b;
+  --felt-x: #061f1d;
+
+  /* بافت کاشی: هشت‌پر + لوزی، بسیار کم‌رنگ */
+  --tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.055' stroke-width='1'%3E%3Cpath d='M32 5 45 19 59 32 45 45 32 59 19 45 5 32 19 19Z'/%3E%3Cpath d='M32 15 49 32 32 49 15 32Z'/%3E%3C/g%3E%3C/svg%3E");
+
+  /* ستارهٔ هشت‌پر (شمسه) برای مهر، پشت کارت و واترمارک میز */
+  --shamse: polygon(50% 1%, 61% 26%, 85% 15%, 74% 39%, 99% 50%, 74% 61%,
+    85% 85%, 61% 74%, 50% 99%, 39% 74%, 15% 85%, 26% 61%, 1% 50%, 26% 39%,
+    15% 15%, 39% 26%);
+
+  /* اندازه‌ها */
+  --r-lg: 22px;
+  --r-md: 14px;
+  --r-sm: 10px;
+  --shadow-1: 0 2px 6px rgba(0, 0, 0, .35);
+  --shadow-2: 0 14px 30px rgba(0, 0, 0, .5);
+  --gutter: clamp(10px, 2.4vw, 18px);
+}
+
+/* ---------------------------------------------------------------- ۲) پایه */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: "Vazirmatn", "IRANSansX", "IRANSans", "Shabnam",
+    "Noto Naskh Arabic", Tahoma, system-ui, sans-serif;
+  color: var(--cream);
+  background:
+    radial-gradient(900px 420px at 50% -14%, rgba(62, 185, 169, .16), transparent 72%),
+    radial-gradient(700px 520px at 92% 112%, rgba(231, 169, 63, .10), transparent 70%),
+    var(--ink);
+  background-attachment: fixed;
+  min-height: 100vh;
+  line-height: 1.7;
+  font-size: 15px;
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+}
+h1, h2, h3 { line-height: 1.35; font-weight: 800; }
+a { color: inherit; }
+:focus-visible {
+  outline: 3px solid var(--turquoise);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ---------------------------------------------------------------- ۳) فرم‌ها */
+button {
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--brass-line);
+  background: linear-gradient(180deg, #2a2118, #1e1712);
+  color: var(--cream);
+  cursor: pointer;
+  box-shadow: var(--shadow-1), inset 0 1px 0 rgba(255, 240, 200, .12);
+  transition: transform .14s ease, box-shadow .14s ease, filter .14s ease,
+    background .14s ease;
+}
+button:hover:not(:disabled) {
+  filter: brightness(1.14);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-2), inset 0 1px 0 rgba(255, 240, 200, .18);
+}
+button:active:not(:disabled) { transform: translateY(0); filter: brightness(.96); }
+button:disabled { opacity: .45; cursor: default; }
+button.primary {
+  background: linear-gradient(180deg, #f0bd63, #c9912f);
+  border-color: #f5d79a;
+  color: #2a1c05;
+  font-weight: 800;
+  box-shadow: 0 6px 16px rgba(201, 145, 47, .35), inset 0 1px 0 rgba(255, 255, 255, .45);
+}
+button.red-suit { color: #ffd7dc; border-color: rgba(179, 35, 47, .8); }
+button.mini { font-size: 12px; padding: 3px 10px; }
+
+input, select, textarea {
+  font: inherit;
+  color: var(--cream);
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(244, 237, 222, .2);
+  border-radius: var(--r-sm);
+  padding: 10px 12px;
+  transition: border-color .15s ease, background .15s ease;
+}
+input:focus, select:focus {
+  border-color: var(--brass);
+  background: rgba(255, 255, 255, .09);
+  outline: none;
+}
+input::placeholder { color: rgba(244, 237, 222, .38); }
+label { color: var(--cream-dim); }
+
+/* ---------------------------------------------------------------- ۴) پوسته */
+.table, .home {
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: max(var(--gutter), env(safe-area-inset-top))
+    max(var(--gutter), env(safe-area-inset-right))
+    max(var(--gutter), env(safe-area-inset-bottom))
+    max(var(--gutter), env(safe-area-inset-left));
+}
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding-bottom: 10px;
+}
+.topbar h1 {
+  margin: 0;
+  font-size: clamp(17px, 4.6vw, 24px);
+  font-weight: 800;
+  letter-spacing: -.2px;
+  color: var(--cream);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tagline {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--cream-dim);
+  letter-spacing: .1px;
+}
+.topbar > h1 { flex: 0 0 auto; }
+.topbar > .tagline { flex: 1 1 auto; }
+.topbar > .scores, .topbar > .match { flex: 0 0 auto; }
+
+.scores, .match {
+  font-size: 13px;
+  background: rgba(0, 0, 0, .38);
+  border: 1px solid var(--brass-faint);
+  border-radius: 999px;
+  padding: 4px 12px;
+  white-space: nowrap;
+}
+.scores { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.scores b { color: var(--saffron); font-size: 15px; }
+.scores .score-side { color: var(--cream-dim); font-size: 12px; }
+.scores .dash { opacity: .4; }
+.match { color: var(--cream-dim); }
+
+/* نوار وضعیت: جملهٔ راهنمای نوبت — مهم‌ترین متن صفحه */
+.status {
+  margin: 8px 0 10px;
+  font-size: clamp(12.5px, 3.4vw, 15px);
+  text-align: center;
+  color: var(--cream);
+  background: rgba(0, 0, 0, .42);
+  border: 1px solid rgba(244, 237, 222, .1);
+  border-radius: var(--r-md);
+  padding: 7px 14px;
+  min-height: 22px;
+}
+.status:empty { display: none; }
+
+.footer {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.note { font-size: 12.5px; color: var(--cream-dim); line-height: 1.75; }
+
+/* ---------------------------------------------------------------- ۵) میز */
 .felt {
   position: relative;
   background:
-    linear-gradient(135deg, #8a5a2b, #6b4423 30%, #7d5027 55%, #59371a 80%, #6b4423);
-  border-radius: 30px;
-  padding: 16px;
+    linear-gradient(160deg, rgba(255, 224, 170, .1), transparent 40%),
+    linear-gradient(180deg, var(--lacquer-edge), var(--lacquer) 45%, #120d0a);
+  border-radius: 26px;
+  padding: 12px;
   display: grid;
-  grid-template-columns: 1fr 2fr 1fr;
+  grid-template-columns: minmax(52px, auto) minmax(0, 1fr) minmax(52px, auto);
   grid-template-areas:
-    ". top ."
-    "right center left"
-    ". bottom .";
-  gap: 12px;
-  min-height: 580px;
+    "top    top    top"
+    "right  center left"
+    "dock   dock   dock"
+    "bottom bottom bottom";
+  gap: 6px;
+  min-height: clamp(360px, 58vh, 560px);
   box-shadow:
-    0 24px 50px rgba(0, 0, 0, .65),
-    0 4px 12px rgba(0, 0, 0, .5),
-    inset 0 2px 2px rgba(255, 220, 150, .35),
-    inset 0 -3px 6px rgba(0, 0, 0, .5);
+    0 26px 50px rgba(0, 0, 0, .62),
+    inset 0 1px 0 rgba(255, 226, 170, .22),
+    inset 0 -2px 6px rgba(0, 0, 0, .6);
 }
-/* سطح نمد: سبز غنی با بافت ظریف و وینیت (تاریکی لبه‌ها) */
+/* نمد: کاشی + وینیت */
 .felt::before {
-  content: ""; position: absolute; inset: 16px; border-radius: 20px; z-index: 0;
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border-radius: 18px;
+  z-index: 0;
   background:
-    radial-gradient(ellipse at 50% 38%, rgba(255, 255, 255, .10), transparent 55%),
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, .014) 0 2px, transparent 2px 4px),
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, .02) 0 2px, transparent 2px 4px),
-    radial-gradient(ellipse at center, #2f8a4d 0%, #227040 55%, #175731 82%, #0f4425 100%);
+    radial-gradient(ellipse at 50% 36%, rgba(255, 255, 255, .09), transparent 58%),
+    var(--tile),
+    radial-gradient(ellipse at 50% 46%, var(--felt-c) 0%, var(--felt-m) 52%,
+      var(--felt-e) 84%, var(--felt-x) 100%);
+  background-size: auto, 64px 64px, auto;
   box-shadow:
-    inset 0 0 70px rgba(0, 0, 0, .55),
-    inset 0 0 18px rgba(0, 0, 0, .5);
+    inset 0 0 80px rgba(0, 0, 0, .5),
+    inset 0 0 26px rgba(0, 0, 0, .42);
 }
-/* نوار برنجی دور نمد */
+/* شمسهٔ واترمارک وسط میز */
 .felt::after {
-  content: ""; position: absolute; inset: 22px; border-radius: 15px; z-index: 0;
-  border: 2px solid rgba(226, 188, 88, .55);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, .35), inset 0 0 12px rgba(226, 188, 88, .18);
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset-inline-start: 50%;
+  top: 44%;
+  width: min(46%, 260px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015) 62%, transparent 70%);
+  clip-path: var(--shamse);
   pointer-events: none;
 }
 .felt > * { position: relative; z-index: 1; }
@@ -76,155 +263,332 @@ body {
 .seat-right { grid-area: right; }
 .seat-left { grid-area: left; }
 .seat-bottom { grid-area: bottom; text-align: center; }
-.center { grid-area: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
-.seat-name {
-  font-weight: bold; margin-bottom: 6px; display: inline-block;
-  padding: 3px 12px; border-radius: 999px; transition: box-shadow .3s, background .3s;
+.center {
+  grid-area: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
 }
-.seat-info { font-size: 13px; opacity: .92; min-height: 18px; margin-top: 4px; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
-/* نوبت فعال: هالهٔ طلایی چشمک‌زن روی نام صندلی */
-.seat.active-turn .seat-name {
-  background: linear-gradient(180deg, #ffe98a, #d4af37);
-  color: #241a05;
-  box-shadow: 0 0 16px rgba(255, 213, 74, .9), 0 0 34px rgba(255, 213, 74, .45);
-  animation: turnPulse 1.4s ease-in-out infinite;
+/* داکِ کنش: پنل‌های پیشنهاد/دور ریختن/انتخاب حکم، کنار شست */
+.action-dock {
+  grid-area: dock;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
 }
-@keyframes turnPulse {
-  0%, 100% { box-shadow: 0 0 10px rgba(255, 213, 74, .65), 0 0 22px rgba(255, 213, 74, .3); }
-  50% { box-shadow: 0 0 20px rgba(255, 213, 74, 1), 0 0 44px rgba(255, 213, 74, .55); }
-}
-/* فلش لحظه‌ای وقتی یک دست (تریک) را می‌برد */
-.seat.trick-won .seat-name { box-shadow: 0 0 22px rgba(120, 255, 170, .95), 0 0 44px rgba(120, 255, 170, .5); }
 
-.seat-cards { display: flex; justify-content: center; min-height: 48px; }
-.card-back {
-  width: 32px; height: 46px; border-radius: 6px;
-  background:
-    radial-gradient(circle at 50% 50%, rgba(255, 215, 120, .9) 0 2px, transparent 3px),
-    repeating-linear-gradient(45deg, #8e1f2f 0 6px, #b03a48 6px 12px),
-    #8e1f2f;
-  border: 1px solid rgba(255, 255, 255, .35);
-  box-shadow:
-    inset 0 0 0 2px #e8c96a, inset 0 0 0 4px #7a1522,
-    0 3px 6px rgba(0, 0, 0, .5);
-  display: flex; align-items: center; justify-content: center;
-  color: #ffd97a; font-size: 13px;
+/* ---------------------------------------------------------------- ۶) بازیکن */
+.seat { min-width: 0; }
+.seat-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
 }
-.card-back::after { content: "◆"; text-shadow: 0 0 4px rgba(0, 0, 0, .6); }
-/* هم‌پوشانی کارت‌های پشت بات‌ها مثل یک دست ورق */
-.card-back + .card-back { margin-inline-start: -13px; }
+.avatar {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 800;
+  color: #10231f;
+  background: linear-gradient(160deg, #e6dcc4, #b9ab8c);
+  border: 2px solid rgba(255, 255, 255, .28);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .45);
+  transition: box-shadow .3s ease, border-color .3s ease;
+}
+.seat-name {
+  font-weight: 700;
+  font-size: 13.5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .3);
+  max-width: 44vw;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.45;
+  transition: color .25s ease, background .25s ease;
+}
+.seat-info {
+  font-size: 12px;
+  color: var(--cream-dim);
+  margin-top: 4px;
+  min-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+/* نوبت: یک حلقهٔ زعفرانی دور آواتار، نه چند هالهٔ هم‌زمان */
+.seat.active-turn .avatar {
+  border-color: var(--saffron);
+  box-shadow: 0 0 0 3px rgba(231, 169, 63, .28), 0 0 18px rgba(231, 169, 63, .55);
+  animation: turnRing 2.4s ease-in-out infinite;
+}
+.seat.active-turn .seat-name { color: #2a1c05; background: var(--saffron); }
+@keyframes turnRing {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(231, 169, 63, .2), 0 0 12px rgba(231, 169, 63, .4); }
+  50% { box-shadow: 0 0 0 4px rgba(231, 169, 63, .32), 0 0 22px rgba(231, 169, 63, .62); }
+}
+.seat.trick-won .avatar {
+  border-color: var(--turquoise);
+  box-shadow: 0 0 0 3px rgba(62, 185, 169, .3), 0 0 20px rgba(62, 185, 169, .6);
+}
+.seat.speaking .avatar {
+  border-color: #6fe89a;
+  box-shadow: 0 0 0 3px rgba(111, 232, 154, .3), 0 0 20px rgba(111, 232, 154, .6);
+  animation: speakPulse 1s ease-in-out infinite;
+}
+@keyframes speakPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+.seat-cards {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  min-height: 42px;
+  margin-top: 6px;
+}
+.seat-right .seat-cards, .seat-left .seat-cards {
+  max-width: 76px;
+  margin-inline: auto;
+}
+
+/* ---------------------------------------------------------------- ۷) پشت کارت */
+.card-back {
+  width: var(--back-w, 26px);
+  height: calc(var(--back-w, 26px) * 1.44);
+  border-radius: 5px;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(199, 154, 75, .95) 0 2px, transparent 2.6px),
+    repeating-linear-gradient(45deg, #8e1f2f 0 5px, #b03a48 5px 10px),
+    var(--pomegranate);
+  border: 1px solid rgba(255, 235, 200, .3);
+  box-shadow: inset 0 0 0 1.5px #e8c96a, 0 2px 4px rgba(0, 0, 0, .5);
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.card-back::after {
+  content: "";
+  width: 54%;
+  aspect-ratio: 1;
+  background: linear-gradient(180deg, #ffe6a8, #c79a4b);
+  clip-path: var(--shamse);
+  opacity: .85;
+}
+.card-back + .card-back { margin-inline-start: -10px; }
 .seat-cards .card-back.deal-in { animation: dealFly .5s ease backwards; }
 
-/* --- دستهٔ ورق وسط میز (سه کارت پشت روی هم) --- */
-.deck { position: relative; width: 54px; height: 76px; margin-bottom: 2px; }
+/* دستهٔ ورق وسط میز */
+.deck {
+  position: relative;
+  width: 42px;
+  height: 60px;
+  margin-bottom: 2px;
+  opacity: .92;
+}
 .deck i {
-  position: absolute; inset: 0; border-radius: 8px;
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
   background:
-    repeating-linear-gradient(45deg, #8e1f2f 0 6px, #b03a48 6px 12px), #8e1f2f;
-  border: 1px solid rgba(255, 255, 255, .3);
-  box-shadow: inset 0 0 0 2px #e8c96a, 0 4px 8px rgba(0, 0, 0, .55);
+    repeating-linear-gradient(45deg, #8e1f2f 0 5px, #b03a48 5px 10px),
+    var(--pomegranate);
+  border: 1px solid rgba(255, 235, 200, .28);
+  box-shadow: inset 0 0 0 1.5px #e8c96a, 0 3px 6px rgba(0, 0, 0, .5);
 }
-.deck i:nth-child(1) { transform: rotate(-5deg) translate(-3px, 2px); }
-.deck i:nth-child(2) { transform: rotate(2deg) translate(1px, -1px); }
-.deck i:nth-child(3) { transform: rotate(5deg) translate(3px, 1px); }
+.deck i:nth-child(1) { transform: rotate(-6deg) translate(-3px, 2px); }
+.deck i:nth-child(2) { transform: rotate(1deg) translate(0, -1px); }
+.deck i:nth-child(3) { transform: rotate(6deg) translate(3px, 1px); }
 
-/* --- کارت‌ها: سه‌بعدی، چرخش هنگام پخش، بادبزن دست انسان --- */
-.hand {
-  display: flex; flex-wrap: wrap; justify-content: center; gap: 4px;
-  min-height: 96px; perspective: 900px;
-}
+/* ---------------------------------------------------------------- ۸) کارت */
 .card {
-  width: 60px; height: 88px; cursor: pointer; user-select: none;
-  perspective: 600px; background: transparent; border: 0; padding: 0;
+  --cw: clamp(46px, 12.6vw, 62px);
+  width: var(--cw);
+  height: calc(var(--cw) * 1.45);
+  flex: 0 0 auto;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  perspective: 700px;
 }
 .card-inner {
-  position: relative; width: 100%; height: 100%;
+  position: relative;
+  width: 100%;
+  height: 100%;
   transform-style: preserve-3d;
 }
 .card-face {
-  position: absolute; inset: 0; border-radius: 9px;
-  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  position: absolute;
+  inset: 0;
+  border-radius: 7px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 .card-front {
-  background: linear-gradient(160deg, #ffffff 0%, #fdfaf3 55%, #efe7d5 100%);
-  border: 1px solid #b9b2a4;
+  background:
+    linear-gradient(150deg, #ffffff 0%, var(--card-stock) 46%, #f0e8d4 100%);
+  border: 1px solid var(--card-edge);
   box-shadow:
-    0 8px 14px rgba(0, 0, 0, .5),
-    0 2px 4px rgba(0, 0, 0, .45),
+    0 1px 2px rgba(0, 0, 0, .35),
+    0 6px 12px rgba(0, 0, 0, .38),
     inset 0 0 0 1px rgba(255, 255, 255, .9);
-  color: #1c1c2e;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: #16202c;
   overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.card-front::after { /* برق ملایم روی کارت */
-  content: ""; position: absolute; inset: 0; border-radius: 9px;
-  background: linear-gradient(115deg, rgba(255,255,255,.5) 0%, transparent 35%);
+/* گیلاسِ کاغذ: برق ریز گوشهٔ بالا */
+.card-front::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 7px;
+  background: linear-gradient(118deg, rgba(255, 255, 255, .6) 0%, transparent 42%);
   pointer-events: none;
 }
+.card.red .card-front { color: var(--pomegranate); }
 .card-back-face {
   transform: rotateY(180deg);
   background:
-    radial-gradient(circle at 50% 50%, rgba(255, 215, 120, .95) 0 3px, transparent 4px),
-    repeating-linear-gradient(45deg, #8e1f2f 0 7px, #b03a48 7px 14px),
-    #8e1f2f;
-  border: 1px solid rgba(255, 255, 255, .35);
-  box-shadow:
-    inset 0 0 0 3px #e8c96a, inset 0 0 0 5px #7a1522,
-    0 8px 14px rgba(0, 0, 0, .5);
-  display: flex; align-items: center; justify-content: center;
-  color: #ffd97a; font-size: 20px;
+    radial-gradient(circle at 50% 50%, rgba(199, 154, 75, .9) 0 3px, transparent 4px),
+    repeating-linear-gradient(45deg, #8e1f2f 0 6px, #b03a48 6px 12px),
+    var(--pomegranate);
+  border: 1px solid rgba(255, 235, 200, .3);
+  box-shadow: inset 0 0 0 3px #e8c96a, inset 0 0 0 5px #7a1522,
+    0 6px 12px rgba(0, 0, 0, .4);
+  display: grid;
+  place-items: center;
 }
-.card-back-face::after { content: "◆"; }
-.card.red .card-front { color: #c8102e; }
+.card-back-face::after {
+  content: "";
+  width: 56%;
+  aspect-ratio: 1;
+  background: linear-gradient(180deg, #ffe9b3, #c79a4b);
+  clip-path: var(--shamse);
+  opacity: .9;
+}
 
 /* گوشه‌های کارت: رتبه + خال */
 .corner {
-  position: absolute; display: flex; flex-direction: column; align-items: center;
-  font-size: 15px; font-weight: bold; line-height: 1.05;
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -.5px;
 }
-.corner .suit { font-size: 13px; }
-.corner.tl { top: 4px; inset-inline-start: 5px; }
-.corner.br { bottom: 4px; inset-inline-end: 5px; transform: rotate(180deg); }
-.card-center { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
-.card-center .pip { font-size: 30px; line-height: 1; text-shadow: 0 1px 2px rgba(0,0,0,.18); }
-.card-center .fa-label { font-size: 10px; font-weight: normal; opacity: .85; }
-/* آس: خال بزرگ وسط */
-.card.ace .card-center .pip { font-size: 38px; }
-/* کارت‌های تصویری: مدال طلایی با حرف رتبه */
+.corner .suit { font-size: 10px; line-height: 1; margin-top: 1px; }
+.corner.tl { top: 3px; inset-inline-start: 4px; }
+.corner.br { bottom: 3px; inset-inline-end: 4px; transform: rotate(180deg); }
+.card-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+}
+.card-center .pip { font-size: 26px; line-height: 1; }
+.card-center .fa-label {
+  font-size: 8.5px;
+  font-weight: 600;
+  opacity: .62;
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+.card.ace .card-center .pip { font-size: 34px; }
+/* خال‌ها SVG درون‌خطی‌اند و با font-size والد مقیاس می‌گیرند */
+.pip svg, .corner .suit svg, .face-medallion svg {
+  width: 1em;
+  height: 1em;
+  display: block;
+  fill: currentColor;
+}
 .face-medallion {
-  width: 36px; height: 36px; border-radius: 50%;
-  border: 2px solid #c9a227;
-  background: radial-gradient(circle at 50% 35%, #fff8dc, #f0d878 60%, #c9a227);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 21px; font-weight: bold; color: #4a3505;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, .3), inset 0 1px 2px rgba(255, 255, 255, .8);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  background: radial-gradient(circle at 50% 34%, #ffffff, #f3e6c4 62%, #e2d2a8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: inherit;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .28), inset 0 1px 1px rgba(255, 255, 255, .9);
+  margin-bottom: 2px;
 }
-.card.face .card-center .pip { font-size: 20px; }
-.card small { font-size: 12px; font-weight: normal; }
+.card.face .card-center .pip { font-size: 17px; }
+.card small { font-size: 11px; font-weight: 400; }
 
-/* بادبزن دست انسان: چرخش سه‌بعدی ملایم دور مرکز */
+/* ---------------------------------------------------------------- ۹) دست */
+.hand {
+  display: flex;
+  align-items: flex-end;
+  justify-content: safe center;
+  gap: 0;
+  padding: 26px 8px 4px;
+  margin-top: -22px;
+  min-height: 92px;
+  perspective: 900px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+.hand::-webkit-scrollbar { display: none; }
+.hand .card { scroll-snap-align: center; }
+/* کارت‌ها روی هم می‌خوابند تا ۱۲ ورق (و ۱۶ ورق پیش از دور ریختن) در عرض
+   گوشی جا شود؛ گوشهٔ راست هر ورق — رتبه و خال — بیرون می‌ماند و خوانا است. */
+.hand .card + .card { margin-inline-start: calc(var(--cw) * -0.44); }
+/* بادبزن ملایم دور مرکز دست */
 .hand .card {
   transform: rotate(var(--fan, 0deg)) translateY(var(--fany, 0px));
-  transform-origin: 50% 130%;
-  transition: transform .25s ease, filter .25s ease;
+  transform-origin: 50% 140%;
+  transition: transform .22s ease, filter .22s ease;
 }
-.hand .card:hover { filter: brightness(1.05); }
+.hand .card:hover { filter: brightness(1.03); }
 .hand .card.selected {
-  transform: rotate(var(--fan, 0deg)) translateY(-18px);
-  filter: drop-shadow(0 10px 10px rgba(0, 0, 0, .5));
+  transform: rotate(var(--fan, 0deg)) translateY(-20px);
+  z-index: 2;
 }
-.hand .card.selected .card-front { outline: 3px solid #ffd54a; outline-offset: -1px; }
+.hand .card.selected .card-front {
+  box-shadow: 0 0 0 2.5px var(--saffron), 0 12px 20px rgba(0, 0, 0, .5),
+    inset 0 0 0 1px rgba(255, 255, 255, .9);
+}
 .hand .card.legal:hover {
-  transform: rotate(var(--fan, 0deg)) translateY(-20px) scale(1.07);
+  transform: rotate(var(--fan, 0deg)) translateY(-14px) scale(1.05);
 }
-.card.legal .card-front { box-shadow: 0 0 0 2px rgba(255, 213, 74, .65), 0 8px 14px rgba(0, 0, 0, .5); }
-.card.disabled { opacity: .45; cursor: default; }
+.card.legal .card-front { box-shadow: 0 0 0 2px rgba(231, 169, 63, .7), 0 6px 12px rgba(0, 0, 0, .42); }
+.card.disabled { opacity: .42; cursor: default; filter: saturate(.7); }
+.card.disabled:hover { transform: rotate(var(--fan, 0deg)) translateY(var(--fany, 0px)); }
 
-/* انیمیشن پخش: کارت از دسته پرواز می‌کند و سه‌بعدی برمی‌گردد */
-.card.deal-in { animation: dealFly .55s cubic-bezier(.2, .7, .3, 1.2) backwards; }
-.card.deal-in .card-inner { animation: dealFlip .55s ease backwards; }
+/* پخش کارت */
+.card.deal-in { animation: dealFly .5s cubic-bezier(.2, .7, .3, 1.15) backwards; }
+.card.deal-in .card-inner { animation: dealFlip .5s ease backwards; }
 @keyframes dealFly {
-  from { transform: translateY(-46px) scale(.82); opacity: 0; }
+  from { transform: translateY(-40px) scale(.84); opacity: 0; }
   to { transform: translateY(0) scale(1); opacity: 1; }
 }
 @keyframes dealFlip {
@@ -232,359 +596,702 @@ body {
   to { transform: rotateY(0deg); }
 }
 
-/* کارت‌های وسط میز: کمی خوابیده با شیب سه‌بعدی */
-.trick { display: flex; gap: 10px; min-height: 96px; align-items: center; perspective: 700px; }
-.trick .card { cursor: default; width: 52px; height: 78px; }
-.trick .card .card-center .pip { font-size: 24px; }
-.trick .card.ace .card-center .pip { font-size: 30px; }
-.trick > div:nth-child(1) .card { transform: perspective(500px) rotateX(10deg) rotate(-6deg); }
-.trick > div:nth-child(2) .card { transform: perspective(500px) rotateX(10deg) rotate(4deg); }
-.trick > div:nth-child(3) .card { transform: perspective(500px) rotateX(10deg) rotate(-2deg); }
-.trick > div:nth-child(4) .card { transform: perspective(500px) rotateX(10deg) rotate(5deg); }
-/* تازه‌ترین کارت با چرخش سه‌بعدی روی میز فرود می‌آید (نه هنگام جمع‌کردن دست) */
-.trick:not(.collecting) > div:last-child .card { animation: playLand .45s ease backwards; }
+/* ---------------------------------------------------------------- ۱۰) دستِ روی میز */
+.trick {
+  display: flex;
+  gap: 6px;
+  min-height: 66px;
+  align-items: flex-start;
+  justify-content: center;
+  perspective: 700px;
+  flex-wrap: wrap;
+}
+.trick .card {
+  --cw: clamp(38px, 10.5vw, 54px);
+  cursor: default;
+}
+.trick .card .card-center .pip { font-size: 21px; }
+.trick .card.ace .card-center .pip { font-size: 27px; }
+.trick .card .card-center .fa-label { display: none; }
+.trick .card .face-medallion { width: 24px; height: 24px; font-size: 14px; }
+.trick .trick-who { text-align: center; }
+.trick .trick-who > div:last-child {
+  font-size: 11px;
+  color: var(--cream-dim);
+  max-width: 78px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-inline: auto;
+}
+.trick > div:nth-child(1) .card { transform: perspective(500px) rotateX(8deg) rotate(-6deg); }
+.trick > div:nth-child(2) .card { transform: perspective(500px) rotateX(8deg) rotate(4deg); }
+.trick > div:nth-child(3) .card { transform: perspective(500px) rotateX(8deg) rotate(-2deg); }
+.trick > div:nth-child(4) .card { transform: perspective(500px) rotateX(8deg) rotate(5deg); }
+.trick:not(.collecting) > div:last-child .card { animation: playLand .42s ease backwards; }
 @keyframes playLand {
-  from { transform: perspective(500px) translateY(-30px) rotateX(55deg) rotate(-10deg) scale(.92); opacity: .5; }
-  to { transform: perspective(500px) translateY(0) rotateX(10deg) rotate(-3deg) scale(1); opacity: 1; }
+  from { transform: perspective(500px) translateY(-26px) rotateX(48deg) rotate(-9deg) scale(.94); opacity: .55; }
+  to { transform: perspective(500px) translateY(0) rotateX(8deg) rotate(-3deg) scale(1); opacity: 1; }
 }
-/* جمع‌کردن دست: کارت‌های برنده به سمت صندلی برنده سر می‌خورند */
-.trick.collect-0 .card { animation: collectDown .8s ease-in forwards; }
-.trick.collect-1 .card { animation: collectRight .8s ease-in forwards; }
-.trick.collect-2 .card { animation: collectUp .8s ease-in forwards; }
-.trick.collect-3 .card { animation: collectLeft .8s ease-in forwards; }
-@keyframes collectDown { to { transform: translateY(150px) scale(.35) rotate(20deg); opacity: 0; } }
-@keyframes collectUp { to { transform: translateY(-150px) scale(.35) rotate(-20deg); opacity: 0; } }
-@keyframes collectRight { to { transform: translateX(170px) scale(.35) rotate(20deg); opacity: 0; } }
-@keyframes collectLeft { to { transform: translateX(-170px) scale(.35) rotate(-20deg); opacity: 0; } }
-.trick .trick-who { text-align: center; font-size: 12px; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
+.trick.collect-0 .card { animation: collectDown .7s ease-in forwards; }
+.trick.collect-1 .card { animation: collectRight .7s ease-in forwards; }
+.trick.collect-2 .card { animation: collectUp .7s ease-in forwards; }
+.trick.collect-3 .card { animation: collectLeft .7s ease-in forwards; }
+@keyframes collectDown { to { transform: translateY(130px) scale(.35) rotate(16deg); opacity: 0; } }
+@keyframes collectUp { to { transform: translateY(-130px) scale(.35) rotate(-16deg); opacity: 0; } }
+@keyframes collectRight { to { transform: translateX(150px) scale(.35) rotate(16deg); opacity: 0; } }
+@keyframes collectLeft { to { transform: translateX(-150px) scale(.35) rotate(-16deg); opacity: 0; } }
 
+/* نشان حکم */
 .trump {
-  font-size: 17px; background: linear-gradient(180deg, rgba(0,0,0,.5), rgba(0,0,0,.4));
-  border: 1px solid rgba(212, 175, 55, .6); border-radius: 999px; padding: 6px 14px; min-height: 34px;
-  box-shadow: 0 0 12px rgba(212, 175, 55, .18);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  background: rgba(0, 0, 0, .45);
+  border: 1px solid var(--brass-line);
+  border-radius: 999px;
+  padding: 4px 14px;
+  min-height: 30px;
+  text-align: center;
 }
-.bid-panel, .discard-panel { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
-button {
-  font-family: inherit; font-size: 15px; padding: 8px 16px; border-radius: 999px;
-  border: 1px solid #c9a227;
-  background: linear-gradient(180deg, #fffdf5, #f0e3bb); color: #241a05; cursor: pointer;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, .4);
-  transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+.trump .pip svg { width: .95em; height: .95em; }
+.trump .pip { display: inline-block; font-size: 15px; }
+.trump.is-red .pip { color: #ff8b95; }
+.trump b { font-weight: 800; }
+.trump-note {
+  color: var(--cream-dim);
+  font-weight: 500;
+  font-size: 12.5px;
+  border-inline-start: 1px solid rgba(244, 237, 222, .25);
+  padding-inline-start: 8px;
 }
-button:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); box-shadow: 0 5px 12px rgba(0, 0, 0, .5); }
-button:disabled { opacity: .5; cursor: default; }
-button.primary {
-  background: linear-gradient(180deg, #ffe98a, #d4af37); font-weight: bold;
-  box-shadow: 0 3px 10px rgba(212, 175, 55, .45);
+
+/* ---------------------------------------------------------------- ۱۱) پنل‌ها */
+.bid-panel, .discard-panel, .trump-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
 }
-.hint { font-size: 13px; opacity: .9; margin-top: 6px; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.bid-panel {
+  max-width: 100%;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 2px;
+  scrollbar-width: none;
+  justify-content: safe center;
+}
+.bid-panel::-webkit-scrollbar { display: none; }
+.bid-panel button { white-space: nowrap; }
+.discard-panel span, .trump-panel span {
+  font-size: 13px;
+  color: var(--cream);
+  background: rgba(0, 0, 0, .35);
+  border-radius: var(--r-sm);
+  padding: 6px 12px;
+  text-align: center;
+}
+.discard-panel, .trump-panel { flex-direction: column; }
+.discard-panel button, .trump-panel button { min-width: 120px; }
+.trump-panel button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.trump-panel .pip svg { width: 1em; height: 1em; fill: currentColor; }
+.hint {
+  font-size: 12px;
+  color: var(--cream-dim);
+  margin-top: 4px;
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------- ۱۲) پنجرهٔ نتیجه */
 .overlay {
-  position: fixed; inset: 0; background: rgba(0,0,0,.68);
-  display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10;
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 8, 12, .74);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 40;
+  animation: fadeIn .2s ease;
 }
 .overlay.hidden { display: none; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 .overlay-card {
-  background: linear-gradient(180deg, #fffdf5, #f5ecd2); color: #241a05;
-  border: 3px solid #c9a227; border-radius: 16px; padding: 24px;
-  max-width: 480px; width: 100%; text-align: center; font-size: 17px; line-height: 1.9;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, .7);
+  position: relative;
+  background: linear-gradient(180deg, #fffdf5, #f4ead3);
+  color: #241a05;
+  border-radius: 18px;
+  padding: 26px 22px 22px;
+  max-width: 460px;
+  width: 100%;
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.95;
+  box-shadow: 0 26px 60px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(255, 255, 255, .8);
+  animation: popIn .26s cubic-bezier(.2, .8, .3, 1.15);
 }
-.overlay-card h2 { margin-top: 0; }
-.footer { display: flex; gap: 12px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
-.note { font-size: 13px; opacity: .85; }
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+.overlay-card::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 1.5px solid rgba(199, 154, 75, .55);
+  border-radius: 12px;
+  pointer-events: none;
+}
+.overlay-card::after {
+  content: "";
+  position: absolute;
+  top: -14px;
+  inset-inline-start: 50%;
+  width: 34px;
+  height: 34px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #f7d98d, #c79a4b);
+  clip-path: var(--shamse);
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .35));
+}
+.overlay-card h2 {
+  margin: 6px 0 12px;
+  font-size: 19px;
+  color: #6b4a12;
+}
+.overlay-card p { margin: 8px 0; }
+.overlay-card button { margin-top: 12px; }
+@keyframes popIn {
+  from { opacity: 0; transform: translateY(10px) scale(.97); }
+  to { opacity: 1; transform: none; }
 }
 
-/* --- نمد آبی حکم (متمایز از نمد سبز شلم) --- */
-.felt-blue::before {
+/* ---------------------------------------------------------------- ۱۳) نمدهای دیگر */
+.felt-blue { --felt-c: #1b4f7a; --felt-m: #143c5f; --felt-e: #0e2a45; --felt-x: #071a2c; }
+.felt-emerald { --felt-c: #167f62; --felt-m: #105744; --felt-e: #0a3a2d; --felt-x: #06261f; }
+.felt-crimson { --felt-c: #8e2b3c; --felt-m: #6d2030; --felt-e: #4c1622; --felt-x: #340f18; }
+.felt-midnight { --felt-c: #26456f; --felt-m: #1a3355; --felt-e: #11223a; --felt-x: #0a1524; }
+.felt-gold { --felt-c: #96751f; --felt-m: #755a16; --felt-e: #523e0d; --felt-x: #382a07; }
+
+/* ---------------------------------------------------------------- ۱۴) صفحهٔ خانه */
+.home-header {
+  position: relative;
+  text-align: center;
+  margin: 6px 0 4px;
+  padding: clamp(22px, 6vw, 40px) 16px clamp(18px, 4vw, 28px);
+  border-radius: var(--r-lg);
+  overflow: hidden;
   background:
-    radial-gradient(ellipse at 50% 38%, rgba(255, 255, 255, .10), transparent 55%),
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, .014) 0 2px, transparent 2px 4px),
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, .02) 0 2px, transparent 2px 4px),
-    radial-gradient(ellipse at center, #2f6ea8 0%, #215a8f 55%, #173f68 82%, #0f2c4a 100%);
+    radial-gradient(ellipse at 50% 30%, rgba(255, 255, 255, .07), transparent 60%),
+    var(--tile),
+    linear-gradient(180deg, #143834, #0b2321 70%, #081a19);
+  background-size: auto, 64px 64px, auto;
+  box-shadow: inset 0 1px 0 rgba(255, 226, 170, .18), var(--shadow-2);
 }
-/* پنل انتخاب حکم: ۴ دکمهٔ خال */
-.trump-panel { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
-.trump-panel span { font-size: 15px; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
-button.red-suit { color: #a31226; }
-
-/* --- صفحهٔ خانه: انتخاب بازی --- */
-.home { max-width: 1020px; margin: 0 auto; padding: 12px; }
-.home-header { text-align: center; margin: 28px 0 8px; }
+.home-header::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 50%;
+  top: 52%;
+  width: min(58%, 300px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(255, 255, 255, .06), transparent 68%);
+  clip-path: var(--shamse);
+  pointer-events: none;
+}
+.home-header > * { position: relative; z-index: 1; }
 .home-header h1 {
-  margin: 0; font-size: 34px; letter-spacing: .5px;
-  background: linear-gradient(180deg, #ffe98a 15%, #d4af37 55%, #9c7c1e 90%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, .45);
+  margin: 0;
+  font-size: clamp(24px, 7.4vw, 40px);
+  font-weight: 800;
+  letter-spacing: -.6px;
+  color: var(--cream);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
 }
+.home-header h1::before {
+  content: "";
+  flex: 0 0 auto;
+  width: .62em;
+  height: .62em;
+  background: linear-gradient(160deg, var(--turquoise), #1d7f74);
+  clip-path: var(--shamse);
+  filter: drop-shadow(0 2px 6px rgba(62, 185, 169, .45));
+}
+.home-header .tagline { margin-top: 8px; font-size: 14px; }
+
 .game-picker {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 18px; margin: 28px 0; perspective: 1200px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 14px;
+  margin: clamp(18px, 4vw, 30px) 0;
 }
 .game-card {
-  position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px;
-  text-decoration: none; color: #f5f5f5; text-align: center;
-  border-radius: 22px; padding: 26px 18px 20px; overflow: hidden;
-  border: 3px solid rgba(212, 175, 55, .65);
-  box-shadow: 0 16px 34px rgba(0, 0, 0, .6), inset 0 2px 2px rgba(255, 220, 150, .3);
-  transform: perspective(900px) rotateX(3deg);
-  transition: transform .25s ease, box-shadow .25s ease;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  text-decoration: none;
+  color: var(--cream);
+  border-radius: var(--r-lg);
+  padding: 22px 20px 18px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: radial-gradient(120% 100% at 100% 0%, rgba(255, 255, 255, .12), transparent 55%),
+    linear-gradient(180deg, #1d3a36, #0e2624);
+  box-shadow: var(--shadow-2), inset 0 1px 0 rgba(255, 255, 255, .14);
+  transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+  min-height: 172px;
 }
 .game-card:hover, .game-card:focus-visible {
-  transform: perspective(900px) rotateX(0deg) translateY(-6px) scale(1.02);
-  box-shadow: 0 26px 48px rgba(0, 0, 0, .7), 0 0 22px rgba(212, 175, 55, .35);
+  transform: translateY(-4px);
+  border-color: rgba(231, 169, 63, .55);
+  box-shadow: 0 26px 44px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .2);
 }
-.game-card.shelem { background: radial-gradient(ellipse at center, #2f8a4d 0%, #227040 60%, #0f4425 100%); }
-.game-card.hokm { background: radial-gradient(ellipse at center, #2f6ea8 0%, #215a8f 60%, #0f2c4a 100%); }
-.game-card.coming { background: radial-gradient(ellipse at center, #5a5a5a 0%, #3a3a3a 60%, #222 100%); opacity: .85; cursor: default; }
+.game-card.hokm {
+  background: radial-gradient(120% 100% at 100% 0%, rgba(255, 255, 255, .12), transparent 55%),
+    linear-gradient(180deg, #1b3a5c, #0d1f33);
+}
+.game-card.coming {
+  background: linear-gradient(180deg, #23262b, #14171b);
+  opacity: .8;
+  cursor: default;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+.game-card.coming:hover { transform: none; box-shadow: var(--shadow-2); }
 .game-card-felt {
-  position: absolute; inset: 0; pointer-events: none;
-  background: repeating-linear-gradient(0deg, rgba(255,255,255,.02) 0 2px, transparent 2px 4px);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: var(--tile);
+  background-size: 64px 64px;
+  opacity: .55;
 }
-.game-card h2 { margin: 0; font-size: 30px; text-shadow: 0 2px 8px rgba(0,0,0,.6); position: relative; }
-.game-card p { margin: 0; font-size: 14px; line-height: 1.9; opacity: .95; position: relative; min-height: 54px; }
-.game-card-suits { font-size: 22px; letter-spacing: 6px; text-shadow: 0 2px 6px rgba(0,0,0,.6); position: relative; }
-.play-btn {
-  margin-top: 6px; font-size: 16px; font-weight: bold; color: #241a05;
-  background: linear-gradient(180deg, #ffe98a, #d4af37);
-  border-radius: 999px; padding: 9px 26px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, .45);
+.game-card-suits {
   position: relative;
+  font-size: 20px;
+  letter-spacing: 8px;
+  color: rgba(244, 237, 222, .35);
 }
-.play-btn.disabled { background: linear-gradient(180deg, #cfcfcf, #9a9a9a); color: #333; }
-.home-footer { text-align: center; font-size: 13px; opacity: .85; }
+.game-card h2 {
+  position: relative;
+  margin: 2px 0 0;
+  font-size: 26px;
+  letter-spacing: -.3px;
+}
+.game-card p {
+  position: relative;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.85;
+  color: rgba(244, 237, 222, .78);
+  flex: 1;
+}
+.play-btn {
+  position: relative;
+  margin-top: 10px;
+  align-self: flex-start;
+  font-size: 14px;
+  font-weight: 800;
+  color: #12211d;
+  background: linear-gradient(180deg, #f3c874, #cf9a35);
+  border-radius: 999px;
+  padding: 8px 22px;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .5);
+}
+.play-btn.disabled { background: linear-gradient(180deg, #4a4f57, #34383e); color: #b9bec6; }
+.home-footer { text-align: center; font-size: 13px; color: var(--cream-dim); margin-top: 8px; }
+.home-footer p { margin: 8px 0; }
+.home-links {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 2px 0 16px;
+}
 .home-link {
-  color: #e8c96a; text-decoration: none; font-size: 15px;
-  border: 1px solid rgba(212, 175, 55, .55); border-radius: 999px; padding: 7px 14px;
+  color: var(--saffron);
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  border: 1px solid var(--brass-faint);
+  border-radius: 999px;
+  padding: 6px 14px;
+  display: inline-block;
+  transition: background .16s ease, border-color .16s ease;
 }
-.home-link:hover { background: rgba(212, 175, 55, .15); }
+.home-link:hover { background: rgba(231, 169, 63, .12); border-color: var(--brass-line); }
 
-/* --- لابی آنلاین --- */
-.lobby section { margin: 22px 0; }
-.lobby h2 { font-size: 20px; margin: 0 0 10px; color: #e8c96a; }
-.lobby-name label, .lobby-create .check { font-size: 15px; }
-.lobby input[type="text"], .lobby input:not([type]), .lobby select {
-  font: inherit; color: #f5f5f5; background: rgba(0, 0, 0, .35);
-  border: 1px solid rgba(212, 175, 55, .55); border-radius: 10px; padding: 9px 12px;
+/* ---------------------------------------------------------------- ۱۵) لابی */
+.lobby section { margin: 20px 0; }
+.lobby h2, .profile-card h2 {
+  font-size: 16px;
+  margin: 0 0 10px;
+  color: var(--cream);
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
-.lobby input::placeholder { color: rgba(245, 245, 245, .5); }
-#playerName { width: 220px; }
-#joinCode { width: 130px; text-transform: uppercase; letter-spacing: 4px; text-align: center; }
+.lobby h2::before, .profile-card h2::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  flex: 0 0 auto;
+  background: var(--turquoise);
+  clip-path: var(--shamse);
+}
+.lobby-name label { display: inline-flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.lobby input[type="text"], .lobby input:not([type]), .lobby select { font: inherit; }
+.lobby input:not([type]), .lobby input[type="text"], .lobby select { min-height: 42px; }
+#playerName { width: min(240px, 100%); }
+#joinCode {
+  width: 140px;
+  text-transform: uppercase;
+  letter-spacing: 4px;
+  text-align: center;
+  font-weight: 700;
+}
 .create-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.lobby-note { font-size: 13px; opacity: .85; margin: 8px 0 0; }
-.room-list { display: flex; flex-direction: column; gap: 10px; }
+.lobby-note { font-size: 12.5px; color: var(--cream-dim); margin: 10px 0 0; line-height: 1.85; }
+.room-list { display: flex; flex-direction: column; gap: 8px; }
 .room-row {
-  display: flex; gap: 12px; align-items: center; justify-content: space-between;
-  background: rgba(0, 0, 0, .3); border: 1px solid rgba(212, 175, 55, .4);
-  border-radius: 14px; padding: 12px 16px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(255, 255, 255, .045);
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+  transition: border-color .16s ease, background .16s ease;
 }
-.room-info { font-size: 15px; line-height: 1.8; }
-.room-seats { opacity: .85; font-size: 13px; }
+.room-row:hover { border-color: var(--brass-faint); background: rgba(255, 255, 255, .07); }
+.room-info { font-size: 14px; line-height: 1.8; }
+.room-seats { color: var(--cream-dim); font-size: 12.5px; }
 #startWrap { text-align: center; }
 
-/* --- نمدهای فروشگاه (روی نمد کلاسیک هر بازی سوار می‌شوند) --- */
-.felt-emerald::before {
-  background:
-    radial-gradient(ellipse at 50% 38%, rgba(255, 255, 255, .10), transparent 55%),
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, .014) 0 2px, transparent 2px 4px),
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, .02) 0 2px, transparent 2px 4px),
-    radial-gradient(ellipse at center, #1e8a6d 0%, #14604c 55%, #0b3d31 82%, #062a21 100%);
-}
-.felt-crimson::before {
-  background:
-    radial-gradient(ellipse at 50% 38%, rgba(255, 255, 255, .10), transparent 55%),
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, .014) 0 2px, transparent 2px 4px),
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, .02) 0 2px, transparent 2px 4px),
-    radial-gradient(ellipse at center, #a83246 0%, #7d2233 55%, #571524 82%, #3a0d17 100%);
-}
-.felt-midnight::before {
-  background:
-    radial-gradient(ellipse at 50% 38%, rgba(255, 255, 255, .10), transparent 55%),
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, .014) 0 2px, transparent 2px 4px),
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, .02) 0 2px, transparent 2px 4px),
-    radial-gradient(ellipse at center, #2a4a7a 0%, #1d3458 55%, #12233d 82%, #0a1626 100%);
-}
-.felt-gold::before {
-  background:
-    radial-gradient(ellipse at 50% 38%, rgba(255, 255, 255, .12), transparent 55%),
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, .014) 0 2px, transparent 2px 4px),
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, .02) 0 2px, transparent 2px 4px),
-    radial-gradient(ellipse at center, #b08a2e 0%, #8a6a1d 55%, #5d4712 82%, #3d2d08 100%);
-}
-
-/* --- پشت‌های کارت فروشگاه (روی کارت‌های پشت بات‌ها و پشت کارت سه‌بعدی) --- */
-.card-back.back-red {
-  background:
-    radial-gradient(circle at 50% 50%, rgba(255, 215, 120, .9) 0 2px, transparent 3px),
-    repeating-linear-gradient(45deg, #a31226 0 6px, #c8102e 6px 12px), #a31226;
-}
-.card-back.back-gold {
-  background:
-    radial-gradient(circle at 50% 50%, rgba(90, 58, 0, .9) 0 2px, transparent 3px),
-    repeating-linear-gradient(45deg, #8a6508 0 6px, #daa520 6px 12px), #8a6508;
-  color: #3d2b00;
-}
-.card-back.back-night {
-  background:
-    radial-gradient(circle at 50% 50%, rgba(180, 210, 255, .9) 0 2px, transparent 3px),
-    repeating-linear-gradient(45deg, #16233d 0 6px, #2a4a7a 6px 12px), #16233d;
-  color: #cfe2ff;
-}
-.card-back.back-flower {
-  background:
-    radial-gradient(circle at 50% 30%, rgba(180, 255, 180, .85) 0 7px, transparent 8px),
-    repeating-linear-gradient(45deg, #2f6b2f 0 6px, #4a9a4a 6px 12px), #2f6b2f;
-  color: #eaffea;
-}
-body[data-back="back-red"] .card-back-face {
-  background:
-    radial-gradient(circle at 50% 50%, rgba(255, 215, 120, .95) 0 3px, transparent 4px),
-    repeating-linear-gradient(45deg, #a31226 0 7px, #c8102e 7px 14px), #a31226;
-}
-body[data-back="back-gold"] .card-back-face {
-  background:
-    radial-gradient(circle at 50% 50%, rgba(90, 58, 0, .95) 0 3px, transparent 4px),
-    repeating-linear-gradient(45deg, #8a6508 0 7px, #daa520 7px 14px), #8a6508;
-  color: #3d2b00;
-}
-body[data-back="back-night"] .card-back-face {
-  background:
-    radial-gradient(circle at 50% 50%, rgba(180, 210, 255, .95) 0 3px, transparent 4px),
-    repeating-linear-gradient(45deg, #16233d 0 7px, #2a4a7a 7px 14px), #16233d;
-  color: #cfe2ff;
-}
-body[data-back="back-flower"] .card-back-face {
-  background:
-    radial-gradient(circle at 50% 30%, rgba(180, 255, 180, .9) 0 8px, transparent 9px),
-    repeating-linear-gradient(45deg, #2f6b2f 0 7px, #4a9a4a 7px 14px), #2f6b2f;
-  color: #eaffea;
-}
-
-/* --- کیف پول و پروفایل --- */
+/* کیف پول */
 .wallet-bar {
-  display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
-  background: rgba(0, 0, 0, .35); border-radius: 14px; padding: 10px 14px; margin: 12px 0;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: var(--r-md);
+  padding: 10px 14px;
+  margin: 12px 0;
+  font-size: 13.5px;
 }
-.wallet-coins { font-weight: bold; color: #ffe98a; font-size: 17px; }
+.wallet-coins { color: var(--saffron); font-size: 16px; font-variant-numeric: tabular-nums; }
 .wallet-bar .spacer { flex: 1; }
 .daily-box { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.daily-box .streak { font-size: 13px; opacity: .9; }
-button:disabled { opacity: .5; cursor: default; }
-.profile-card {
-  background: rgba(0, 0, 0, .35); border-radius: 16px; padding: 14px 16px; margin: 12px 0;
-}
-.profile-stats { display: flex; gap: 18px; flex-wrap: wrap; font-size: 15px; }
-.profile-stats b { color: #ffe98a; }
-.xp-bar { height: 12px; border-radius: 999px; background: rgba(255, 255, 255, .15); overflow: hidden; margin-top: 8px; }
-.xp-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffe98a, #d4af37); }
-.ach-grid, .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 10px 0; }
-.ach, .shop-item {
-  background: rgba(0, 0, 0, .35); border: 2px solid rgba(212, 175, 55, .4);
-  border-radius: 14px; padding: 10px 12px; text-align: center;
-}
-.ach.locked { opacity: .55; border-color: rgba(255, 255, 255, .15); }
-.ach .ach-name, .shop-item .shop-name { font-weight: bold; display: block; }
-.ach .ach-desc, .shop-item .shop-desc { font-size: 12px; opacity: .85; display: block; min-height: 30px; }
-.ach .ach-state { font-size: 13px; color: #ffe98a; }
-.shop-item.equipped { border-color: #ffd54a; box-shadow: 0 0 14px rgba(255, 213, 74, .5); }
-.shop-item .price { color: #ffe98a; font-weight: bold; display: block; margin: 4px 0; }
-.shop-preview {
-  width: 44px; height: 62px; margin: 0 auto 6px; border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, .35);
-  box-shadow: inset 0 0 0 2px #e8c96a, 0 3px 6px rgba(0, 0, 0, .5);
-  display: flex; align-items: center; justify-content: center; color: #ffd97a;
-}
-.shop-preview::after { content: "◆"; }
-.shop-preview.back-red { background: repeating-linear-gradient(45deg, #a31226 0 6px, #c8102e 6px 12px), #a31226; }
-.shop-preview.back-gold { background: repeating-linear-gradient(45deg, #8a6508 0 6px, #daa520 6px 12px), #8a6508; color: #3d2b00; }
-.shop-preview.back-night { background: repeating-linear-gradient(45deg, #16233d 0 6px, #2a4a7a 6px 12px), #16233d; color: #cfe2ff; }
-.shop-preview.back-flower { background: radial-gradient(circle at 50% 30%, rgba(180,255,180,.85) 0 7px, transparent 8px), repeating-linear-gradient(45deg, #2f6b2f 0 6px, #4a9a4a 6px 12px), #2f6b2f; color: #eaffea; }
-.shop-preview.felt-emerald { background: radial-gradient(ellipse at center, #1e8a6d, #062a21); }
-.shop-preview.felt-crimson { background: radial-gradient(ellipse at center, #a83246, #3a0d17); }
-.shop-preview.felt-midnight { background: radial-gradient(ellipse at center, #2a4a7a, #0a1626); }
-.shop-preview.felt-gold { background: radial-gradient(ellipse at center, #b08a2e, #3d2d08); }
-.shop-preview.felt-classic { background: radial-gradient(ellipse at center, #2f8a4d, #0f4425); }
+.daily-box .streak { font-size: 12.5px; color: var(--cream-dim); }
 
-/* --- تبلیغ جایزه‌دار (جای خالی؛ فعلاً نمایشی) --- */
+/* ---------------------------------------------------------------- ۱۶) پروفایل و فروشگاه */
+.profile-card {
+  background: rgba(255, 255, 255, .045);
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: var(--r-lg);
+  padding: 16px 18px;
+  margin: 12px 0;
+}
+.profile-card h3 { font-size: 14px; color: var(--cream-dim); margin: 16px 0 8px; }
+.profile-stats { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; }
+.profile-stats b { color: var(--saffron); font-variant-numeric: tabular-nums; }
+.xp-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .12);
+  overflow: hidden;
+  margin-top: 8px;
+}
+.xp-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--turquoise), var(--saffron)); }
+.ach-grid, .shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 10px 0;
+}
+.ach, .shop-item {
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: var(--r-md);
+  padding: 12px;
+  text-align: center;
+}
+.ach.locked { opacity: .5; }
+.ach .ach-name, .shop-item .shop-name { font-weight: 700; display: block; font-size: 13.5px; }
+.ach .ach-desc, .shop-item .shop-desc {
+  font-size: 11.5px;
+  color: var(--cream-dim);
+  display: block;
+  min-height: 30px;
+  line-height: 1.7;
+}
+.ach .ach-state { font-size: 12px; color: var(--turquoise); }
+.shop-item.equipped { border-color: var(--saffron); box-shadow: 0 0 0 1px var(--saffron) inset; }
+.shop-item .price { color: var(--saffron); font-weight: 700; display: block; margin: 6px 0; font-size: 13px; }
+.shop-preview {
+  width: 44px;
+  height: 62px;
+  margin: 0 auto 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, .28);
+  box-shadow: inset 0 0 0 2px #e8c96a, 0 3px 6px rgba(0, 0, 0, .45);
+  display: grid;
+  place-items: center;
+  color: #ffd97a;
+}
+.shop-preview::after {
+  content: "";
+  width: 48%;
+  aspect-ratio: 1;
+  background: currentColor;
+  clip-path: var(--shamse);
+}
+
+/* ---------------------------------------------------------------- ۱۷) تبلیغ */
 .ad-slot {
-  background: rgba(0, 0, 0, .5); border: 2px dashed rgba(255, 213, 74, .6);
-  border-radius: 16px; padding: 16px; text-align: center; margin: 12px 0;
+  background: rgba(255, 255, 255, .04);
+  border: 1px dashed var(--brass-faint);
+  border-radius: var(--r-md);
+  padding: 16px;
+  text-align: center;
+  margin: 12px 0;
 }
 .ad-slot .ad-tag {
-  display: inline-block; background: #22303e; color: #fff; border-radius: 999px;
-  padding: 2px 10px; font-size: 12px; font-weight: bold; margin-bottom: 8px;
+  display: inline-block;
+  background: rgba(255, 255, 255, .14);
+  color: var(--cream);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 8px;
 }
-.ad-slot .ad-count { font-size: 26px; font-weight: bold; color: #ffe98a; margin: 8px 0; }
+.ad-slot .ad-count { font-size: 24px; font-weight: 800; color: var(--saffron); margin: 8px 0; }
+.ad-slot[hidden] { display: none; }
 
-/* --- گفتگو، صدا و هدیه سر میز (مایل‌استون ۵) --- */
+/* ---------------------------------------------------------------- ۱۸) گفتگو و صدا */
 .social {
-  margin-top: 14px; background: rgba(0, 0, 0, .35); border-radius: 16px;
-  padding: 12px; display: flex; flex-direction: column; gap: 10px;
+  margin-top: 12px;
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: var(--r-lg);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 .chat-log {
-  max-height: 150px; overflow-y: auto; display: flex; flex-direction: column;
-  gap: 4px; padding: 4px 2px;
+  max-height: 150px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 2px;
 }
+.chat-log:empty { display: none; }
 .chat-msg {
-  background: rgba(255, 255, 255, .08); border-radius: 10px; padding: 5px 10px;
-  font-size: 14px; line-height: 1.5; overflow-wrap: anywhere;
+  background: rgba(255, 255, 255, .07);
+  border-radius: var(--r-sm);
+  padding: 5px 10px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
 }
-.chat-msg.mine { background: rgba(255, 213, 74, .16); }
-.chat-msg.system {
-  background: transparent; color: #ffe98a; font-size: 13px; text-align: center;
-}
-.chat-msg b { color: #ffe98a; }
+.chat-msg.mine { background: rgba(231, 169, 63, .14); }
+.chat-msg.system { background: transparent; color: var(--turquoise); font-size: 12.5px; text-align: center; }
+.chat-msg b { color: var(--saffron); }
 .chat-report {
-  float: left; font-size: 11px; padding: 2px 8px; margin-inline-start: 8px;
-  background: rgba(255, 255, 255, .12);
+  float: left;
+  font-size: 10.5px;
+  padding: 2px 8px;
+  margin-inline-start: 8px;
+  background: rgba(255, 255, 255, .1);
 }
 .chat-row { display: flex; gap: 8px; }
 .chat-row input {
-  flex: 1; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .3);
-  background: rgba(255, 255, 255, .1); color: #fff; padding: 8px 14px;
-  font: inherit; font-size: 15px;
+  flex: 1;
+  min-width: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .18);
+  background: rgba(255, 255, 255, .06);
+  color: var(--cream);
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 14px;
 }
-.chat-row input::placeholder { color: rgba(255, 255, 255, .55); }
 .voice-row, .gift-row, .players-row {
-  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
 }
-.voice-hint { font-size: 12px; opacity: .75; }
+.voice-hint { font-size: 11.5px; color: var(--cream-dim); }
 #pttBtn.talking {
-  background: #c62828; color: #fff;
-  box-shadow: 0 0 18px rgba(255, 60, 60, .8);
+  background: linear-gradient(180deg, #e0483f, #a8211b);
+  border-color: #ff8b80;
+  color: #fff;
+  box-shadow: 0 0 18px rgba(224, 72, 63, .6);
 }
-.gift-label { font-size: 13px; opacity: .85; }
-#giftRow button.armed {
-  outline: 2px solid #ffd54a; box-shadow: 0 0 14px rgba(255, 213, 74, .7);
-}
+.gift-label { font-size: 12.5px; color: var(--cream-dim); }
+#giftRow button.armed { outline: 2px solid var(--saffron); box-shadow: 0 0 14px rgba(231, 169, 63, .6); }
 .player-chip {
-  background: rgba(255, 255, 255, .12); border-radius: 999px; padding: 4px 12px;
-  font-size: 14px; cursor: pointer;
+  background: rgba(255, 255, 255, .1);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background .16s ease;
 }
-.player-chip:hover { background: rgba(255, 255, 255, .22); }
-button.mini { font-size: 12px; padding: 3px 10px; }
+.player-chip:hover { background: rgba(255, 255, 255, .18); }
 
-/* حلقهٔ حرف زدن: دور نام بازیکنی که الان حرف می‌زند */
-.seat.speaking .seat-name {
-  box-shadow: 0 0 18px rgba(80, 255, 120, .95), 0 0 36px rgba(80, 255, 120, .5);
-  animation: speakPulse 1s ease-in-out infinite;
-}
-@keyframes speakPulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.06); }
-}
-
-/* هدیهٔ شناور روی آواتار بازیکن */
+/* هدیهٔ شناور روی آواتار */
 .gift-float {
-  position: absolute; left: 50%; top: 0; z-index: 5; font-size: 40px;
+  position: absolute;
+  left: 50%;
+  top: 0;
+  z-index: 5;
+  font-size: 34px;
   transform: translateX(-50%);
-  animation: giftRise 2s ease-out forwards; pointer-events: none;
-  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .6));
+  animation: giftRise 2s ease-out forwards;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .55));
 }
 @keyframes giftRise {
   0% { transform: translate(-50%, 10px) scale(.6); opacity: 0; }
-  25% { transform: translate(-50%, -14px) scale(1.15); opacity: 1; }
-  100% { transform: translate(-50%, -64px) scale(1); opacity: 0; }
+  25% { transform: translate(-50%, -12px) scale(1.12); opacity: 1; }
+  100% { transform: translate(-50%, -58px) scale(1); opacity: 0; }
+}
+
+/* ---------------------------------------------------------------- ۱۹) پشت‌های فروشگاه */
+.card-back.back-red {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 222, 150, .95) 0 2px, transparent 2.6px),
+    repeating-linear-gradient(45deg, #a31226 0 5px, #c8102e 5px 10px), #a31226;
+}
+.card-back.back-red::after { background: linear-gradient(180deg, #ffe6a8, #d8a93f); }
+.card-back.back-gold {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 245, 210, .9) 0 2px, transparent 2.6px),
+    repeating-linear-gradient(45deg, #8a6508 0 5px, #daa520 5px 10px), #8a6508;
+}
+.card-back.back-gold::after { background: linear-gradient(180deg, #7a5c0c, #4b3704); }
+.card-back.back-night {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(180, 210, 255, .9) 0 2px, transparent 2.6px),
+    repeating-linear-gradient(45deg, #16233d 0 5px, #2a4a7a 5px 10px), #16233d;
+}
+.card-back.back-night::after { background: linear-gradient(180deg, #cfe2ff, #6f96c9); }
+.card-back.back-flower {
+  background:
+    radial-gradient(circle at 50% 30%, rgba(200, 255, 200, .8) 0 6px, transparent 7px),
+    repeating-linear-gradient(45deg, #2f6b2f 0 5px, #4a9a4a 5px 10px), #2f6b2f;
+}
+.card-back.back-flower::after { background: linear-gradient(180deg, #eaffea, #8fc98f); }
+
+body[data-back="back-red"] .card-back-face {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 222, 150, .95) 0 3px, transparent 4px),
+    repeating-linear-gradient(45deg, #a31226 0 6px, #c8102e 6px 12px), #a31226;
+}
+body[data-back="back-red"] .card-back-face::after { background: linear-gradient(180deg, #ffe6a8, #d8a93f); }
+body[data-back="back-gold"] .card-back-face {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 245, 210, .9) 0 3px, transparent 4px),
+    repeating-linear-gradient(45deg, #8a6508 0 6px, #daa520 6px 12px), #8a6508;
+}
+body[data-back="back-gold"] .card-back-face::after { background: linear-gradient(180deg, #7a5c0c, #4b3704); }
+body[data-back="back-night"] .card-back-face {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(180, 210, 255, .9) 0 3px, transparent 4px),
+    repeating-linear-gradient(45deg, #16233d 0 6px, #2a4a7a 6px 12px), #16233d;
+}
+body[data-back="back-night"] .card-back-face::after { background: linear-gradient(180deg, #cfe2ff, #6f96c9); }
+body[data-back="back-flower"] .card-back-face {
+  background:
+    radial-gradient(circle at 50% 30%, rgba(200, 255, 200, .85) 0 7px, transparent 8px),
+    repeating-linear-gradient(45deg, #2f6b2f 0 6px, #4a9a4a 6px 12px), #2f6b2f;
+}
+body[data-back="back-flower"] .card-back-face::after { background: linear-gradient(180deg, #eaffea, #8fc98f); }
+
+.shop-preview.back-red { background: repeating-linear-gradient(45deg, #a31226 0 6px, #c8102e 6px 12px), #a31226; }
+.shop-preview.back-gold { background: repeating-linear-gradient(45deg, #8a6508 0 6px, #daa520 6px 12px), #8a6508; color: #6b4e05; }
+.shop-preview.back-night { background: repeating-linear-gradient(45deg, #16233d 0 6px, #2a4a7a 6px 12px), #16233d; color: #cfe2ff; }
+.shop-preview.back-flower { background: repeating-linear-gradient(45deg, #2f6b2f 0 6px, #4a9a4a 6px 12px), #2f6b2f; color: #eaffea; }
+.shop-preview.felt-classic { background: radial-gradient(ellipse at center, #12574f, #061f1d); }
+.shop-preview.felt-emerald { background: radial-gradient(ellipse at center, #167f62, #06261f); }
+.shop-preview.felt-crimson { background: radial-gradient(ellipse at center, #8e2b3c, #340f18); }
+.shop-preview.felt-midnight { background: radial-gradient(ellipse at center, #26456f, #0a1524); }
+.shop-preview.felt-gold { background: radial-gradient(ellipse at center, #96751f, #382a07); }
+
+/* ---------------------------------------------------------------- ۲۰) واکنش‌گرا */
+@media (min-width: 900px) {
+  .felt {
+    padding: 16px;
+    grid-template-columns: minmax(120px, 1fr) minmax(0, 2fr) minmax(120px, 1fr);
+    gap: 12px;
+  }
+  .hand { flex-wrap: wrap; overflow: visible; padding-bottom: 2px; }
+  .seat-right .seat-cards, .seat-left .seat-cards { max-width: none; }
+  .card-back { --back-w: 30px; }
+  .topbar { flex-wrap: nowrap; }
+  .game-card { align-items: flex-start; }
+  .discard-panel, .trump-panel { flex-direction: row; flex-wrap: wrap; }
+  .discard-panel button, .trump-panel button { min-width: 0; }
+}
+
+/* گوشی و تبلت عمودی: نوار بالا جمع‌وجور، دستهٔ ورق پنهان، پنل پیشنهاد
+   دو‌خطی تا همهٔ گزینه‌ها بدون کشیدن دیده شوند. */
+@media (max-width: 899px) {
+  .topbar { flex-wrap: wrap; row-gap: 6px; padding-bottom: 6px; }
+  .topbar h1 { display: none; }
+  .topbar > .tagline { flex: 1 1 100%; order: 1; font-size: 12px; }
+  .topbar > .scores { order: 2; }
+  .topbar > .match { order: 3; margin-inline-start: auto; }
+  .deck { display: none; }
+  /* روی گوشی، رتبه و خال گوشه کافی است؛ برچسب وسط کارت خوانا نیست */
+  .card-center .fa-label { display: none; }
+  .trump { font-size: 12.5px; padding: 3px 10px; min-height: 26px; flex-wrap: nowrap; }
+  .seat-right .seat-cards .card-back:nth-child(n + 7),
+  .seat-left .seat-cards .card-back:nth-child(n + 7) { display: none; }
+  .bid-panel { flex-wrap: wrap; overflow: visible; gap: 5px; }
+  .bid-panel button { padding: 7px 13px; font-size: 13.5px; }
+  .footer { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .08); }
+  .seat-bottom { padding-bottom: 2px; }
+}
+
+/* گوشی‌های کوتاه و افقی: میز جمع‌وجورتر، کارت‌های کوچک‌تر */
+@media (max-height: 560px) and (orientation: landscape) {
+  .felt { min-height: 300px; }
+  .hand { min-height: 78px; padding-top: 20px; margin-top: -16px; }
+  .card { --cw: clamp(38px, 8vw, 50px); }
+  .seat-cards { min-height: 30px; }
+}
+
+@media (max-width: 420px) {
+  .topbar h1 { font-size: 16px; }
+  .scores, .match { font-size: 12px; padding: 3px 10px; }
+  .seat-name { font-size: 12.5px; max-width: 40vw; }
+  .felt { border-radius: 20px; }
+  .felt::before { border-radius: 14px; }
+  .card-back { --back-w: 22px; }
+  .card-back + .card-back { margin-inline-start: -12px; }
+  .seat-right .seat-cards, .seat-left .seat-cards { max-width: 58px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
 }

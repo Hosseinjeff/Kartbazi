@@ -31,6 +31,7 @@ const MIME = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
 };
 
 export function createGameServer({ port = cfg.port, host = cfg.host, roomOpts = {}, dataDir = cfg.dataDir } = {}) {

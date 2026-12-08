@@ -7,7 +7,9 @@ import {
   BOT_NAMES,
   SUIT_FA,
   cardEl,
+  faNum,
   rankLabel,
+  renderTrumpBadge,
   sleep,
   trickWhoEl,
 } from './table-ui.js';
@@ -26,15 +28,18 @@ function setStatus(text) {
 function render() {
   const s = game.snapshot();
   // Scores: team 0 = you + bot 2, team 1 = bot 1 + bot 3.
-  $('scores').textContent =
-    `تیم شما (شما و بات ۲): ${s.matchScores[0]} امتیاز — تیم حریف: ${s.matchScores[1]} امتیاز`;
-  $('matchInfo').textContent = `دست ${s.handNumber} — هدف مسابقه: ۱۱۵ امتیاز`;
-  $('trump').textContent = s.trump
-    ? `حکم: ${SUIT_FA[s.trump]} ${SUIT_SYMBOL[s.trump]}`
-    : 'حکم هنوز مشخص نشده است';
-  if (s.currentBid !== null) {
-    $('trump').textContent += ` — بالاترین پیشنهاد: ${s.currentBid} (بازیکن ${s.highestBidder === 0 ? 'شما' : BOT_NAMES[s.highestBidder]})`;
-  }
+  $('scores').innerHTML =
+    `<span class="score-side">شما</span><b>${faNum(s.matchScores[0])}</b>` +
+    `<span class="dash">—</span><b>${faNum(s.matchScores[1])}</b>` +
+    `<span class="score-side">حریف</span>`;
+  $('matchInfo').textContent = `دست ${faNum(s.handNumber)} · تا ۱۱۵`;
+  renderTrumpBadge(
+    $('trump'),
+    s.trump,
+    s.currentBid === null
+      ? null
+      : `بالاترین پیشنهاد ${faNum(s.currentBid)} از ${s.highestBidder === 0 ? 'شما' : BOT_NAMES[s.highestBidder]}`,
+  );
 
   // Bot seats: card backs + tricks won.
   for (const p of [1, 2, 3]) {
@@ -49,9 +54,9 @@ function render() {
       }
       backs.appendChild(b);
     }
-    $('info' + p).textContent = `دست‌های برده: ${s.tricksWon[p]}`;
+    $('info' + p).textContent = `${faNum(s.hands[p].length)} ورق · ${faNum(s.tricksWon[p])} دست`;
   }
-  $('info0').textContent = `دست‌های برده: ${s.tricksWon[0]}`;
+  $('info0').textContent = `${faNum(s.hands[0].length)} ورق · ${faNum(s.tricksWon[0])} دست`;
 
   // Turn indicator glow on the active seat.
   const activePlayer =
@@ -128,7 +133,8 @@ function renderBidPanel() {
   for (const amount of options) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.textContent = amount === 165 ? 'شلم! ۱۶۵' : `پیشنهاد ${amount}`;
+    btn.textContent = amount === 165 ? 'شلم! ۱۶۵' : faNum(amount);
+    btn.title = `پیشنهاد ${faNum(amount)}`;
     if (amount === 165) btn.classList.add('primary');
     btn.addEventListener('click', () => {
       game.bid(0, amount);

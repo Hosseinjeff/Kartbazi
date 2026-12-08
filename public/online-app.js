@@ -9,8 +9,12 @@ import {
   $,
   SUIT_FA,
   SUIT_SYMBOL,
+  avatarText,
   cardEl,
+  faNum,
   rankLabel,
+  renderTrumpBadge,
+  suitMark,
   trickWhoEl,
 } from './table-ui.js';
 import { VoiceChat } from './voice.js';
@@ -264,25 +268,31 @@ function render() {
 
   // Scores.
   if (s.game === 'shelem') {
-    $('scores').textContent =
-      `تیم شما (شما و هم‌تیمی): ${s.matchScores[0]} امتیاز — تیم حریف: ${s.matchScores[1]} امتیاز`;
-    $('matchInfo').textContent = `دست ${s.handNumber} — هدف مسابقه: ۱۱۵ امتیاز`;
-    $('trump').textContent = s.trump
-      ? `حکم: ${SUIT_FA[s.trump]} ${SUIT_SYMBOL[s.trump]}`
-      : 'حکم هنوز مشخص نشده است';
-    if (s.currentBid !== null && s.currentBid !== undefined) {
-      const bidderName = s.highestBidder === mySeat ? 'شما' : s.players[s.highestBidder]?.name;
-      $('trump').textContent += ` — بالاترین پیشنهاد: ${s.currentBid} (${bidderName})`;
-    }
+    $('scores').innerHTML =
+      `<span class="score-side">شما</span><b>${faNum(s.matchScores[0])}</b>` +
+      `<span class="dash">—</span><b>${faNum(s.matchScores[1])}</b>` +
+      `<span class="score-side">حریف</span>`;
+    $('matchInfo').textContent = `دست ${faNum(s.handNumber)} · تا ۱۱۵`;
+    renderTrumpBadge(
+      $('trump'),
+      s.trump,
+      s.currentBid !== null && s.currentBid !== undefined
+        ? `بالاترین پیشنهاد ${faNum(s.currentBid)} از ${s.highestBidder === mySeat ? 'شما' : s.players[s.highestBidder]?.name}`
+        : null,
+    );
   } else {
-    $('scores').textContent =
-      `تیم شما (شما و هم‌تیمی): ${s.matchPoints[0]} امتیاز — تیم حریف: ${s.matchPoints[1]} امتیاز`;
+    $('scores').innerHTML =
+      `<span class="score-side">شما</span><b>${faNum(s.matchPoints[0])}</b>` +
+      `<span class="dash">—</span><b>${faNum(s.matchPoints[1])}</b>` +
+      `<span class="score-side">حریف</span>`;
     $('matchInfo').textContent =
-      `دست ${s.roundNumber} — این دست: تیم شما ${s.teamTricks[0]} از ۷ | تیم حریف ${s.teamTricks[1]} از ۷ — هدف مسابقه: ۷ امتیاز`;
+      `دست ${faNum(s.roundNumber)} · ${faNum(s.teamTricks[0])}–${faNum(s.teamTricks[1])} · تا ۷`;
     const rulerName = s.ruler === null || s.ruler === undefined ? '—' : nameFor(s.ruler);
-    $('trump').textContent = s.trump
-      ? `حکم: ${SUIT_FA[s.trump]} ${SUIT_SYMBOL[s.trump]} — حاکم: ${rulerName}`
-      : `حاکم: ${rulerName} — در حال انتخاب حکم…`;
+    renderTrumpBadge(
+      $('trump'),
+      s.trump,
+      s.trump ? `حاکم: ${rulerName}` : `حاکم: ${rulerName} — در حال انتخاب حکم…`,
+    );
   }
 
   // Deal animation: only for the render right after a new hand/round.
@@ -311,8 +321,13 @@ function render() {
     }
     const nameEl = $('seatName' + d);
     if (nameEl) nameEl.textContent = nameFor(seat);
+    const avatarEl = $('avatar' + d);
+    if (avatarEl) avatarEl.textContent = avatarText(nameFor(seat));
     const infoEl = $('info' + d);
-    if (infoEl) infoEl.textContent = `دست‌های برده: ${s.tricksWon[seat]}`;
+    if (infoEl) {
+      infoEl.textContent =
+        `${faNum(s.handCounts[seat])} ورق · ${faNum(s.tricksWon[seat])} دست`;
+    }
   }
 
   // Turn glow on the active seat.
@@ -413,7 +428,8 @@ function renderBidPanel() {
   for (const amount of state.legalBid) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.textContent = amount === 165 ? 'شلم! ۱۶۵' : `پیشنهاد ${amount}`;
+    btn.textContent = amount === 165 ? 'شلم! ۱۶۵' : faNum(amount);
+    btn.title = `پیشنهاد ${faNum(amount)}`;
     if (amount === 165) btn.classList.add('primary');
     btn.addEventListener('click', () => sendAction({ type: 'bid', amount }));
     panel.appendChild(btn);
@@ -451,7 +467,7 @@ function renderTrumpPanel() {
   for (const suit of SUITS) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.textContent = `${SUIT_SYMBOL[suit]} ${SUIT_FA[suit]}`;
+    btn.innerHTML = `<span class="pip">${suitMark(suit)}</span>${SUIT_FA[suit]}`;
     if (suit === 'H' || suit === 'D') btn.classList.add('red-suit');
     btn.addEventListener('click', () => sendAction({ type: 'trump', suit }));
     panel.appendChild(btn);
