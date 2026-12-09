@@ -235,6 +235,26 @@ body {
   from { transform: rotateY(180deg); }
   to { transform: rotateY(0deg); }
 }
+/* بر زدن: دستهٔ وسط میز موقع پخش تکان می‌خورد (فقط در رندر پخش دیده می‌شود) */
+.deck[hidden] { display: none; }
+.deck.shuffling i { animation: shuffleShake .85s ease-in-out; }
+.deck.shuffling i:nth-child(1) { animation-name: shuffleShakeL; }
+.deck.shuffling i:nth-child(3) { animation-name: shuffleShakeR; }
+@keyframes shuffleShake {
+  0%, 100% { transform: rotate(2deg) translate(1px, -1px); }
+  30% { transform: rotate(-2deg) translate(-2px, 2px); }
+  60% { transform: rotate(5deg) translate(3px, -2px); }
+}
+@keyframes shuffleShakeL {
+  0%, 100% { transform: rotate(-5deg) translate(-3px, 2px); }
+  30% { transform: rotate(-14deg) translate(-12px, 4px); }
+  60% { transform: rotate(2deg) translate(2px, -2px); }
+}
+@keyframes shuffleShakeR {
+  0%, 100% { transform: rotate(5deg) translate(3px, 1px); }
+  30% { transform: rotate(14deg) translate(12px, 3px); }
+  60% { transform: rotate(-2deg) translate(-2px, -2px); }
+}
 
 /* کارت‌های وسط میز: کمی خوابیده با شیب سه‌بعدی */
 .trick { display: flex; gap: 10px; min-height: 96px; align-items: center; perspective: 700px; }
@@ -245,21 +265,28 @@ body {
 .trick > div:nth-child(2) .card { transform: perspective(500px) rotateX(10deg) rotate(4deg); }
 .trick > div:nth-child(3) .card { transform: perspective(500px) rotateX(10deg) rotate(-2deg); }
 .trick > div:nth-child(4) .card { transform: perspective(500px) rotateX(10deg) rotate(5deg); }
-/* تازه‌ترین کارت با چرخش سه‌بعدی روی میز فرود می‌آید (نه هنگام جمع‌کردن دست) */
+/* تازه‌ترین کارت از سمت صندلی خودش روی میز فرود می‌آید (نه هنگام جمع‌کردن دست).
+   صندلی ۱ در چیدمان راست‌به‌چپ سمت چپ میز است و صندلی ۳ سمت راست — مثل جمع‌کردن. */
 .trick:not(.collecting) > div:last-child .card { animation: playLand .45s ease backwards; }
+.trick:not(.collecting) > div:last-child.from-0 .card { --arrive-x: 0px; --arrive-y: 70px; }
+.trick:not(.collecting) > div:last-child.from-1 .card { --arrive-x: -70px; --arrive-y: 0px; }
+.trick:not(.collecting) > div:last-child.from-2 .card { --arrive-x: 0px; --arrive-y: -70px; }
+.trick:not(.collecting) > div:last-child.from-3 .card { --arrive-x: 70px; --arrive-y: 0px; }
 @keyframes playLand {
-  from { transform: perspective(500px) translateY(-30px) rotateX(55deg) rotate(-10deg) scale(.92); opacity: .5; }
+  from { transform: perspective(500px) translate(var(--arrive-x, 0px), var(--arrive-y, -30px)) rotateX(55deg) rotate(-10deg) scale(.92); opacity: .5; }
   to { transform: perspective(500px) translateY(0) rotateX(10deg) rotate(-3deg) scale(1); opacity: 1; }
 }
-/* جمع‌کردن دست: کارت‌های برنده به سمت صندلی برنده سر می‌خورند */
-.trick.collect-0 .card { animation: collectDown .8s ease-in forwards; }
-.trick.collect-1 .card { animation: collectRight .8s ease-in forwards; }
-.trick.collect-2 .card { animation: collectUp .8s ease-in forwards; }
-.trick.collect-3 .card { animation: collectLeft .8s ease-in forwards; }
-@keyframes collectDown { to { transform: translateY(150px) scale(.35) rotate(20deg); opacity: 0; } }
-@keyframes collectUp { to { transform: translateY(-150px) scale(.35) rotate(-20deg); opacity: 0; } }
-@keyframes collectRight { to { transform: translateX(170px) scale(.35) rotate(20deg); opacity: 0; } }
-@keyframes collectLeft { to { transform: translateX(-170px) scale(.35) rotate(-20deg); opacity: 0; } }
+/* جمع‌کردن دست: کارت‌ها به سمت تیم برنده سر می‌خورند و کوچک می‌شوند —
+   پایین/بالا برای تیم ما (صندلی ۰ و ۲)، چپ/راست برای تیم حریف.
+   در چیدمان راست‌به‌چپ صندلی ۱ سمت چپ میز است و صندلی ۳ سمت راست. */
+.trick.collect-0 .card { animation: collectDown .95s ease-in forwards; }
+.trick.collect-1 .card { animation: collectLeft .95s ease-in forwards; }
+.trick.collect-2 .card { animation: collectUp .95s ease-in forwards; }
+.trick.collect-3 .card { animation: collectRight .95s ease-in forwards; }
+@keyframes collectDown { to { transform: translateY(240px) scale(.3) rotate(20deg); opacity: 0; } }
+@keyframes collectUp { to { transform: translateY(-240px) scale(.3) rotate(-20deg); opacity: 0; } }
+@keyframes collectRight { to { transform: translateX(260px) scale(.3) rotate(20deg); opacity: 0; } }
+@keyframes collectLeft { to { transform: translateX(-260px) scale(.3) rotate(-20deg); opacity: 0; } }
 .trick .trick-who { text-align: center; font-size: 12px; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
 
 .trump {
@@ -316,6 +343,24 @@ button.red-suit { color: #a31226; }
 
 /* --- صفحهٔ خانه: انتخاب بازی --- */
 .home { max-width: 1020px; margin: 0 auto; padding: 12px; }
+/* منوی اصلی: یک صفحه، بدون اسکرول — مثل ویدیو (ستون تمام‌قد، نوار
+   میانی انعطاف‌پذیر، ناوبری پایین ثابت). فقط صفحهٔ خانه، نه لابی. */
+.home-menu {
+  max-width: 560px; min-height: 100dvh; display: flex; flex-direction: column;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 12px calc(10px + env(safe-area-inset-bottom, 0px));
+}
+.home-menu .lux-topbar { flex: 0 0 auto; }
+.home-menu .logo-hero { flex: 0 0 auto; }
+.home-menu .big-play { flex: 0 0 auto; }
+.home-menu .side-icons { flex: 1 0 auto; min-height: 0; }
+.home-menu .bottom-nav { flex: 0 0 auto; }
+@media (max-height: 740px) {
+  .home-menu .logo-hero { margin: 8px 0 2px; }
+  .home-menu .logo-hero h1 { font-size: 32px; }
+  .home-menu .big-play-btn { min-height: 72px; padding: 10px; }
+  .home-menu .side-icon-btn .side-icon-ring { width: 54px; height: 54px; font-size: 24px; }
+  .home-menu .bottom-nav .nav-icon { width: 52px; height: 52px; font-size: 24px; }
+}
 .home-header { text-align: center; margin: 28px 0 8px; }
 .home-header h1 {
   margin: 0; font-size: 34px; letter-spacing: .5px;
@@ -630,7 +675,7 @@ main.home, main.table { position: relative; z-index: 1; }
   box-shadow: 0 6px 18px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 220, 150, .15);
 }
 .avatar-circle {
-  width: 52px; height: 52px; flex: 0 0 auto; border-radius: 50%;
+  width: 56px; height: 56px; flex: 0 0 auto; border-radius: 10px;
   border: 2px solid #d4af37;
   background: radial-gradient(circle at 50% 30%, #7d2233, #3a0d17);
   display: flex; align-items: center; justify-content: center;
@@ -647,18 +692,21 @@ main.home, main.table { position: relative; z-index: 1; }
 .xp-bar-mini i { display: block; height: 100%; background: linear-gradient(90deg, #ffe98a, #d4af37); }
 .vip-shield {
   font-size: 12px; font-weight: bold; color: #cfd6dd;
-  border: 1px solid rgba(207, 214, 221, .6); border-radius: 999px; padding: 3px 9px;
-  background: rgba(255, 255, 255, .06); white-space: nowrap;
+  border: 1px solid rgba(207, 214, 221, .6); border-radius: 999px; padding: 4px 10px;
+  background: linear-gradient(180deg, rgba(60, 60, 70, .6), rgba(20, 20, 28, .6));
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
 }
 .vip-shield.active { color: #ffe98a; border-color: #d4af37; background: rgba(212, 175, 55, .18); box-shadow: 0 0 10px rgba(212, 175, 55, .35); }
 .topbar-spacer { flex: 1; }
 .pill {
   display: flex; align-items: center; gap: 6px;
-  background: rgba(0, 0, 0, .45); border: 1px solid rgba(212, 175, 55, .55);
-  border-radius: 999px; padding: 5px 6px 5px 12px; font-size: 15px; font-weight: bold;
+  background: linear-gradient(180deg, rgba(74, 13, 18, .9), rgba(42, 7, 11, .9));
+  border: 1px solid rgba(212, 175, 55, .65);
+  border-radius: 999px; padding: 6px 6px 6px 12px; font-size: 15px; font-weight: bold;
 }
 .pill .pill-icon { font-size: 16px; }
-.pill .pill-value { color: #ffe98a; min-width: 34px; text-align: center; }
+.pill .pill-value { color: #ffe98a; min-width: 40px; text-align: center; }
 .pill-plus {
   width: 26px; height: 26px; border-radius: 50%; padding: 0; flex: 0 0 auto;
   background: linear-gradient(180deg, #3cb95e, #2e9e4f); border: 1px solid #7be495;
@@ -672,8 +720,13 @@ main.home, main.table { position: relative; z-index: 1; }
 
 /* --- لوگوی بزرگ خانه با تاج --- */
 .logo-hero { text-align: center; margin: 18px 0 6px; }
-.logo-hero .crown { display: block; font-size: 34px; color: #ffd54a; text-shadow: 0 0 16px rgba(255, 213, 74, .8); line-height: 1; }
+.logo-hero .crown {
+  position: absolute; top: -26px; inset-inline-start: -4px;
+  font-size: 32px; color: #ffd54a; text-shadow: 0 0 16px rgba(255, 213, 74, .8);
+  line-height: 1; transform: rotate(14deg);
+}
 .logo-hero h1 {
+  position: relative; display: inline-block;
   margin: 2px 0 0; font-size: 40px; letter-spacing: .5px;
   background: linear-gradient(180deg, #fff3b0 10%, #ffe98a 30%, #d4af37 60%, #9c7c1e 95%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -681,25 +734,31 @@ main.home, main.table { position: relative; z-index: 1; }
 }
 .logo-hero .logo-sub { margin: 4px 0 0; font-size: 14px; color: #e8c96a; opacity: .9; }
 
-/* --- دو دکمهٔ بزرگ بازی / دورهمی --- */
+/* --- دو دکمهٔ بزرگ بازی / دورهمی: ردیف‌های پهن روی هم، مثل ویدیو --- */
 .big-play {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 18px 0 8px;
+  display: grid; grid-template-columns: 1fr; gap: 14px; margin: 18px 0 8px;
 }
 .big-play-btn {
-  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 20px;
   text-decoration: none; color: #ffe98a; text-align: center;
   background: linear-gradient(180deg, #5d1220, #3a0d17);
   border: 3px solid rgba(212, 175, 55, .8); border-radius: 18px;
-  padding: 18px 10px 14px; font-size: 22px; font-weight: bold;
+  padding: 14px 16px; min-height: 88px; font-size: 30px; font-weight: bold;
   box-shadow: 0 10px 24px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 220, 150, .25);
   cursor: pointer; font-family: inherit;
   transition: transform .2s ease, box-shadow .2s ease;
+}
+.big-play-btn.play-main {
+  background: linear-gradient(135deg, #a4126e 0%, #7d0f56 45%, #4a0a38 100%);
+}
+.big-play-btn.play-party {
+  background: linear-gradient(135deg, #5b3a9e 0%, #3d2670 45%, #241640 100%);
 }
 .big-play-btn:hover, .big-play-btn:focus-visible {
   transform: translateY(-3px);
   box-shadow: 0 16px 30px rgba(0, 0, 0, .6), 0 0 20px rgba(212, 175, 55, .35);
 }
-.big-play-btn .big-play-icon { font-size: 30px; line-height: 1; }
+.big-play-btn .big-play-icon { font-size: 44px; line-height: 1; text-shadow: 0 4px 10px rgba(0, 0, 0, .5); }
 .big-play-btn small { font-size: 12px; font-weight: normal; color: #e8c96a; opacity: .9; }
 .bot-choice {
   display: none; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 8px;
@@ -712,23 +771,32 @@ main.home, main.table { position: relative; z-index: 1; }
 }
 .bot-choice a:hover { background: rgba(212, 175, 55, .15); }
 
-/* --- آیکن‌های کناری خانه --- */
-.side-icons { display: flex; justify-content: center; gap: 18px; margin: 14px 0 6px; flex-wrap: wrap; }
+/* --- آیکن‌های کناری خانه: دو دکمه روی هم سمت چپ، تنظیمات سمت راست --- */
+.side-icons { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin: 10px 4px 6px; }
+.side-stack { display: flex; flex-direction: column; gap: 16px; }
 .side-icon-btn {
+  position: relative;
   display: flex; flex-direction: column; align-items: center; gap: 5px;
   background: none; border: 0; box-shadow: none; padding: 4px; cursor: pointer;
   color: #e8c96a; font-size: 13px; font-family: inherit;
 }
 .side-icon-btn .side-icon-ring {
-  width: 62px; height: 62px; border-radius: 50%;
+  width: 76px; height: 76px; border-radius: 50%;
   border: 2px solid #d4af37;
   background: radial-gradient(circle at 50% 30%, #6b1522, #2a0810);
   display: flex; align-items: center; justify-content: center;
-  font-size: 28px; color: #ffd54a;
+  font-size: 34px; color: #ffd54a;
   box-shadow: 0 6px 16px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 220, 150, .2);
   transition: transform .2s ease, box-shadow .2s ease;
 }
 .side-icon-btn:hover .side-icon-ring { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(0, 0, 0, .55), 0 0 16px rgba(212, 175, 55, .4); }
+/* روبان «VIP رایگان» روی دعوت دوستان، مثل ویدیو */
+.vip-ribbon {
+  position: absolute; top: -4px; inset-inline-start: -14px;
+  background: linear-gradient(180deg, #ffe98a, #d4af37); color: #241a05;
+  font-size: 9px; font-weight: bold; padding: 2px 7px; border-radius: 999px;
+  transform: rotate(-10deg); box-shadow: 0 2px 6px rgba(0, 0, 0, .5); white-space: nowrap;
+}
 
 /* --- کارت‌های بازی در خانه: دو ورودی سکوت / ویس‌چت --- */
 .game-entry-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; position: relative; }
@@ -749,21 +817,22 @@ main.home, main.table { position: relative; z-index: 1; }
 .bottom-nav {
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
   background: linear-gradient(180deg, rgba(74, 13, 18, .9), rgba(42, 7, 11, .9));
-  border: 2px solid rgba(212, 175, 55, .65); border-radius: 16px;
-  padding: 10px 8px; margin: 20px 0 8px;
+  border: 2px solid rgba(212, 175, 55, .65); border-radius: 18px;
+  padding: 12px 8px; margin: 10px 0 4px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, .5);
 }
 .bottom-nav a {
-  display: flex; flex-direction: column; align-items: center; gap: 4px;
-  text-decoration: none; color: #e8c96a; font-size: 13px; padding: 4px 2px;
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  text-decoration: none; color: #e8c96a; font-size: 13px; font-weight: bold; padding: 4px 2px;
   border-radius: 12px;
 }
 .bottom-nav a:hover, .bottom-nav a.active { background: rgba(212, 175, 55, .14); color: #ffe98a; }
 .bottom-nav .nav-icon {
-  width: 46px; height: 46px; border-radius: 50%;
+  width: 62px; height: 62px; border-radius: 50%;
   border: 2px solid #d4af37;
-  background: radial-gradient(circle at 50% 30%, #6b1522, #2a0810);
-  display: flex; align-items: center; justify-content: center; font-size: 22px; color: #ffd54a;
+  background: radial-gradient(circle at 50% 30%, #3a3a44, #17171c);
+  display: flex; align-items: center; justify-content: center; font-size: 28px; color: #ffd54a;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .15);
 }
 
 /* --- مودال لوکس (دعوت / تنظیمات / دستاوردها) --- */
@@ -927,19 +996,35 @@ select#createMode { min-width: 120px; }
    .felt-game آمده‌اند تا میز آنلاین دست‌نخورده بماند.
    ================================================================ */
 
-/* ظرف باریک بازی + فاصلهٔ امن پایین گوشی */
-.table-game { max-width: 560px; padding: 8px 8px calc(10px + env(safe-area-inset-bottom, 0px)); }
+/* ظرف تمام‌صفحهٔ بازی: میز کل صفحه را می‌گیرد، بدون حاشیهٔ مرده */
+.table-game {
+  max-width: 100%; min-height: 100dvh; display: flex; flex-direction: column;
+  padding: 0 4px calc(8px + env(safe-area-inset-bottom, 0px));
+}
 
-/* نوار بالای باریک: دکمهٔ برگشت + چیپ‌ها */
-.table-topbar { display: flex; align-items: center; gap: 10px; margin: 2px 0 4px; }
-.back-btn {
-  flex: 0 0 auto; width: 44px; height: 44px; border-radius: 12px;
+/* منوی همبرگری بالای میز (مثل ویدیوی ☰ بالا-راست): خانه + مسابقهٔ جدید */
+.table-menu-btn {
+  position: absolute; top: 10px; right: 10px; z-index: 10;
+  width: 46px; height: 46px; border-radius: 12px; padding: 0;
   display: flex; align-items: center; justify-content: center;
   background: linear-gradient(180deg, #7a0d12, #4a0a10);
-  border: 2px solid #d4af37; color: #ffe98a; font-size: 28px; line-height: 1;
-  text-decoration: none; box-shadow: 0 4px 10px rgba(0, 0, 0, .5);
+  border: 2px solid #d4af37; color: #ffe98a; font-size: 24px; line-height: 1;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, .5); cursor: pointer;
 }
-.chip-row { display: flex; gap: 8px; flex: 1; min-width: 0; justify-content: center; flex-wrap: wrap; }
+.table-menu {
+  position: absolute; top: 62px; right: 10px; z-index: 11;
+  background: linear-gradient(180deg, rgba(74, 13, 18, .97), rgba(42, 7, 11, .97));
+  border: 2px solid #d4af37; border-radius: 14px; padding: 6px;
+  display: flex; flex-direction: column; gap: 2px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .65); min-width: 190px;
+}
+.table-menu[hidden] { display: none; }
+.table-menu a, .table-menu button {
+  display: block; padding: 11px 14px; color: #ffe98a; background: transparent;
+  border: 0; border-radius: 9px; font: inherit; font-size: 15px; font-weight: bold;
+  text-align: start; text-decoration: none; cursor: pointer; width: 100%;
+}
+.table-menu a:hover, .table-menu button:hover { background: rgba(212, 175, 55, .15); }
 .chip {
   display: inline-flex; align-items: center; gap: 6px;
   background: rgba(0, 0, 0, .5); border: 1px solid rgba(212, 175, 55, .6);
@@ -947,6 +1032,8 @@ select#createMode { min-width: 120px; }
   font-size: 15px; font-weight: bold; color: #ffe98a; white-space: nowrap;
   box-shadow: 0 2px 8px rgba(0, 0, 0, .4);
 }
+/* پانویس میز: چیپ‌های امتیاز/دست + دکمه‌ها (جای نوار بالای حذف‌شده) */
+.table-game .footer { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
 
 /* میز بیضی بزرگ: استادیوم سبز با نوار طلایی */
 .felt-game {
@@ -955,6 +1042,10 @@ select#createMode { min-width: 120px; }
   min-height: 620px; border-radius: 999px;
   padding: 52px 12px 48px;
   grid-template-columns: none; grid-template-areas: none; gap: 0;
+}
+/* میز بات‌ها تمام‌صفحه: نمد کش می‌آید تا فضای خالی را پر کند */
+.table-game .felt-game {
+  width: min(98vw, 640px); flex: 1 0 auto; margin: 64px auto 0; min-height: 420px;
 }
 .felt-game::before { inset: 14px; border-radius: 999px; }
 .felt-game::after { inset: 21px; border-radius: 999px; }
@@ -966,9 +1057,10 @@ select#createMode { min-width: 120px; }
   pointer-events: none; user-select: none;
 }
 
-/* نشان حکم: قرص سرخ با بال طلایی روی لبهٔ چپ میز (مثل ویدیو) */
+/* نشان حکم: قرص سرخ با بال طلایی روی لبهٔ چپ میز (مثل ویدیو — سمت چپ
+   فیزیکی صفحه، نه inline-start که در راست‌به‌چپ سمت راست می‌شود) */
 .felt-game .trump-badge {
-  position: absolute; top: 92px; inset-inline-start: -16px; z-index: 4;
+  position: absolute; top: 92px; left: -16px; z-index: 4;
   display: flex; align-items: center; gap: 8px;
   background: linear-gradient(180deg, #8b1016, #5d0a0f);
   border: 2px solid #d4af37; border-radius: 999px;
@@ -987,10 +1079,17 @@ select#createMode { min-width: 120px; }
 .felt-game .trump-badge-label { font-size: 19px; font-weight: bold; color: #ffe98a; }
 .felt-game .trump-badge-chev { font-size: 13px; color: #e8c96a; }
 .felt-game .trump-badge.has-trump { box-shadow: 0 6px 16px rgba(0, 0, 0, .6), 0 0 18px rgba(255, 213, 74, .5); }
+/* لحظهٔ تعیین حکم: نشان یک بار طلایی می‌درخشد و بزرگ می‌شود */
+.felt-game .trump-badge.trump-flash { animation: trumpFlash 1.1s ease; }
+@keyframes trumpFlash {
+  0% { transform: scale(1); box-shadow: 0 6px 16px rgba(0, 0, 0, .6), 0 0 0 rgba(255, 213, 74, 0); }
+  30% { transform: scale(1.14); box-shadow: 0 6px 16px rgba(0, 0, 0, .6), 0 0 28px rgba(255, 213, 74, .95), 0 0 60px rgba(255, 213, 74, .5); }
+  100% { transform: scale(1); box-shadow: 0 6px 16px rgba(0, 0, 0, .6), 0 0 18px rgba(255, 213, 74, .5); }
+}
 
 /* چیپ جایزه زیر نشان حکم: پیشنهاد + دست‌های تیم ما */
 .felt-game .prize-mini {
-  position: absolute; top: 158px; inset-inline-start: -12px; z-index: 4;
+  position: absolute; top: 158px; left: -12px; z-index: 4;
   background: linear-gradient(180deg, rgba(74, 13, 18, .95), rgba(42, 7, 11, .95));
   border: 2px solid rgba(212, 175, 55, .7); border-radius: 14px;
   padding: 8px 12px; min-width: 118px;
@@ -1119,21 +1218,27 @@ select#createMode { min-width: 120px; }
 /* پنل پیشنهاد: دکمه‌های کوچک‌تر تا در وسط میز جا شوند */
 .felt-game .bid-panel button { font-size: 14px; padding: 7px 13px; }
 .felt-game .discard-panel { font-size: 14px; }
-/* پنل انتخاب حکم: ۲×۲ با خال‌های بزرگ (مثل ویدیو) */
+/* پنل انتخاب حکم: پوشانندهٔ کل میز با خال‌های خیلی بزرگ (مثل ویدیو) —
+   وقتی خالی است دیده نمی‌شود تا روی میز را نگیرد */
 .felt-game .trump-panel {
-  display: flex; flex-direction: column; align-items: center; gap: 12px;
-  background: linear-gradient(180deg, rgba(74, 13, 18, .96), rgba(42, 7, 11, .96));
-  border: 2px solid #d4af37; border-radius: 18px; padding: 16px 20px;
+  position: absolute; inset: 14px; z-index: 6;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+  background: linear-gradient(180deg, rgba(74, 13, 18, .97), rgba(42, 7, 11, .97));
+  border: 2px solid #d4af37; border-radius: 26px; padding: 16px;
   box-shadow: 0 16px 40px rgba(0, 0, 0, .7);
 }
-.felt-game .trump-panel span { font-size: 19px; font-weight: bold; color: #ffe98a; }
-.felt-game .trump-panel .trump-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.felt-game .trump-panel:empty { display: none; }
+/* وقتی پنل حکم باز است، وسط میز را بالای بشقاب‌ها می‌آورد */
+.felt-game .center:has(.trump-panel:not(:empty)) { z-index: 5; }
+.felt-game .trump-panel span { font-size: 24px; font-weight: bold; color: #fff; text-shadow: 0 2px 8px rgba(0, 0, 0, .7); }
+.felt-game .trump-panel .trump-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .felt-game .trump-panel button {
-  width: 84px; height: 84px; border-radius: 16px; padding: 0;
-  font-size: 40px; line-height: 1;
+  width: 104px; height: 104px; border-radius: 18px; padding: 0;
+  font-size: 54px; line-height: 1;
   background: linear-gradient(180deg, #fffdf5, #f0e3bb);
-  border: 2px solid #c9a227;
+  border: 3px solid #c9a227; outline: 2px dotted rgba(212, 175, 55, .6); outline-offset: 5px;
   display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .5);
 }
 .felt-game .trump-panel button.red-suit { color: #a31226; }
 .felt-game .trump-panel button:hover:not(:disabled) { transform: scale(1.06); }
@@ -1146,4 +1251,5 @@ select#createMode { min-width: 120px; }
   .table-game .hand .card + .card { margin-inline-start: -20px; }
   .table-game .trick .card { width: 58px; height: 84px; }
   .felt-game .turn-banner { font-size: 23px; }
+  .felt-game .trump-panel button { width: 88px; height: 88px; font-size: 46px; }
 }

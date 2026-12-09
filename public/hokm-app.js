@@ -2,8 +2,8 @@
 // Imports the same dependency-free engine and bots as the Node tests.
 // Mirrors app.js (Shelem): two-tap card play, trick-collect animation,
 // round/match result overlay. Blue felt distinguishes Hokm from Shelem.
-import { HokmGame } from '../src/hokm.js';
-import { cardId, sortHand, teamOf, trickWinner } from '../src/shelem.js';
+import { HokmGame, sortHokmHand } from '../src/hokm.js';
+import { cardId, trickWinner } from '../src/shelem.js';
 import { hokmBotMove } from '../src/hokmBot.js';
 import {
   $,
@@ -30,6 +30,8 @@ let dealAnim = false; // true only for the single render right after a deal
 let pendingCollect = null; // completed trick waiting for its collect animation
 let statusTimer = null; // clears a transient banner message
 let giftWired = false; // plate gift buttons are wired once
+let menuWired = false; // hamburger menu is wired once
+let prevTrump = null; // tracks trump so the badge can flash when it is set
 
 // Turn banner (like the video's gold «نوبت شماست!»): sticky while it is
 // the human's turn, otherwise a short transient note that fades away.
@@ -44,6 +46,23 @@ function setStatus(text, sticky = false) {
       if ($('status').textContent === shown) $('status').textContent = '';
     }, 2600);
   }
+}
+
+// Hamburger menu (like the video's ☰ top-right): home + new match.
+function wireTableMenu() {
+  if (menuWired) return;
+  menuWired = true;
+  const btn = $('tableMenuBtn');
+  const menu = $('tableMenu');
+  if (!btn || !menu) return;
+  btn.addEventListener('click', () => { menu.hidden = !menu.hidden; });
+  const fresh = $('menuNewMatch');
+  if (fresh) fresh.addEventListener('click', () => {
+    menu.hidden = true;
+    $('newMatchBtn').click();
+  });
+  const home = $('menuHome');
+  if (home) home.addEventListener('click', () => { menu.hidden = true; });
 }
 
 // Free cosmetic gift float on a seat plate (no coins, no economy).
@@ -68,6 +87,7 @@ function wireGiftButtons() {
 
 function render() {
   wireGiftButtons();
+  wireTableMenu();
   const s = game.snapshot();
   // Chips, not sentences (like the video): score, round + tricks.
   $('scores').textContent =
@@ -78,6 +98,16 @@ function render() {
   // Trump badge on the felt's left edge: suit symbol, or ؟ until chosen.
   $('trumpBadgeSuit').textContent = s.trump ? SUIT_SYMBOL[s.trump] : '؟';
   $('trumpBadge').classList.toggle('has-trump', s.trump !== null);
+  // Trump flash: the moment trump is set, the badge pops gold (like the
+  // video's ruler moment) — once per hand, not on every render.
+  if (s.trump && prevTrump === null) {
+    const badge = $('trumpBadge');
+    badge.classList.remove('trump-flash');
+    void badge.offsetWidth; // restart the animation
+    badge.classList.add('trump-flash');
+    setTimeout(() => badge.classList.remove('trump-flash'), 1200);
+  }
+  prevTrump = s.trump;
   // Prize chip under the badge: tricks this round + the ruler.
   $('prizeRow1').textContent =
     `🂠 ${faDigits(s.teamTricks[0])}–${faDigits(s.teamTricks[1])} از ${faDigits(7)}`;
@@ -123,12 +153,13 @@ function render() {
     trickEl.appendChild(trickWhoEl(play, nameFor(play.player)));
   }
 
-  // Human hand. The display sort groups by suit (sortHand); a visible
-  // gap between suit groups makes the grouping readable. The deal
+  // Human hand. Sorted exactly like the video: suit groups in the fixed
+  // order hearts, spades, diamonds, clubs, ascending inside each group;
+  // a visible gap between groups makes the grouping readable. The deal
   // itself stays fully random (engine shuffle — untouched).
   const handEl = $('hand0');
   handEl.innerHTML = '';
-  const hand = sortHand(s.hands[0], s.trump);
+  const hand = sortHokmHand(s.hands[0]);
   const inPlay = s.phase === 'playing' && game.currentPlayer() === 0;
   const legal = inPlay ? game.legalPlaysFor(0) : hand;
   let prevSuit = null;
@@ -156,6 +187,13 @@ function render() {
     }
     el.addEventListener('click', () => onHumanCardClick(card, inPlay, isLegal));
     handEl.appendChild(el);
+  }
+  // Shuffle deck: visible only on the deal render, shaking like a real
+  // shuffle while the cards fly out; hidden during play (like the video).
+  const deck = $('deck');
+  if (deck) {
+    deck.hidden = !dealAnim;
+    deck.classList.toggle('shuffling', dealAnim);
   }
   // The deal animation belongs to this one render only; later renders
   // (bot plays) must not replay it.
@@ -346,6 +384,7 @@ function startMatch() {
   game = new HokmGame();
   selectedCardId = null;
   pendingCollect = null;
+  prevTrump = null;
   game.startRound();
   dealAnim = true;
   render();

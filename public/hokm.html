@@ -8,13 +8,11 @@
 </head>
 <body>
 <main class="table table-game">
-  <header class="table-topbar">
-    <a class="back-btn" href="index.html" aria-label="بازگشت">‹</a>
-    <div class="chip-row">
-      <span class="chip" id="scores"></span>
-      <span class="chip" id="matchInfo"></span>
-    </div>
-  </header>
+  <button class="table-menu-btn" id="tableMenuBtn" type="button" aria-label="منو">☰</button>
+  <div class="table-menu" id="tableMenu" hidden>
+    <a href="index.html" id="menuHome">🏠 بازگشت به خانه</a>
+    <button id="menuNewMatch" type="button">🔄 مسابقهٔ جدید</button>
+  </div>
 
   <section class="felt felt-game" id="felt">
     <div class="felt-watermark" aria-hidden="true">پاسور</div>
@@ -103,6 +101,8 @@
   </div>
 
   <footer class="footer">
+    <span class="chip" id="scores"></span>
+    <span class="chip" id="matchInfo"></span>
     <button id="newMatchBtn" type="button">مسابقهٔ جدید</button>
     <a class="home-link" href="index.html">← انتخاب بازی</a>
   </footer>

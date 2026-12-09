@@ -20,6 +20,8 @@ let dealAnim = false; // true only for the single render right after a deal
 let pendingCollect = null; // completed trick waiting for its collect animation
 let statusTimer = null; // clears a transient banner message
 let giftWired = false; // plate gift buttons are wired once
+let menuWired = false; // hamburger menu is wired once
+let prevTrump = null; // tracks trump so the badge can flash when it is set
 
 // Turn banner (like the video's gold «نوبت شماست!»): sticky while it is
 // the human's turn, otherwise a short transient note that fades away.
@@ -34,6 +36,23 @@ function setStatus(text, sticky = false) {
       if ($('status').textContent === shown) $('status').textContent = '';
     }, 2600);
   }
+}
+
+// Hamburger menu (like the video's ☰ top-right): home + new match.
+function wireTableMenu() {
+  if (menuWired) return;
+  menuWired = true;
+  const btn = $('tableMenuBtn');
+  const menu = $('tableMenu');
+  if (!btn || !menu) return;
+  btn.addEventListener('click', () => { menu.hidden = !menu.hidden; });
+  const fresh = $('menuNewMatch');
+  if (fresh) fresh.addEventListener('click', () => {
+    menu.hidden = true;
+    $('newMatchBtn').click();
+  });
+  const home = $('menuHome');
+  if (home) home.addEventListener('click', () => { menu.hidden = true; });
 }
 
 // Free cosmetic gift float on a seat plate (no coins, no economy).
@@ -58,6 +77,7 @@ function wireGiftButtons() {
 
 function render() {
   wireGiftButtons();
+  wireTableMenu();
   const s = game.snapshot();
   // Chips, not sentences (like the video): score, hand + target.
   $('scores').textContent =
@@ -68,6 +88,16 @@ function render() {
   // first lead sets it.
   $('trumpBadgeSuit').textContent = s.trump ? SUIT_SYMBOL[s.trump] : '؟';
   $('trumpBadge').classList.toggle('has-trump', s.trump !== null);
+  // Trump flash: the moment the first lead sets trump, the badge pops
+  // gold — once per hand, not on every render.
+  if (s.trump && prevTrump === null) {
+    const badge = $('trumpBadge');
+    badge.classList.remove('trump-flash');
+    void badge.offsetWidth; // restart the animation
+    badge.classList.add('trump-flash');
+    setTimeout(() => badge.classList.remove('trump-flash'), 1200);
+  }
+  prevTrump = s.trump;
   // Prize chip under the badge: the bid at stake + our team's tricks.
   $('prizeRow1').textContent = s.currentBid !== null
     ? `🪙 ${faDigits(s.currentBid)}`
@@ -147,6 +177,13 @@ function render() {
     }
     el.addEventListener('click', () => onHumanCardClick(card, inDiscard, inPlay, isLegal));
     handEl.appendChild(el);
+  }
+  // Shuffle deck: visible only on the deal render, shaking like a real
+  // shuffle while the cards fly out; hidden during play (like the video).
+  const deck = $('deck');
+  if (deck) {
+    deck.hidden = !dealAnim;
+    deck.classList.toggle('shuffling', dealAnim);
   }
   // The deal animation belongs to this one render only; later renders
   // (bot bids, plays) must not replay it.
@@ -402,6 +439,7 @@ function startMatch() {
   selectedCardId = null;
   discardSelection = new Set();
   pendingCollect = null;
+  prevTrump = null;
   game.startHand();
   dealAnim = true;
   render();

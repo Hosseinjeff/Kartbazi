@@ -8,7 +8,7 @@
 </head>
 <body>
 <div class="embers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-<main class="home">
+<main class="home home-menu">
   <!-- نوار بالا: آواتار، نام، سطح و تجربه، VIP، سکه و الماس -->
   <header class="lux-topbar" aria-label="پروفایل شما">
     <div class="avatar-circle" id="topAvatar">م</div>
@@ -21,7 +21,7 @@
         <span id="topXpText">۰/۱۰۰</span>
       </span>
     </div>
-    <span class="vip-shield" id="topVip">🛡 VIP</span>
+    <span class="vip-shield" id="topVip">🛡 اشتراک VIP</span>
     <span class="topbar-spacer"></span>
     <span class="pill" title="سکه">
       <span class="pill-icon">🪙</span><span class="pill-value" id="topCoins">…</span>
@@ -32,26 +32,21 @@
       <button class="pill-plus" id="topDiamondsPlus" type="button" aria-label="الماس">+</button>
     </span>
   </header>
-  <hr class="gold-divider">
 
   <!-- لوگوی بزرگ با تاج -->
   <div class="logo-hero">
-    <span class="crown" aria-hidden="true">👑</span>
-    <h1>پاسور، شلم، حکم آنلاین</h1>
-    <p class="logo-sub">بازی ورق فارسی — با دوستان، با ربات‌ها، یا آنلاین با بازیکنان واقعی</p>
+    <h1><span class="crown" aria-hidden="true">👑</span>پاسور، شلم، حکم آنلاین</h1>
   </div>
 
   <!-- دو دکمهٔ بزرگ -->
   <section class="big-play" aria-label="شروع بازی">
-    <a class="big-play-btn" href="lobby.html">
+    <a class="big-play-btn play-main" href="lobby.html">
       <span class="big-play-icon">🃏</span>
       بازی
-      <small>آنلاین با بازیکنان واقعی</small>
     </a>
-    <button class="big-play-btn" id="partyBtn" type="button" aria-expanded="false">
+    <button class="big-play-btn play-party" id="partyBtn" type="button" aria-expanded="false">
       <span class="big-play-icon">👥</span>
       دورهمی (حضوری)
-      <small>آفلاین، با ربات‌ها</small>
     </button>
   </section>
   <div class="bot-choice" id="botChoice">
@@ -59,49 +54,18 @@
     <a href="hokm.html">♥ حکم با بات‌ها</a>
   </div>
 
-  <!-- آیکن‌های کناری -->
+  <!-- آیکن‌های کناری: تنظیمات سمت راست، تالار افتخار و دعوت سمت چپ -->
   <section class="side-icons" aria-label="میانبرها">
-    <button class="side-icon-btn" id="achBtn" type="button">
-      <span class="side-icon-ring">🏆</span>تالار افتخار
-    </button>
-    <button class="side-icon-btn" id="inviteBtn" type="button">
-      <span class="side-icon-ring">🤝</span>دعوت دوستان
-    </button>
     <button class="side-icon-btn" id="settingsBtn" type="button">
       <span class="side-icon-ring">⚙️</span>تنظیمات
     </button>
-  </section>
-
-  <!-- کارت‌های بازی: هر بازی دو ورودی سکوت / ویس‌چت -->
-  <section class="game-picker" aria-label="انتخاب بازی">
-    <div class="game-card hokm">
-      <span class="game-card-felt"></span>
-      <span class="game-card-suits">♠ ♥ ♦ ♣</span>
-      <h2>حکم</h2>
-      <p>حاکم، حکم و کت — بازی تیمی ۴ نفره، اول به ۷ دست، بعد به ۷ امتیاز</p>
-      <div class="game-entry-btns">
-        <a class="entry-btn silent" href="lobby.html?game=hokm&amp;mode=silent">🔇 بازی سکوت</a>
-        <a class="entry-btn voice" href="lobby.html?game=hokm&amp;mode=voice">🎙 بازی ویس‌چت</a>
-      </div>
-      <a class="bot-link" href="hokm.html">بازی با بات‌ها ←</a>
-    </div>
-    <div class="game-card shelem">
-      <span class="game-card-felt"></span>
-      <span class="game-card-suits">♠ ♥ ♦ ♣</span>
-      <h2>شلم</h2>
-      <p>مزایده از ۱۰۰ تا ۱۶۵، زمین و حکم — بازی تیمی ۴ نفره، هدف ۱۱۵ امتیاز</p>
-      <div class="game-entry-btns">
-        <a class="entry-btn silent" href="lobby.html?game=shelem&amp;mode=silent">🔇 بازی سکوت</a>
-        <a class="entry-btn voice" href="lobby.html?game=shelem&amp;mode=voice">🎙 بازی ویس‌چت</a>
-      </div>
-      <a class="bot-link" href="shelem.html">بازی با بات‌ها ←</a>
-    </div>
-    <div class="game-card coming" aria-disabled="true">
-      <span class="game-card-felt"></span>
-      <span class="game-card-suits">♠ ♥ ♦ ♣</span>
-      <h2>پاسور</h2>
-      <p>چهاربرگ و سور — به‌زودی به بازی اضافه می‌شود</p>
-      <span class="play-btn disabled">به‌زودی</span>
+    <div class="side-stack">
+      <button class="side-icon-btn" id="achBtn" type="button">
+        <span class="side-icon-ring">🏆</span>تالار افتخار
+      </button>
+      <button class="side-icon-btn" id="inviteBtn" type="button">
+        <span class="side-icon-ring">🤝</span><span class="vip-ribbon">VIP رایگان</span>دعوت دوستان
+      </button>
     </div>
   </section>
 
@@ -112,10 +76,6 @@
     <a href="clan.html"><span class="nav-icon">🤝</span>اتحاد</a>
     <a href="leaderboard.html"><span class="nav-icon">📊</span>رده‌بندی</a>
   </nav>
-
-  <footer class="home-footer">
-    <p>حساب مهمان با سکهٔ روزانه؛ بدون رمز عبور. اتاق خصوصی با کد ۵ حرفی.</p>
-  </footer>
 </main>
 
 <!-- مودال دستاوردها -->

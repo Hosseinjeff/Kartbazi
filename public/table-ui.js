@@ -68,10 +68,12 @@ export function cardEl(card, { selectable = false, legal = true, selected = fals
 }
 
 // One played card in the middle of the table, with the player's name
-// under it. `label` is the display name ('شما' or a bot name).
+// under it. `label` is the display name ('شما' or a bot name). The
+// wrapper carries from-<seat> so the arrive animation can glide the card
+// in from that seat's side of the table (like the video).
 export function trickWhoEl(play, label) {
   const who = document.createElement('div');
-  who.className = 'trick-who';
+  who.className = 'trick-who from-' + play.player;
   who.appendChild(cardEl(play.card));
   const name = document.createElement('div');
   name.textContent = label;

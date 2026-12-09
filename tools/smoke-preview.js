@@ -103,6 +103,30 @@ for (const key of ['shelem', 'hokm']) {
   }
   console.log(`${key}: reached play OK`);
 
+  if (key === 'hokm') {
+    // Hand must be sorted like the video: suit groups H, S, D, C,
+    // ascending rank inside each group (never mixed up).
+    const handCards = byId.get('hand0').children
+      .map((c) => c.dataset.card)
+      .filter(Boolean);
+    if (handCards.length < 5) throw new Error(`preview: hokm hand has ${handCards.length} cards`);
+    const order = { H: 0, S: 1, D: 2, C: 3 };
+    let prevSuit = -1;
+    let prevRank = 0;
+    for (const id of handCards) {
+      const suit = id.slice(-1);
+      const rank = Number(id.slice(0, -1));
+      const so = order[suit];
+      if (so < prevSuit || (so === prevSuit && rank < prevRank)) {
+        throw new Error(`preview: hokm hand not sorted like the video: ${handCards.join(' ')}`);
+      }
+      if (so !== prevSuit) prevRank = 0; // new suit group: rank restarts
+      prevSuit = so;
+      prevRank = rank;
+    }
+    console.log(`hokm: preview hand sorted like the video (${handCards.length} cards): ${handCards.join(' ')}`);
+  }
+
   if (key === 'shelem') {
     // Drive the human-bidder flow end to end in the preview bundle.
     const bidPanel = byId.get('bidPanel');
