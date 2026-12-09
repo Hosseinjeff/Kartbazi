@@ -133,7 +133,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 {
   const dockerfile = readFileSync(new URL('../Dockerfile', import.meta.url), 'utf8');
   for (const line of [
-    'FROM node:22-slim',
+    'FROM node:20-slim',
     'USER node',
     'EXPOSE 8080',
     'HEALTHCHECK',

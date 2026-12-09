@@ -48,6 +48,22 @@ export function dealFive(deck) {
   return { hands, rest: deck.slice(20) };
 }
 
+// Sort a Hokm hand for display, exactly like the reference video: suit
+// groups in the fixed order hearts, spades, diamonds, clubs (alternating
+// red/black so same-colour suits never touch), ascending rank inside each
+// group. Trump is NOT pulled first — in the video trump is spades and the
+// spades group still sits second. The deal itself stays fully random;
+// this only orders what the player sees.
+export function sortHokmHand(hand) {
+  const suitOrder = ['H', 'S', 'D', 'C'];
+  return [...hand].sort((a, b) => {
+    const sa = suitOrder.indexOf(a.suit);
+    const sb = suitOrder.indexOf(b.suit);
+    if (sa !== sb) return sa - sb;
+    return a.rank - b.rank;
+  });
+}
+
 // Deal the remaining 32 cards (8 to each player), continuing the same
 // round-robin order. Mutates the hands arrays, like dealFive builds them.
 export function dealRest(hands, rest) {

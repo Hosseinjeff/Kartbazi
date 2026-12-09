@@ -1,0 +1,515 @@
+/* «پاسور، شلم، حکم آنلاین» — میز آنلاین: قرمز تیره + طلایی لوکس.
+   فقط برای table-online.html لود می‌شود (بعد از style.css).
+   همهٔ کلاس‌های style.css دست‌نخورده می‌مانند؛ اینجا فقط لایهٔ
+   میز آنلاین، بشقاب بازیکن، صدا، چت، هدیه و انیمیشن‌هاست. */
+
+/* --- پس‌زمینهٔ صفحه: قرمز تیرهٔ عمیق --- */
+body {
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(255, 190, 90, .10), transparent 55%),
+    radial-gradient(ellipse at 50% 110%, rgba(120, 10, 20, .35), transparent 60%),
+    #160507;
+}
+
+/* --- نمد پیش‌فرض میز آنلاین قرمز تیره است (felt-crimson در style.css) --- */
+.felt { min-height: 620px; }
+
+/* واترمارک نام خودمان روی نمد */
+.felt-watermark {
+  position: absolute; inset: 0; z-index: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 64px; font-weight: bold; letter-spacing: 8px;
+  color: transparent; -webkit-text-stroke: 1px rgba(255, 233, 138, .10);
+  text-shadow: none; pointer-events: none; user-select: none;
+}
+
+/* --- بشقاب بازیکن: آواتار + نام + سکه + ستاره --- */
+.seat { position: relative; }
+.plate {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: rgba(20, 2, 6, .55);
+  border: 1px solid rgba(212, 175, 55, .45);
+  border-radius: 16px; padding: 8px 10px 6px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .5);
+  min-width: 108px;
+}
+.seat-top .plate { margin: 0 auto; max-width: 260px; }
+.seat-bottom .plate { margin: 0 auto; max-width: 280px; }
+.seat-right .plate, .seat-left .plate { min-width: 96px; }
+
+.plate-avatar-wrap { position: relative; width: 58px; height: 58px; }
+.plate-avatar {
+  width: 58px; height: 58px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 30px; font-weight: bold;
+  background: radial-gradient(circle at 50% 32%, #8b1a1a, #4a0a10 75%);
+  border: 2px solid #d4af37;
+  box-shadow: 0 0 10px rgba(212, 175, 55, .35), inset 0 2px 4px rgba(255, 255, 255, .18);
+  transition: box-shadow .3s ease;
+  overflow: hidden;
+}
+/* قاب آواتار تجهیز شده: حلقهٔ طلایی ضخیم‌تر */
+.plate-avatar.avatar-equipped {
+  border-width: 3px;
+  box-shadow: 0 0 14px rgba(212, 175, 55, .6), inset 0 0 0 2px rgba(255, 233, 138, .5);
+}
+.plate-lines { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.plate-meta {
+  display: flex; gap: 10px; align-items: center;
+  font-size: 13px; color: #ffe98a; text-shadow: 0 1px 3px rgba(0, 0, 0, .7);
+  white-space: nowrap;
+}
+.plate-meta .plate-level { color: #ffd54a; }
+.plate-meta .plate-coins::before { content: "🪙 "; }
+
+/* دکمهٔ میکروفون روی بشقاب (فقط میز ویس‌چت) */
+.plate-mic {
+  position: absolute; bottom: -4px; inset-inline-start: -8px;
+  width: 26px; height: 26px; min-width: 26px; padding: 0;
+  border-radius: 50%; font-size: 13px; line-height: 1;
+  background: linear-gradient(180deg, #7a0d12, #4a0a10);
+  border: 1px solid #d4af37; color: #ffe98a;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .6);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; z-index: 3;
+}
+.plate-mic.peer-muted { opacity: .55; filter: grayscale(.7); }
+/* دکمهٔ هدیه: گوشهٔ داخلی بالای بشقاب */
+.plate-gift {
+  position: absolute; top: -6px; inset-inline-end: -6px;
+  width: 26px; height: 26px; min-width: 26px; padding: 0;
+  border-radius: 50%; font-size: 13px; line-height: 1;
+  background: linear-gradient(180deg, #a31226, #6b0f0f);
+  border: 1px solid #d4af37; color: #ffe98a;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .6);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; z-index: 3;
+}
+/* نقطهٔ سبز نوبت */
+.turn-dot {
+  position: absolute; top: 4px; inset-inline-start: 4px;
+  width: 12px; height: 12px; border-radius: 50%;
+  background: #34c759; border: 2px solid #0b3d1a;
+  box-shadow: 0 0 8px rgba(52, 199, 89, .9);
+  opacity: 0; transition: opacity .25s ease; z-index: 3;
+}
+.seat.active-turn .turn-dot { opacity: 1; animation: turnDotPulse 1.2s ease-in-out infinite; }
+@keyframes turnDotPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.35); }
+}
+
+/* بازیکن فعال: شست‌وشوی سبز روی آواتار (نه حلقه) + نقطهٔ سبز */
+.seat.active-turn .plate-avatar,
+.seat.speaking .plate-avatar {
+  box-shadow:
+    0 0 0 3px rgba(52, 199, 89, .85),
+    0 0 22px rgba(52, 199, 89, .8),
+    0 0 44px rgba(52, 199, 89, .4);
+  background: radial-gradient(circle at 50% 32%, #1e7a37, #0f4425 75%);
+}
+/* میکروفونِ در حال حرف زدن: سبز + ضربان */
+.seat.speaking .plate-mic {
+  background: linear-gradient(180deg, #2e9e4f, #1e7a37);
+  color: #fff;
+  box-shadow: 0 0 12px rgba(52, 199, 89, .95), 0 0 24px rgba(52, 199, 89, .5);
+  animation: micPulse .9s ease-in-out infinite;
+}
+@keyframes micPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.18); }
+}
+
+/* --- بادبزن کارت‌های پشت حریف‌ها: بالا افقی، چپ/راست عمودی --- */
+.seat-top .seat-cards { min-height: 52px; }
+.seat-right .seat-cards, .seat-left .seat-cards {
+  flex-direction: column; align-items: center; min-height: 0;
+}
+.seat-right .seat-cards .card-back + .card-back,
+.seat-left .seat-cards .card-back + .card-back {
+  margin-inline-start: 0; margin-top: -28px;
+}
+.seat-right .seat-cards .card-back,
+.seat-left .seat-cards .card-back { transform: rotate(90deg); }
+
+/* --- کارت‌های بزرگ‌تر و خواناتر --- */
+.hand .card { width: 68px; height: 100px; }
+/* دست انسان مثل ویدیو در یک ردیف با هم‌پوشانی ~۶۰٪ می‌نشیند؛
+   فاصلهٔ گروه خال (suit-gap) با margin خطی جای این را می‌گیرد */
+.hand .card + .card { margin-inline-start: -22px; }
+.hand .card .card-center .pip { font-size: 34px; }
+.hand .card.ace .card-center .pip { font-size: 44px; }
+.hand .card.selected { transform: rotate(var(--fan, 0deg)) translateY(-26px); }
+.hand .card.legal:hover { transform: rotate(var(--fan, 0deg)) translateY(-28px) scale(1.08); }
+.trick .card { width: 64px; height: 94px; }
+.trick .card .card-center .pip { font-size: 30px; }
+.trick .card.ace .card-center .pip { font-size: 36px; }
+/* هالهٔ طلایی کارت تازه‌بازی‌شده (~۱ ثانیه) */
+.trick:not(.collecting) > div:last-child .card {
+  box-shadow: 0 0 0 3px rgba(255, 213, 74, .9), 0 0 26px rgba(255, 213, 74, .75), 0 10px 18px rgba(0, 0, 0, .5);
+}
+/* کارت بازی‌شده به سمت صندلی بازیکنش جابه‌جا می‌شود */
+.trick-who--0 { transform: translateY(16px); }
+.trick-who--2 { transform: translateY(-16px); }
+.trick-who--1 { transform: translateX(18px); }
+.trick-who--3 { transform: translateX(-18px); }
+/* فاصلهٔ visible بین گروه‌های خال در دست شلم */
+.hand .card.suit-gap { margin-inline-start: 18px; }
+
+/* --- انیمیشن پخش: کارت‌ها از دستهٔ وسط به هر صندلی پرواز می‌کنند --- */
+@keyframes dealFlyTop {
+  from { transform: translateY(150px) scale(.6) rotate(14deg); opacity: 0; }
+  to { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+}
+@keyframes dealFlyBottom {
+  from { transform: translateY(-150px) scale(.6) rotate(-12deg); opacity: 0; }
+  to { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+}
+@keyframes dealFlyRight {
+  from { transform: translateX(-170px) scale(.6) rotate(16deg); opacity: 0; }
+  to { transform: translateX(0) scale(1) rotate(0deg); opacity: 1; }
+}
+@keyframes dealFlyLeft {
+  from { transform: translateX(170px) scale(.6) rotate(-16deg); opacity: 0; }
+  to { transform: translateX(0) scale(1) rotate(0deg); opacity: 1; }
+}
+.seat-top .card-back.deal-in { animation: dealFlyTop .55s cubic-bezier(.2, .7, .3, 1.2) backwards; }
+.seat-right .card-back.deal-in { animation: dealFlyRight .55s cubic-bezier(.2, .7, .3, 1.2) backwards; }
+.seat-left .card-back.deal-in { animation: dealFlyLeft .55s cubic-bezier(.2, .7, .3, 1.2) backwards; }
+.hand .card.deal-in { animation: dealFlyBottom .55s cubic-bezier(.2, .7, .3, 1.2) backwards; }
+.seat-right .seat-cards .card-back.deal-in,
+.seat-left .seat-cards .card-back.deal-in { transform: rotate(90deg); }
+
+/* --- نشان حکم (بالا-چپ میز، تمام دست) + چیپ جایزه --- */
+.trump-badge {
+  position: absolute; top: 10px; left: 12px; z-index: 4;
+  display: flex; align-items: center; gap: 6px;
+  background: linear-gradient(180deg, #a31226, #6b0f0f);
+  border: 2px solid #d4af37; border-radius: 999px;
+  color: #ffe98a; font-weight: bold; font-size: 15px;
+  padding: 5px 14px; box-shadow: 0 4px 12px rgba(0, 0, 0, .55), 0 0 12px rgba(212, 175, 55, .3);
+}
+.trump-badge[hidden] { display: none; }
+.trump-badge .trump-suit { font-size: 19px; }
+.prize-chip {
+  position: absolute; top: 52px; left: 12px; z-index: 4;
+  background: rgba(20, 2, 6, .88);
+  border: 1px solid rgba(212, 175, 55, .6); border-radius: 12px;
+  color: #f5f5f5; font-size: 13px; line-height: 1.9;
+  min-width: 168px; box-shadow: 0 4px 12px rgba(0, 0, 0, .5);
+}
+.prize-chip[hidden] { display: none; }
+.prize-chip-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  width: 100%; background: none; border: 0; box-shadow: none;
+  color: #ffe98a; font-weight: bold; font-size: 13px;
+  padding: 6px 10px; cursor: pointer; border-radius: 12px;
+}
+.prize-chip-head:hover { filter: none; transform: none; }
+.prize-chip-body { padding: 0 10px 8px; }
+.prize-chip.collapsed .prize-chip-body { display: none; }
+.prize-chip-body b { color: #ffe98a; }
+
+/* --- بنر نوبت شما --- */
+.turn-banner {
+  position: absolute; top: 34%; left: 50%; transform: translateX(-50%);
+  z-index: 5; pointer-events: none;
+  font-size: 30px; font-weight: bold; white-space: nowrap;
+  background: linear-gradient(180deg, #ffe98a, #d4af37);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .8)) drop-shadow(0 0 14px rgba(212, 175, 55, .55));
+}
+.turn-banner[hidden] { display: none; }
+.turn-banner.show { animation: turnBannerIn 2.4s ease forwards; }
+@keyframes turnBannerIn {
+  0% { opacity: 0; transform: translateX(-50%) scale(.85); }
+  15% { opacity: 1; transform: translateX(-50%) scale(1.06); }
+  25% { transform: translateX(-50%) scale(1); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(-50%) scale(1); }
+}
+
+/* --- شمارندهٔ دست‌های برده: پایین-چپ داخل نمد --- */
+.trick-counter {
+  position: absolute; bottom: 12px; left: 14px; z-index: 4;
+  display: flex; align-items: center; gap: 6px;
+  background: rgba(0, 0, 0, .55); border: 1px solid rgba(212, 175, 55, .55);
+  border-radius: 999px; padding: 4px 12px;
+  color: #ffe98a; font-size: 14px; font-weight: bold;
+}
+.trick-counter[hidden] { display: none; }
+.trick-counter .trick-counter-card { font-size: 18px; }
+
+/* --- دکمه‌های ابزار بالای میز (چپ) --- */
+.table-tools {
+  position: absolute; top: 10px; right: 12px; z-index: 4;
+  display: flex; gap: 8px;
+}
+.table-tools button {
+  width: 40px; height: 40px; min-width: 40px; padding: 0;
+  border-radius: 10px; font-size: 19px; line-height: 1;
+  background: linear-gradient(180deg, #a31226, #6b0f0f);
+  border: 1px solid #d4af37; color: #ffe98a;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* --- اورلی انتظار / جستجوی حریف --- */
+.waiting-overlay {
+  position: absolute; inset: 0; z-index: 8;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: rgba(22, 5, 7, .92);
+  border-radius: 20px; padding: 18px; text-align: center;
+}
+.waiting-overlay[hidden] { display: none; }
+.waiting-title {
+  font-size: 20px; font-weight: bold; color: #ffe98a;
+  border: 2px dotted rgba(212, 175, 55, .8); border-radius: 14px; padding: 8px 18px;
+}
+.waiting-plates { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.waiting-plate {
+  width: 104px; background: rgba(0, 0, 0, .4);
+  border: 1px solid rgba(212, 175, 55, .5); border-radius: 14px; padding: 10px 6px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  font-size: 13px;
+}
+.waiting-plate.empty { opacity: .55; border-style: dashed; }
+.waiting-plate .plate-avatar { width: 48px; height: 48px; font-size: 24px; }
+.waiting-plate .waiting-name { font-weight: bold; overflow-wrap: anywhere; }
+.waiting-plate .waiting-meta { color: #ffe98a; font-size: 12px; }
+.waiting-vs {
+  font-size: 44px; font-weight: bold; color: #ffe98a;
+  text-shadow: 0 0 18px rgba(212, 175, 55, .8);
+  animation: vsFade 1.6s ease-in-out infinite;
+}
+@keyframes vsFade {
+  0%, 100% { opacity: .35; transform: scale(.94); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+.waiting-entry { font-size: 16px; color: #ffe98a; }
+.waiting-entry b { font-size: 20px; }
+
+/* --- شمارش معکوس ۳-۲-۱ --- */
+.countdown-overlay {
+  position: fixed; inset: 0; z-index: 30;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, .55); pointer-events: none;
+}
+.countdown-overlay[hidden] { display: none; }
+.countdown-num {
+  font-size: 120px; font-weight: bold; color: #ffe98a;
+  text-shadow: 0 0 30px rgba(212, 175, 55, .9), 0 4px 12px rgba(0, 0, 0, .8);
+  animation: countPop .65s cubic-bezier(.2, .7, .3, 1.4) backwards;
+}
+@keyframes countPop {
+  0% { transform: scale(1.7); opacity: 0; }
+  30% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(.92); opacity: .9; }
+}
+
+/* --- اورلی انتخاب حکم (تمام‌صفحه) --- */
+.trump-pick-overlay {
+  position: fixed; inset: 0; z-index: 25;
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(10, 2, 4, .82);
+}
+.trump-pick-overlay[hidden] { display: none; }
+.trump-pick-card {
+  background: linear-gradient(180deg, #7a0d12, #4a0a10);
+  border: 2px solid #d4af37; border-radius: 18px;
+  padding: 22px 20px; max-width: 420px; width: 100%; text-align: center;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .75), 0 0 24px rgba(212, 175, 55, .25);
+}
+.trump-pick-card h2 { margin: 0 0 16px; color: #fff; font-size: 22px; }
+.trump-pick-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+}
+.trump-pick-grid button {
+  height: 92px; font-size: 44px; border-radius: 14px;
+  background: linear-gradient(180deg, #fffdf5, #f0e3bb);
+  border: 2px solid #c9a227;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+}
+.trump-pick-grid button small { font-size: 14px; font-weight: bold; color: #241a05; }
+.trump-pick-grid button.red-suit { color: #a31226; }
+.trump-pick-grid button:hover:not(:disabled) { transform: scale(1.04); }
+/* فلش بزرگ خال بعد از انتخاب */
+.trump-flash {
+  position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%);
+  z-index: 26; font-size: 150px; pointer-events: none;
+  color: #ffe98a; text-shadow: 0 0 40px rgba(212, 175, 55, .9);
+  animation: trumpFlash .9s ease forwards;
+}
+.trump-flash[hidden] { display: none; }
+@keyframes trumpFlash {
+  0% { transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
+  25% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(.6); opacity: 0; }
+}
+
+/* --- کشوهای کناری (شکلک / هدیه): از چپ، ~۴۵٪ عرض --- */
+.drawer-backdrop {
+  position: fixed; inset: 0; z-index: 20;
+  background: rgba(0, 0, 0, .55);
+}
+.drawer-backdrop[hidden] { display: none; }
+.drawer {
+  position: fixed; top: 0; bottom: 0; left: 0; z-index: 21;
+  width: min(45%, 430px); min-width: 300px;
+  background: linear-gradient(180deg, #7a0d12, #3a070c);
+  border-right: 2px solid #d4af37;
+  box-shadow: 20px 0 40px rgba(0, 0, 0, .6);
+  display: flex; flex-direction: column;
+  animation: drawerIn .28s ease backwards;
+}
+.drawer[hidden] { display: none; }
+@keyframes drawerIn {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+.drawer-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 16px; border-bottom: 1px solid rgba(212, 175, 55, .4);
+}
+.drawer-head h2 { margin: 0; color: #ffe98a; font-size: 20px; }
+.drawer-body { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; }
+.drawer-foot {
+  padding: 12px 16px; border-top: 1px solid rgba(212, 175, 55, .4);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.drawer-close {
+  width: 40px; height: 40px; min-width: 40px; padding: 0; border-radius: 10px;
+  background: linear-gradient(180deg, #a31226, #6b0f0f);
+  border: 1px solid #d4af37; color: #ffe98a; font-size: 20px;
+}
+.drawer-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.drawer-tabs button {
+  font-size: 13px; padding: 6px 12px;
+  background: rgba(0, 0, 0, .35); color: #f5f5f5; border-color: rgba(212, 175, 55, .4);
+}
+.drawer-tabs button.active {
+  background: linear-gradient(180deg, #ffe98a, #d4af37); color: #241a05; font-weight: bold;
+}
+.drawer-note { font-size: 13px; color: #ffe98a; line-height: 1.8; }
+.drawer-section-title { font-size: 15px; font-weight: bold; color: #ffe98a; }
+
+/* شبکهٔ شکلک و هدیه */
+.sticker-grid, .gift-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+}
+.sticker-btn, .gift-item {
+  background: rgba(0, 0, 0, .35);
+  border: 1px solid rgba(212, 175, 55, .45); border-radius: 12px;
+  padding: 10px 8px; font-size: 30px; color: #f5f5f5;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  cursor: pointer; min-height: 64px; justify-content: center;
+}
+.sticker-btn small, .gift-item small { font-size: 12px; color: #ffe98a; }
+.sticker-btn:hover, .gift-item:hover { border-color: #ffd54a; box-shadow: 0 0 12px rgba(255, 213, 74, .35); }
+.gift-item.armed { outline: 2px solid #ffd54a; box-shadow: 0 0 14px rgba(255, 213, 74, .7); }
+.gift-item .gift-price { font-size: 13px; font-weight: bold; color: #ffe98a; }
+.gift-item .gift-price.free { color: #7ee2a0; }
+.gift-item:disabled { opacity: .45; cursor: default; }
+.gift-item.locked { opacity: .45; }
+.drawer-balance { font-size: 14px; color: #ffe98a; }
+.drawer-balance b { font-size: 17px; }
+
+/* --- مودال بستهٔ چت (وسط صفحه) --- */
+.chat-pack-modal {
+  position: fixed; inset: 0; z-index: 22;
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(0, 0, 0, .6);
+}
+.chat-pack-modal[hidden] { display: none; }
+.chat-pack-card {
+  position: relative;
+  background: linear-gradient(180deg, #7a0d12, #4a0a10);
+  border: 2px solid #d4af37; border-radius: 18px;
+  max-width: 440px; width: 100%; padding: 20px 16px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .75);
+}
+.chat-pack-ribbon {
+  position: absolute; top: -14px; left: 50%; transform: translateX(-50%);
+  background: linear-gradient(180deg, #ffe98a, #d4af37); color: #241a05;
+  font-weight: bold; font-size: 16px; padding: 5px 22px; border-radius: 999px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, .5); white-space: nowrap;
+}
+.chat-pack-close {
+  position: absolute; top: 10px; inset-inline-end: 10px;
+  width: 32px; height: 32px; min-width: 32px; padding: 0; border-radius: 8px;
+  background: #a31226; color: #fff; font-size: 15px;
+}
+.chat-pack-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 14px 0 12px; }
+.chat-pack-tabs button {
+  font-size: 13px; padding: 6px 12px;
+  background: rgba(0, 0, 0, .35); color: #f5f5f5; border-color: rgba(212, 175, 55, .4);
+}
+.chat-pack-tabs button.active {
+  background: linear-gradient(180deg, #ffe98a, #d4af37); color: #241a05; font-weight: bold;
+}
+.chat-phrases { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.chat-phrases button {
+  font-size: 14px; padding: 9px 8px;
+  background: rgba(0, 0, 0, .4); color: #fff; border-color: rgba(212, 175, 55, .4);
+  border-radius: 10px; white-space: normal; line-height: 1.6;
+}
+.chat-phrases button:disabled { opacity: .4; }
+
+/* --- مودال اقدام روی بازیکن --- */
+.player-actions-modal {
+  position: fixed; inset: 0; z-index: 24;
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(0, 0, 0, .6);
+}
+.player-actions-modal[hidden] { display: none; }
+.player-actions-card {
+  background: linear-gradient(180deg, #fffdf5, #f5ecd2); color: #241a05;
+  border: 3px solid #c9a227; border-radius: 16px; padding: 20px;
+  max-width: 340px; width: 100%; text-align: center;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .7);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.player-actions-card h3 { margin: 0 0 4px; font-size: 19px; }
+.player-actions-card button { width: 100%; }
+
+/* --- دکمهٔ بزرگ نگه‌دار تا حرف بزنی + بخش صدا --- */
+.voice-row #pttBtn {
+  flex: 1; min-height: 56px; font-size: 18px; font-weight: bold;
+  border-radius: 14px;
+}
+.voice-row #voiceBtn { min-height: 56px; }
+.social .gift-row { border-top: 1px solid rgba(212, 175, 55, .3); padding-top: 10px; }
+
+/* --- میز سکوت: هیچ چت و صدایی نیست؛ فقط هدیه می‌ماند --- */
+body.mode-silent .chat-log,
+body.mode-silent .chat-row,
+body.mode-silent .voice-row,
+body.mode-silent .plate-mic,
+body.mode-silent #chatPackBtn,
+body.mode-silent #stickerBtn { display: none !important; }
+body.mode-silent .social { gap: 6px; }
+body.mode-silent .chat-pack-modal,
+body.mode-silent .sticker-drawer-wrap { display: none !important; }
+
+/* نشان حالت میز */
+.mode-badge {
+  font-size: 13px; background: rgba(0, 0, 0, .45);
+  border: 1px solid rgba(212, 175, 55, .55); border-radius: 999px; padding: 4px 12px;
+  color: #ffe98a;
+}
+
+@media (max-width: 640px) {
+  .hand .card { width: 56px; height: 84px; }
+  .trick .card { width: 52px; height: 78px; }
+  .felt-watermark { font-size: 40px; }
+  .turn-banner { font-size: 22px; }
+  .drawer { width: min(82%, 430px); }
+  .plate { min-width: 88px; padding: 6px 6px 4px; }
+  .plate-avatar-wrap, .plate-avatar { width: 48px; height: 48px; font-size: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waiting-vs, .countdown-num, .turn-banner.show, .trump-flash,
+  .seat.speaking .plate-mic, .seat.active-turn .turn-dot { animation: none !important; }
+}

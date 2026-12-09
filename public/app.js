@@ -5,11 +5,9 @@ import { botMove } from '../src/bot.js';
 import {
   $,
   BOT_NAMES,
-  SUIT_FA,
+  SUIT_SYMBOL,
   cardEl,
-  faNum,
-  rankLabel,
-  renderTrumpBadge,
+  faDigits,
   sleep,
   trickWhoEl,
 } from './table-ui.js';
@@ -20,28 +18,94 @@ let selectedCardId = null; // two-tap play: first tap selects, second tap plays
 let discardSelection = new Set(); // cardIds selected for discard
 let dealAnim = false; // true only for the single render right after a deal
 let pendingCollect = null; // completed trick waiting for its collect animation
+let statusTimer = null; // clears a transient banner message
+let giftWired = false; // plate gift buttons are wired once
+let menuWired = false; // hamburger menu is wired once
+let prevTrump = null; // tracks trump so the badge can flash when it is set
 
-function setStatus(text) {
-  $('status').textContent = text;
+// Turn banner (like the video's gold «نوبت شماست!»): sticky while it is
+// the human's turn, otherwise a short transient note that fades away.
+// No sentences are kept on screen — numbers live in chips.
+function setStatus(text, sticky = false) {
+  const el = $('status');
+  el.textContent = text;
+  if (statusTimer) { clearTimeout(statusTimer); statusTimer = null; }
+  if (!sticky && text) {
+    const shown = text;
+    statusTimer = setTimeout(() => {
+      if ($('status').textContent === shown) $('status').textContent = '';
+    }, 2600);
+  }
+}
+
+// Hamburger menu (like the video's ☰ top-right): home + new match.
+function wireTableMenu() {
+  if (menuWired) return;
+  menuWired = true;
+  const btn = $('tableMenuBtn');
+  const menu = $('tableMenu');
+  if (!btn || !menu) return;
+  btn.addEventListener('click', () => { menu.hidden = !menu.hidden; });
+  const fresh = $('menuNewMatch');
+  if (fresh) fresh.addEventListener('click', () => {
+    menu.hidden = true;
+    $('newMatchBtn').click();
+  });
+  const home = $('menuHome');
+  if (home) home.addEventListener('click', () => { menu.hidden = true; });
+}
+
+// Free cosmetic gift float on a seat plate (no coins, no economy).
+function wireGiftButtons() {
+  if (giftWired) return;
+  giftWired = true;
+  const gifts = ['🎁', '🌹', '👏', '❤️', '👑'];
+  let next = 0;
+  for (const p of [0, 1, 2, 3]) {
+    const btn = $('plateGift' + p);
+    if (!btn) continue;
+    btn.addEventListener('click', () => {
+      const seat = $('seat' + p);
+      const float = document.createElement('div');
+      float.className = 'gift-float';
+      float.textContent = gifts[next++ % gifts.length];
+      seat.appendChild(float);
+      setTimeout(() => float.remove(), 2100);
+    });
+  }
 }
 
 function render() {
+  wireGiftButtons();
+  wireTableMenu();
   const s = game.snapshot();
-  // Scores: team 0 = you + bot 2, team 1 = bot 1 + bot 3.
-  $('scores').innerHTML =
-    `<span class="score-side">شما</span><b>${faNum(s.matchScores[0])}</b>` +
-    `<span class="dash">—</span><b>${faNum(s.matchScores[1])}</b>` +
-    `<span class="score-side">حریف</span>`;
-  $('matchInfo').textContent = `دست ${faNum(s.handNumber)} · تا ۱۱۵`;
-  renderTrumpBadge(
-    $('trump'),
-    s.trump,
-    s.currentBid === null
-      ? null
-      : `بالاترین پیشنهاد ${faNum(s.currentBid)} از ${s.highestBidder === 0 ? 'شما' : BOT_NAMES[s.highestBidder]}`,
-  );
+  // Chips, not sentences (like the video): score, hand + target.
+  $('scores').textContent =
+    `🏆 ${faDigits(s.matchScores[0])} – ${faDigits(s.matchScores[1])}`;
+  $('matchInfo').textContent =
+    `🃏 دست ${faDigits(s.handNumber)} • 🎯 ${faDigits(115)}`;
+  // Trump badge on the felt's left edge: suit symbol, or ؟ until the
+  // first lead sets it.
+  $('trumpBadgeSuit').textContent = s.trump ? SUIT_SYMBOL[s.trump] : '؟';
+  $('trumpBadge').classList.toggle('has-trump', s.trump !== null);
+  // Trump flash: the moment the first lead sets trump, the badge pops
+  // gold — once per hand, not on every render.
+  if (s.trump && prevTrump === null) {
+    const badge = $('trumpBadge');
+    badge.classList.remove('trump-flash');
+    void badge.offsetWidth; // restart the animation
+    badge.classList.add('trump-flash');
+    setTimeout(() => badge.classList.remove('trump-flash'), 1200);
+  }
+  prevTrump = s.trump;
+  // Prize chip under the badge: the bid at stake + our team's tricks.
+  $('prizeRow1').textContent = s.currentBid !== null
+    ? `🪙 ${faDigits(s.currentBid)}`
+    : '🪙 —';
+  $('prizeRow2').textContent =
+    `🂠 ${faDigits(s.tricksWon[0] + s.tricksWon[2])}`;
 
-  // Bot seats: card backs + tricks won.
+  // Bot seats: card backs + tricks-won chip.
   for (const p of [1, 2, 3]) {
     const backs = $('cards' + p);
     backs.innerHTML = '';
@@ -54,9 +118,9 @@ function render() {
       }
       backs.appendChild(b);
     }
-    $('info' + p).textContent = `${faNum(s.hands[p].length)} ورق · ${faNum(s.tricksWon[p])} دست`;
+    $('tricks' + p).textContent = `🂠 ${faDigits(s.tricksWon[p])}`;
   }
-  $('info0').textContent = `${faNum(s.hands[0].length)} ورق · ${faNum(s.tricksWon[0])} دست`;
+  $('tricks0').textContent = `🂠 ${faDigits(s.tricksWon[0])}`;
 
   // Turn indicator glow on the active seat.
   const activePlayer =
@@ -78,13 +142,15 @@ function render() {
     );
   }
 
-  // Human hand.
+  // Human hand. Shelem hands arrive grouped by suit (sortHand); a
+  // visible gap between suit groups makes the grouping readable.
   const handEl = $('hand0');
   handEl.innerHTML = '';
   const hand = sortHand(s.hands[0], s.trump);
   const inDiscard = s.phase === 'discard' && s.bidder === 0;
   const inPlay = s.phase === 'playing' && game.currentPlayer() === 0;
   const legal = inPlay ? game.legalPlaysFor(0) : hand;
+  let prevSuit = null;
   for (const card of hand) {
     const isLegal = legal.some((c) => cardId(c) === cardId(card));
     const el = cardEl(card, {
@@ -95,6 +161,11 @@ function render() {
         (inDiscard && discardSelection.has(cardId(card))),
       markLegal: inPlay && isLegal,
     });
+    if (prevSuit !== null && card.suit !== prevSuit) {
+      el.classList.add('suit-gap');
+      el.style.marginInlineStart = '18px';
+    }
+    prevSuit = card.suit;
     // Hand fan: slight 3D rotation around the hand's center, staggered deal-in.
     const idx = hand.indexOf(card);
     const offset = idx - (hand.length - 1) / 2;
@@ -106,6 +177,13 @@ function render() {
     }
     el.addEventListener('click', () => onHumanCardClick(card, inDiscard, inPlay, isLegal));
     handEl.appendChild(el);
+  }
+  // Shuffle deck: visible only on the deal render, shaking like a real
+  // shuffle while the cards fly out; hidden during play (like the video).
+  const deck = $('deck');
+  if (deck) {
+    deck.hidden = !dealAnim;
+    deck.classList.toggle('shuffling', dealAnim);
   }
   // The deal animation belongs to this one render only; later renders
   // (bot bids, plays) must not replay it.
@@ -126,19 +204,16 @@ function renderBidPanel() {
   passBtn.textContent = 'پاس';
   passBtn.addEventListener('click', () => {
     game.bid(0, null);
-    setStatus('شما پاس دادید.');
     advance();
   });
   panel.appendChild(passBtn);
   for (const amount of options) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.textContent = amount === 165 ? 'شلم! ۱۶۵' : faNum(amount);
-    btn.title = `پیشنهاد ${faNum(amount)}`;
+    btn.textContent = amount === 165 ? 'شلم! ۱۶۵' : `پیشنهاد ${amount}`;
     if (amount === 165) btn.classList.add('primary');
     btn.addEventListener('click', () => {
       game.bid(0, amount);
-      setStatus(`شما ${amount} پیشنهاد دادید.`);
       advance();
     });
     panel.appendChild(btn);
@@ -163,12 +238,11 @@ function renderDiscardPanel() {
     try {
       game.discard(0, cards);
     } catch (e) {
-      setStatus('دور ریختن ممکن نیست: ' + e.message);
+      setStatus('۴ ورق انتخاب کنید!');
       return;
     }
     discardSelection = new Set();
     selectedCardId = null;
-    setStatus('ورق‌های زمین را دور ریختید. حالا شما شروع می‌کنید و اولین ورق حکم را مشخص می‌کند.');
     render();
     advance();
   });
@@ -185,7 +259,7 @@ function onHumanCardClick(card, inDiscard, inPlay, isLegal) {
   }
   if (!inPlay) return;
   if (!isLegal) {
-    setStatus('این ورق را نمی‌توانید بازی کنید؛ باید از خالِ شروع‌شده پیروی کنید.');
+    setStatus('باید از همین خال بازی کنید!');
     return;
   }
   const id = cardId(card);
@@ -203,7 +277,7 @@ function onHumanCardClick(card, inDiscard, inPlay, isLegal) {
     try {
       game.playCard(0, card);
     } catch (e) {
-      setStatus('بازی این ورق ممکن نیست: ' + e.message);
+      setStatus('این ورق بازی نمی‌شود!');
       render();
       return;
     }
@@ -288,20 +362,17 @@ async function advance() {
     if (game.phase === 'bidding') {
       const player = game.currentBidder();
       if (player === 0) {
-        setStatus('نوبت پیشنهاد شماست — پاس بدهید یا پیشنهاد بدهید.');
+        setStatus('نوبت پیشنهاد شماست!', true);
         return; // wait for the human's click
       }
       await sleep(700);
       if (myRun !== runId) return;
       const move = botMove(game, player);
       game.bid(player, move.amount);
-      setStatus(move.amount === null
-        ? `${BOT_NAMES[player]} پاس داد.`
-        : `${BOT_NAMES[player]} ${move.amount} پیشنهاد داد.`);
       continue;
     }
     if (game.phase === 'redeal') {
-      setStatus('همه پاس دادند؛ ورق‌ها دوباره پخش می‌شوند…');
+      setStatus('دوباره پخش می‌شود…');
       await sleep(900);
       if (myRun !== runId) return;
       game.startHand();
@@ -312,7 +383,7 @@ async function advance() {
       const bidder = game.bidder;
       if (bidder === 0) {
         game.takeKitty(0);
-        setStatus('شما ۴ ورق زمین را گرفتید؛ حالا ۴ ورق دور بریزید.');
+        setStatus('۴ ورق دور بریزید', true);
         render();
         return; // wait for the human's discard
       }
@@ -321,7 +392,6 @@ async function advance() {
       game.takeKitty(bidder);
       const move = botMove(game, bidder);
       game.discard(bidder, move.cards);
-      setStatus(`${BOT_NAMES[bidder]} ورق‌های زمین را گرفت و ۴ ورق دور ریخت.`);
       continue;
     }
     if (game.phase === 'discard') {
@@ -336,15 +406,13 @@ async function advance() {
     if (game.phase === 'playing') {
       const player = game.currentPlayer();
       if (player === 0) {
-        setStatus(game.trump === null
-          ? 'نوبت شماست؛ اولین ورق شما حکم را مشخص می‌کند.'
-          : 'نوبت شماست؛ روی یک ورق بزنید تا انتخاب شود، دوباره بزنید تا بازی شود.');
+        // First lead sets the trump — the 🎯 hints it; the badge shows it.
+        setStatus(game.trump === null ? 'نوبت شماست! 🎯' : 'نوبت شماست!', true);
         return; // wait for the human's click
       }
       await sleep(800);
       if (myRun !== runId) return;
       const move = botMove(game, player);
-      const wasFirstLead = game.trump === null;
       // If this completes the trick, remember it for the collect animation.
       const completesTrick = game.currentTrick.length === 3;
       const collectPlays = completesTrick
@@ -355,8 +423,6 @@ async function advance() {
         : null;
       game.playCard(player, move.card);
       if (completesTrick) pendingCollect = { plays: collectPlays, winner: collectWinner };
-      setStatus(`${BOT_NAMES[player]} بازی کرد: ${rankLabel(move.card.rank)} ${SUIT_FA[move.card.suit]}.` +
-        (wasFirstLead ? ` حکم ${SUIT_FA[move.card.suit]} شد.` : ''));
       continue;
     }
     if (game.phase === 'handDone' || game.phase === 'matchDone') {
@@ -373,6 +439,7 @@ function startMatch() {
   selectedCardId = null;
   discardSelection = new Set();
   pendingCollect = null;
+  prevTrump = null;
   game.startHand();
   dealAnim = true;
   render();

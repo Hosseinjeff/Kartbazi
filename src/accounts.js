@@ -18,20 +18,43 @@ export const AD_DAILY_MAX = 5;
 export const ENTRY_FEES = [0, 50, 100, 250, 500, 1000];
 export const XP_PER_MATCH = 10; // +10 more for a win
 export const XP_PER_LEVEL = 100;
+export const RAKE_RATE = 0.10; // 10% of every table pot stays with the house
+export const DAY7_DIAMONDS = 10; // day 7 of the daily streak also grants diamonds
 
 // Cosmetic shop: card backs and table felts, bought with coins. Nothing
-// here affects winning or losing — looks only.
+// here affects winning or losing — looks only. Kinds: 'back' | 'felt' |
+// 'avatar' | 'boost' | 'coins' | 'sticker'. `currency` is 'coins' or
+// 'diamonds' (default 'coins'). Luxury items cost a lot (25,000–100,000
+// coins or 25–100 diamonds) so they effectively need a future in-app
+// purchase; cheap items (300–1,200) stay too. 'coins' packs are bought
+// WITH diamonds and are repeat-buy; 'boost' multiplies XP for a number
+// of matches; 'sticker' is the VIP sticker pack for a number of days.
 export const SHOP_ITEMS = [
-  { id: 'back-classic', kind: 'back', name: 'پشت کلاسیک', desc: 'پشت قرمز کلاسیک', price: 0 },
-  { id: 'back-red', kind: 'back', name: 'پشت سرخ', desc: 'سرخ تیره با لوزی طلایی', price: 300 },
-  { id: 'back-gold', kind: 'back', name: 'پشت طلایی', desc: 'طلایی براق', price: 800 },
-  { id: 'back-night', kind: 'back', name: 'پشت شب', desc: 'آبی نیمه‌شب', price: 500 },
-  { id: 'back-flower', kind: 'back', name: 'پشت گل', desc: 'سبز با گل', price: 400 },
-  { id: 'felt-classic', kind: 'felt', name: 'نمد کلاسیک', desc: 'نمد پیش‌فرض هر بازی', price: 0 },
-  { id: 'felt-emerald', kind: 'felt', name: 'نمد زمردی', desc: 'سبز زمردی عمیق', price: 600 },
-  { id: 'felt-crimson', kind: 'felt', name: 'نمد سرخ', desc: 'سرخ مخملی', price: 600 },
-  { id: 'felt-midnight', kind: 'felt', name: 'نمد نیمه‌شب', desc: 'آبی تیرهٔ شب', price: 900 },
-  { id: 'felt-gold', kind: 'felt', name: 'نمد طلایی', desc: 'طلایی اشرافی', price: 1200 },
+  { id: 'back-classic', kind: 'back', name: 'پشت کلاسیک', desc: 'پشت قرمز کلاسیک', price: 0, currency: 'coins' },
+  { id: 'back-red', kind: 'back', name: 'پشت سرخ', desc: 'سرخ تیره با لوزی طلایی', price: 300, currency: 'coins' },
+  { id: 'back-gold', kind: 'back', name: 'پشت طلایی', desc: 'طلایی براق', price: 800, currency: 'coins' },
+  { id: 'back-night', kind: 'back', name: 'پشت شب', desc: 'آبی نیمه‌شب', price: 500, currency: 'coins' },
+  { id: 'back-flower', kind: 'back', name: 'پشت گل', desc: 'سبز با گل', price: 400, currency: 'coins' },
+  { id: 'back-royal', kind: 'back', name: 'پشت سلطنتی', desc: 'طلایی و قرمز سلطنتی', price: 25000, currency: 'coins' },
+  { id: 'back-diamond', kind: 'back', name: 'پشت الماسی', desc: 'الماسی براق', price: 50, currency: 'diamonds' },
+  { id: 'felt-classic', kind: 'felt', name: 'نمد کلاسیک', desc: 'نمد پیش‌فرض هر بازی', price: 0, currency: 'coins' },
+  { id: 'felt-emerald', kind: 'felt', name: 'نمد زمردی', desc: 'سبز زمردی عمیق', price: 600, currency: 'coins' },
+  { id: 'felt-crimson', kind: 'felt', name: 'نمد سرخ', desc: 'سرخ مخملی', price: 600, currency: 'coins' },
+  { id: 'felt-midnight', kind: 'felt', name: 'نمد نیمه‌شب', desc: 'آبی تیرهٔ شب', price: 900, currency: 'coins' },
+  { id: 'felt-gold', kind: 'felt', name: 'نمد طلایی', desc: 'طلایی اشرافی', price: 1200, currency: 'coins' },
+  { id: 'felt-royal', kind: 'felt', name: 'نمد سلطنتی', desc: 'سرخ سلطنتی با گلدوزی طلایی', price: 100000, currency: 'coins' },
+  { id: 'felt-diamond', kind: 'felt', name: 'نمد الماسی', desc: 'نمد سیاه با الماس', price: 100, currency: 'diamonds' },
+  { id: 'avatar-classic', kind: 'avatar', name: 'آواتار کلاسیک', desc: 'آواتار پیش‌فرض', price: 0, currency: 'coins' },
+  { id: 'avatar-fox', kind: 'avatar', name: 'آواتار روباه', desc: 'روباه زرنگ', price: 500, currency: 'coins' },
+  { id: 'avatar-lion', kind: 'avatar', name: 'آواتار شیر', desc: 'شیر سلطان میز', price: 1500, currency: 'coins' },
+  { id: 'avatar-royal', kind: 'avatar', name: 'آواتار سلطنتی', desc: 'تاج طلایی سلطنتی', price: 50000, currency: 'coins' },
+  { id: 'avatar-crown', kind: 'avatar', name: 'آواتار تاج الماس', desc: 'تاج الماسی درخشان', price: 75, currency: 'diamonds' },
+  { id: 'boost-x2-5', kind: 'boost', name: 'تقویت تجربه ×۲', desc: '۵ مسابقه تجربه دو برابر', price: 1200, currency: 'coins', matches: 5, mult: 2 },
+  { id: 'boost-x3-10', kind: 'boost', name: 'تقویت تجربه ×۳', desc: '۱۰ مسابقه تجربه سه برابر', price: 25, currency: 'diamonds', matches: 10, mult: 3 },
+  { id: 'coins-500', kind: 'coins', name: 'بسته ۵۰۰ سکه', desc: '۵۰۰ سکه با الماس', price: 2, currency: 'diamonds', coins: 500 },
+  { id: 'coins-2000', kind: 'coins', name: 'بسته ۲٬۰۰۰ سکه', desc: '۲٬۰۰۰ سکه با الماس', price: 8, currency: 'diamonds', coins: 2000 },
+  { id: 'coins-5000', kind: 'coins', name: 'بسته ۵٬۰۰۰ سکه', desc: '۵٬۰۰۰ سکه با الماس', price: 20, currency: 'diamonds', coins: 5000 },
+  { id: 'sticker-vip-7', kind: 'sticker', name: 'بسته شکلک VIP', desc: 'شکلک‌های VIP برای ۷ روز', price: 1000, currency: 'coins', days: 7 },
 ];
 
 export const ACHIEVEMENTS = [
@@ -78,6 +101,7 @@ function newPlayer(id, name) {
     id,
     name: String(name || 'بازیکن').slice(0, 24) || 'بازیکن',
     coins: START_COINS,
+    diamonds: 0,
     xp: 0,
     gamesPlayed: 0,
     wins: 0,
@@ -85,9 +109,28 @@ function newPlayer(id, name) {
     achievements: {},
     daily: { lastClaim: null, streak: 0 },
     ads: { date: null, count: 0 },
-    shop: { owned: ['back-classic', 'felt-classic'], back: 'back-classic', felt: 'felt-classic' },
+    shop: { owned: ['back-classic', 'felt-classic', 'avatar-classic'], back: 'back-classic', felt: 'felt-classic', avatar: 'avatar-classic' },
+    boost: null, // { mult, matchesLeft } while an XP boost is active
+    stickers: { vipUntil: 0 }, // timestamp (ms) until the VIP sticker pack expires
     createdAt: Date.now(),
   };
+}
+
+// Records saved before 0.7.0 lack the new fields; fill them in so old
+// players.json files keep working without a migration step.
+function normalizePlayer(p) {
+  if (p.diamonds === undefined) p.diamonds = 0;
+  if (!p.shop) p.shop = { owned: [], back: 'back-classic', felt: 'felt-classic', avatar: 'avatar-classic' };
+  if (!Array.isArray(p.shop.owned)) p.shop.owned = [];
+  for (const def of ['back-classic', 'felt-classic', 'avatar-classic']) {
+    if (!p.shop.owned.includes(def)) p.shop.owned.push(def);
+  }
+  if (!p.shop.back) p.shop.back = 'back-classic';
+  if (!p.shop.felt) p.shop.felt = 'felt-classic';
+  if (!p.shop.avatar) p.shop.avatar = 'avatar-classic';
+  if (p.boost === undefined) p.boost = null;
+  if (!p.stickers || typeof p.stickers.vipUntil !== 'number') p.stickers = { vipUntil: 0 };
+  return p;
 }
 
 function checkAchievements(player) {
@@ -120,7 +163,7 @@ export function createAccountsStore({ dataDir }) {
       if (!data || typeof data !== 'object') return false;
       const next = new Map();
       for (const [id, p] of Object.entries(data)) {
-        if (p && typeof p === 'object') next.set(id, p);
+        if (p && typeof p === 'object') next.set(id, normalizePlayer(p));
       }
       players = next;
       return true;
@@ -232,12 +275,15 @@ export function createAccountsStore({ dataDir }) {
       let streak = p.daily.lastClaim === dayBefore(today) ? (p.daily.streak || 0) + 1 : 1;
       if (streak > DAILY_LADDER.length) streak = 1;
       const amount = DAILY_LADDER[streak - 1];
+      // Day 7 of the streak also grants diamonds (on top of the coins).
+      const diamonds = streak === DAILY_LADDER.length ? DAY7_DIAMONDS : 0;
       p.daily.lastClaim = today;
       p.daily.streak = streak;
       p.coins += amount;
+      p.diamonds += diamonds;
       const unlocked = checkAchievements(p);
       save();
-      return { granted: true, amount, streak, day: streak, unlocked };
+      return { granted: true, amount, streak, day: streak, unlocked, diamonds };
     },
     dailyStatus(id, today = todayStr()) {
       const p = players.get(id);
@@ -247,7 +293,13 @@ export function createAccountsStore({ dataDir }) {
         ? (p.daily.lastClaim === dayBefore(today) ? (p.daily.streak || 0) + 1 : 1)
         : p.daily.streak;
       const day = Math.min(Math.max(nextStreak, 1), DAILY_LADDER.length);
-      return { canClaim, streak: p.daily.streak, day, nextAmount: DAILY_LADDER[day - 1] };
+      return {
+        canClaim,
+        streak: p.daily.streak,
+        day,
+        nextAmount: DAILY_LADDER[day - 1],
+        nextDiamonds: day === DAILY_LADDER.length ? DAY7_DIAMONDS : 0,
+      };
     },
 
     // -- rewarded ad (placeholder slot; real network plugs in later) ---------
@@ -272,17 +324,40 @@ export function createAccountsStore({ dataDir }) {
     },
 
     // -- shop ------------------------------------------------------------------
+    // Charges the item's currency ('coins' by default, 'diamonds' for
+    // luxury/diamond items). 'coins' packs and 'boost'/'sticker' items are
+    // repeat-buy (never 'owned'); backs, felts and avatars are one-time
+    // purchases that auto-equip. Buying a boost replaces any active one;
+    // buying a sticker pack (re)sets its expiry.
     buyItem(id, itemId) {
       const p = players.get(id);
       if (!p) throw new Error('unknown player');
       const item = SHOP_ITEMS.find((i) => i.id === itemId);
       if (!item) throw new Error('unknown item');
-      if (p.shop.owned.includes(itemId)) return { bought: false, reason: 'owned' };
-      if (p.coins < item.price) throw new Error('not enough coins');
-      p.coins -= item.price;
-      p.shop.owned.push(itemId);
-      if (item.kind === 'back') p.shop.back = itemId;
-      else p.shop.felt = itemId;
+      const currency = item.currency || 'coins';
+      const repeatable = item.kind === 'coins' || item.kind === 'boost' || item.kind === 'sticker';
+      if (!repeatable && p.shop.owned.includes(itemId)) {
+        return { bought: false, reason: 'owned' };
+      }
+      if (currency === 'diamonds') {
+        if ((p.diamonds || 0) < item.price) throw new Error('not enough diamonds');
+        p.diamonds -= item.price;
+      } else {
+        if (p.coins < item.price) throw new Error('not enough coins');
+        p.coins -= item.price;
+      }
+      if (item.kind === 'coins') {
+        p.coins += item.coins || 0;
+      } else if (item.kind === 'boost') {
+        p.boost = { mult: item.mult, matchesLeft: item.matches };
+      } else if (item.kind === 'sticker') {
+        p.stickers = { vipUntil: Date.now() + (item.days || 7) * 24 * 60 * 60 * 1000 };
+      } else {
+        p.shop.owned.push(itemId);
+        if (item.kind === 'back') p.shop.back = itemId;
+        else if (item.kind === 'felt') p.shop.felt = itemId;
+        else if (item.kind === 'avatar') p.shop.avatar = itemId;
+      }
       if (!p.achievements['shop-first']) p.achievements['shop-first'] = true;
       checkAchievements(p);
       save();
@@ -293,29 +368,37 @@ export function createAccountsStore({ dataDir }) {
       if (!p) throw new Error('unknown player');
       const item = SHOP_ITEMS.find((i) => i.id === itemId);
       if (!item) throw new Error('unknown item');
+      if (item.kind !== 'back' && item.kind !== 'felt' && item.kind !== 'avatar') {
+        throw new Error('cannot equip');
+      }
       if (!p.shop.owned.includes(itemId)) throw new Error('not owned');
       if (item.kind === 'back') p.shop.back = itemId;
-      else p.shop.felt = itemId;
+      else if (item.kind === 'felt') p.shop.felt = itemId;
+      else p.shop.avatar = itemId;
       save();
       return { equipped: true, item };
     },
 
     // -- match settlement --------------------------------------------------------
     // seats: [{ playerId, team, paid, stillHuman }]
-    // The pot is all entry fees paid; the winning team's human players
-    // (still seated — leavers gave their seat to a bot) split it evenly,
-    // no house cut. The remainder of an uneven split goes to the first
-    // winner so the whole pot is always paid out.
+    // The pot is all entry fees paid. 10% of the pot stays with the house
+    // (rake = floor(pot * 0.10)); the rest is the payout, split evenly
+    // among the winning team's human players (still seated — leavers gave
+    // their seat to a bot). The remainder of an uneven split goes to the
+    // first winner so the whole payout is always paid out. An active XP
+    // boost multiplies the XP earned and loses one match per match played.
     settleMatch({ entryFee, winnerTeam, seats }) {
       const paid = seats.filter((s) => s.playerId && s.paid);
       const pot = paid.length * entryFee;
+      const rake = Math.floor(pot * RAKE_RATE);
+      const payout = pot - rake;
       const winners = seats.filter(
         (s) => s.playerId && s.stillHuman && s.team === winnerTeam,
       );
-      const share = winners.length > 0 ? Math.floor(pot / winners.length) : 0;
-      const result = { pot, share, paid: [], winners: [] };
+      const share = winners.length > 0 ? Math.floor(payout / winners.length) : 0;
+      const result = { pot, rake, payout, share, paid: [], winners: [] };
       for (let i = 0; i < winners.length; i++) {
-        const amount = share + (i === 0 ? pot - share * winners.length : 0);
+        const amount = share + (i === 0 ? payout - share * winners.length : 0);
         const p = players.get(winners[i].playerId);
         if (p) {
           p.coins += amount;
@@ -326,12 +409,19 @@ export function createAccountsStore({ dataDir }) {
         const p = players.get(s.playerId);
         if (!p) continue;
         p.gamesPlayed += 1;
-        if (s.team === winnerTeam) {
+        const won = s.team === winnerTeam;
+        let xpGain = won ? XP_PER_MATCH * 2 : XP_PER_MATCH;
+        if (p.boost && p.boost.matchesLeft > 0) {
+          xpGain *= p.boost.mult;
+          p.boost.matchesLeft -= 1;
+          if (p.boost.matchesLeft <= 0) p.boost = null;
+        }
+        if (won) {
           p.wins += 1;
-          p.xp += XP_PER_MATCH * 2;
+          p.xp += xpGain;
         } else {
           p.losses += 1;
-          p.xp += XP_PER_MATCH;
+          p.xp += xpGain;
         }
         if (entryFee > 0 && !p.achievements['first-table']) {
           p.achievements['first-table'] = true;
@@ -341,6 +431,20 @@ export function createAccountsStore({ dataDir }) {
       }
       save();
       return result;
+    },
+
+    // -- leaderboard ---------------------------------------------------------------
+    // Top players by wins (most wins first). Public, no auth.
+    topPlayers(limit = 20) {
+      return [...players.values()]
+        .sort((a, b) => b.wins - a.wins || b.gamesPlayed - a.gamesPlayed)
+        .slice(0, limit)
+        .map((p) => ({
+          name: p.name,
+          level: levelFor(p.xp),
+          wins: p.wins,
+          gamesPlayed: p.gamesPlayed,
+        }));
     },
 
     // -- public profile (what the client may see) -------------------------------
@@ -353,6 +457,7 @@ export function createAccountsStore({ dataDir }) {
         id: p.id,
         name: p.name,
         coins: p.coins,
+        diamonds: p.diamonds || 0,
         level: levelFor(p.xp),
         xp: p.xp,
         xpIntoLevel: p.xp % XP_PER_LEVEL,
@@ -370,7 +475,12 @@ export function createAccountsStore({ dataDir }) {
           owned: [...p.shop.owned],
           back: p.shop.back,
           felt: p.shop.felt,
-          catalog: SHOP_ITEMS.map((i) => ({ ...i })),
+          avatar: p.shop.avatar || 'avatar-classic',
+          boost: p.boost ? { ...p.boost } : null,
+          // 0 when there is no sticker pack or it has expired.
+          vipStickersUntil:
+            p.stickers && p.stickers.vipUntil > Date.now() ? p.stickers.vipUntil : 0,
+          catalog: SHOP_ITEMS.map((i) => ({ currency: 'coins', ...i })),
         },
       };
     },

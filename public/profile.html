@@ -7,23 +7,57 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="embers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <main class="home">
+  <!-- نوار بالا -->
+  <header class="lux-topbar" aria-label="پروفایل شما">
+    <div class="avatar-circle" id="topAvatar">م</div>
+    <div class="topbar-user">
+      <span class="topbar-name" id="topName">بازیکن</span>
+      <span class="topbar-level">
+        <span class="level-star">★</span>
+        <span>سطح <b id="topLevel">۱</b></span>
+        <span class="xp-bar-mini"><i id="topXpFill" style="width: 0%"></i></span>
+        <span id="topXpText">۰/۱۰۰</span>
+      </span>
+    </div>
+    <span class="vip-shield" id="topVip">🛡 اشتراک VIP</span>
+    <span class="topbar-spacer"></span>
+    <span class="pill" title="سکه">
+      <span class="pill-icon">🪙</span><span class="pill-value" id="topCoins">…</span>
+    </span>
+    <span class="pill" title="الماس">
+      <span class="pill-icon">💎</span><span class="pill-value" id="topDiamonds">…</span>
+    </span>
+  </header>
+  <hr class="gold-divider">
+
   <header class="home-header">
     <h1>پروفایل من</h1>
     <p class="tagline">سکه، سطح، دستاوردها و فروشگاه ظاهری</p>
   </header>
 
   <section class="profile-card">
-    <div class="lobby-name">
+    <div class="profile-head">
+      <div class="avatar-circle" id="profileAvatar">م</div>
+      <div class="who">
+        <h2 id="profileNameTitle">بازیکن</h2>
+        <div>سطح <b id="profileLevel">…</b> — تجربه: <span id="profileXp">…</span></div>
+        <div class="xp-bar"><i id="xpFill" style="width: 0%"></i></div>
+      </div>
+    </div>
+    <div class="profile-currencies">
+      <span class="currency-pill">🪙 سکه: <b class="wallet-coins" id="profileCoins">…</b></span>
+      <span class="currency-pill diamonds">💎 الماس: <b id="profileDiamonds">…</b></span>
+    </div>
+    <p class="boost-line" id="profileBoost" hidden></p>
+    <div class="lobby-name" style="margin-top: 12px;">
       <label>نام شما
         <input id="profileName" maxlength="24" autocomplete="nickname">
       </label>
       <button id="saveNameBtn" type="button">ذخیرهٔ نام</button>
     </div>
-    <p>سکه‌های شما: <b class="wallet-coins" id="profileCoins">…</b></p>
-    <p>سطح <b id="profileLevel">…</b> — تجربه: <span id="profileXp">…</span></p>
-    <div class="xp-bar"><i id="xpFill" style="width: 0%"></i></div>
-    <div class="profile-stats">
+    <div class="profile-stats" style="margin-top: 10px;">
       <span>بازی: <b id="statGames">…</b></span>
       <span>برد: <b id="statWins">…</b></span>
       <span>باخت: <b id="statLosses">…</b></span>
@@ -56,14 +90,46 @@
 
   <section class="profile-card">
     <h2>فروشگاه — فقط ظاهری؛ در برد و باخت اثری ندارد</h2>
-    <p>سکه‌ها فقط مجازی‌اند؛ نقد کردن و انتقال سکه بین بازیکن‌ها وجود ندارد.</p>
-    <h3>پشت کارت</h3>
-    <div id="shopBacks" class="shop-grid"><p>در حال بارگذاری…</p></div>
-    <h3>نمد میز</h3>
-    <div id="shopFelts" class="shop-grid"><p>در حال بارگذاری…</p></div>
+    <p>سکه‌ها و الماس‌ها فقط مجازی‌اند؛ نقد کردن و انتقال سکه بین بازیکن‌ها وجود ندارد.</p>
+
+    <div class="shop-section">
+      <h3>🃏 پشت کارت</h3>
+      <div id="shopBacks" class="shop-grid"><p>در حال بارگذاری…</p></div>
+    </div>
+    <div class="shop-section">
+      <h3>🟥 نمد میز</h3>
+      <div id="shopFelts" class="shop-grid"><p>در حال بارگذاری…</p></div>
+    </div>
+    <div class="shop-section">
+      <h3>😀 آواتار</h3>
+      <p class="shop-note">آواتار انتخاب‌شده کنار نامت در میز و رده‌بندی دیده می‌شود.</p>
+      <div id="shopAvatars" class="shop-grid"><p>در حال بارگذاری…</p></div>
+    </div>
+    <div class="shop-section">
+      <h3>🪙 بسته سکه</h3>
+      <p class="shop-note">با الماس سکه بخر؛ هر بسته را می‌شود بارها خرید.</p>
+      <div id="shopCoins" class="shop-grid"><p>در حال بارگذاری…</p></div>
+    </div>
+    <div class="shop-section">
+      <h3>⚡ تقویت تجربه</h3>
+      <p class="shop-note">برای چند مسابقه، تجربهٔ بیشتری می‌گیری.</p>
+      <div id="shopBoosts" class="shop-grid"><p>در حال بارگذاری…</p></div>
+    </div>
+    <div class="shop-section">
+      <h3>😀 بسته شکلک (VIP)</h3>
+      <p class="shop-note">شکلک‌های ویژه برای ۷ روز؛ فقط تا وقتی بسته‌ات تمام نشده.</p>
+      <div id="shopStickers" class="shop-grid"><p>در حال بارگذاری…</p></div>
+    </div>
   </section>
 
   <p id="profileStatus" class="status"></p>
+
+  <nav class="bottom-nav" aria-label="ناوبری اصلی">
+    <a href="profile.html" class="active"><span class="nav-icon">🛒</span>فروشگاه</a>
+    <a href="profile.html" class="active"><span class="nav-icon">👤</span>پروفایل</a>
+    <a href="clan.html"><span class="nav-icon">🤝</span>اتحاد</a>
+    <a href="leaderboard.html"><span class="nav-icon">📊</span>رده‌بندی</a>
+  </nav>
 
   <footer class="home-footer">
     <a class="home-link" href="lobby.html">← میزهای آنلاین</a>
