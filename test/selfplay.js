@@ -175,4 +175,21 @@ console.log(`Match score after ${handsPlayed} hands: team 0 = ${game.matchScores
   assert.ok(legal.includes(card));
 }
 
+// Partner winning and the bot is last to play: it feeds its highest-point
+// card (ten here), not the lowest one. Partner is player 2, bot is player 0.
+{
+  const trickPlays = [
+    { player: 1, card: { suit: 'H', rank: 3 } },
+    { player: 2, card: { suit: 'H', rank: 14 } }, // partner's ace wins
+    { player: 3, card: { suit: 'H', rank: 4 } },
+  ];
+  const botCards = [
+    { suit: 'H', rank: 2 },
+    { suit: 'H', rank: 10 },
+    { suit: 'H', rank: 5 },
+  ];
+  const pick = choosePlay({ hand: botCards, legal: botCards, trickPlays, trump: 'S', player: 0 });
+  assert.equal(pick.rank, 10, 'last to play should feed the ten, not the two');
+}
+
 console.log('All assertions passed.');

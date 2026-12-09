@@ -3,6 +3,7 @@
 // picked from the legal options the engine reports.
 
 import {
+  NUM_PLAYERS,
   cardPoints,
   cardsEqual,
   legalPlays,
@@ -110,10 +111,16 @@ export function choosePlay({ hand, legal, trickPlays, trump, player }) {
 
   const byRankAsc = (cards) => [...cards].sort((a, b) => a.rank - b.rank);
   const lowest = (cards) => byRankAsc(cards)[0];
+  // Points go to the partner's trick: the most valuable card, lowest rank on ties.
+  const richest = (cards) =>
+    [...cards].sort((a, b) => cardPoints(b) - cardPoints(a) || a.rank - b.rank)[0];
+  // Last to play (3 cards already down): no opponent can overtake after us,
+  // so a partner's winning trick is safe to feed with points.
+  const lastToPlay = trickPlays.length === NUM_PLAYERS - 1;
 
   const followSuit = legal.filter((c) => c.suit === ledSuit);
   if (followSuit.length > 0) {
-    if (partnerWinning) return lowest(followSuit); // don't overtake partner
+    if (partnerWinning) return lastToPlay ? richest(followSuit) : lowest(followSuit);
     // Opponent winning: play the lowest card that can win the trick.
     const winners = followSuit.filter((c) => {
       const test = [...trickPlays, { player, card: c }];
