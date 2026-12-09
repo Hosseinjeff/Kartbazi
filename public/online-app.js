@@ -437,11 +437,10 @@ function setFelt() {
   const felt = $('felt');
   if (!felt) return;
   for (const cls of FELT_CLASSES) felt.classList.remove(cls);
-  // The player's equipped shop felt wins; otherwise the online table
-  // defaults to the deep-red crimson felt for both games.
+  // The player's equipped shop felt wins; otherwise the table uses the
+  // classic green felt, like the reference video (no class = green base).
   const equipped = state && state.cosmetics ? state.cosmetics.felt : 'felt-classic';
   if (equipped && equipped !== 'felt-classic') felt.classList.add(equipped);
-  else felt.classList.add('felt-crimson');
   // The equipped card back shows on the 3D card backs via body[data-back].
   document.body.dataset.back = state && state.cosmetics ? state.cosmetics.back : 'back-classic';
   $('gameTagline').textContent = game === 'hokm' ? 'حکم — میز آنلاین' : 'شلم — میز آنلاین';

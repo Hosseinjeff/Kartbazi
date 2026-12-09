@@ -7,6 +7,12 @@ import { cardId } from '../src/shelem.js';
 
 export const SUIT_FA = { S: 'پیک', H: 'دل', D: 'خشت', C: 'گشنیز' };
 export const SUIT_SYMBOL = { S: '♠', H: '♥', D: '♦', C: '♣' };
+
+// ارقام فارسی (مثل ویدیو: ۲۵۰ به‌جای 250) برای چیپ‌های عددی روی میز.
+const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+export function faDigits(value) {
+  return String(value).replace(/[0-9]/g, (d) => FA_DIGITS[Number(d)]);
+}
 export const RED_SUITS = new Set(['H', 'D']);
 export const BOT_NAMES = { 1: 'بات ۱', 2: 'بات ۲ (هم‌تیمی)', 3: 'بات ۳' };
 

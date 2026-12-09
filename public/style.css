@@ -54,15 +54,15 @@ body {
     inset 0 2px 2px rgba(255, 220, 150, .35),
     inset 0 -3px 6px rgba(0, 0, 0, .5);
 }
-/* سطح نمد: پیش‌فرض سرخ مخملی (0.7.0) — نمد کلاسیک هر دو بازی سرخ است؛
-   نمدهای فروشگاه (سبز، آبی، طلایی…) روی همین کلاس سوار می‌شوند. */
+/* سطح نمد: سبز کلاسیک مثل ویدیو (نمد سرخ فقط به‌عنوان گزینهٔ فروشگاه
+   با کلاس felt-crimson روی همین کلاس سوار می‌شود). */
 .felt::before {
   content: ""; position: absolute; inset: 16px; border-radius: 20px; z-index: 0;
   background:
     radial-gradient(ellipse at 50% 38%, rgba(255, 255, 255, .10), transparent 55%),
     repeating-linear-gradient(0deg, rgba(255, 255, 255, .014) 0 2px, transparent 2px 4px),
     repeating-linear-gradient(90deg, rgba(0, 0, 0, .02) 0 2px, transparent 2px 4px),
-    radial-gradient(ellipse at center, #a83246 0%, #7d2233 55%, #571524 82%, #3a0d17 100%);
+    radial-gradient(ellipse at center, #2f8a4d 0%, #1e6b38 55%, #124a26 82%, #0b3318 100%);
   box-shadow:
     inset 0 0 70px rgba(0, 0, 0, .55),
     inset 0 0 18px rgba(0, 0, 0, .5);
@@ -917,4 +917,233 @@ select#createMode { min-width: 120px; }
 
 @media (prefers-reduced-motion: reduce) {
   .embers i { animation: none; opacity: .35; }
+}
+
+/* ================================================================
+   0.7.1 — میز بات‌ها مثل ویدیو: میز بیضی بزرگ و سبز، بشقاب بازیکن
+   در چهار سمت، نشان حکم روی لبهٔ میز، چیپ‌های آیکن+عدد (نه جمله)،
+   بنر طلایی «نوبت شماست!»، کارت‌های بزرگ‌تر. فقط صفحه‌های بات
+   (shelem.html / hokm.html) — همهٔ قانون‌ها زیر .table-game /
+   .felt-game آمده‌اند تا میز آنلاین دست‌نخورده بماند.
+   ================================================================ */
+
+/* ظرف باریک بازی + فاصلهٔ امن پایین گوشی */
+.table-game { max-width: 560px; padding: 8px 8px calc(10px + env(safe-area-inset-bottom, 0px)); }
+
+/* نوار بالای باریک: دکمهٔ برگشت + چیپ‌ها */
+.table-topbar { display: flex; align-items: center; gap: 10px; margin: 2px 0 4px; }
+.back-btn {
+  flex: 0 0 auto; width: 44px; height: 44px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, #7a0d12, #4a0a10);
+  border: 2px solid #d4af37; color: #ffe98a; font-size: 28px; line-height: 1;
+  text-decoration: none; box-shadow: 0 4px 10px rgba(0, 0, 0, .5);
+}
+.chip-row { display: flex; gap: 8px; flex: 1; min-width: 0; justify-content: center; flex-wrap: wrap; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(0, 0, 0, .5); border: 1px solid rgba(212, 175, 55, .6);
+  border-radius: 999px; padding: 6px 14px;
+  font-size: 15px; font-weight: bold; color: #ffe98a; white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .4);
+}
+
+/* میز بیضی بزرگ: استادیوم سبز با نوار طلایی */
+.felt-game {
+  display: flex; flex-direction: column; align-items: center;
+  width: min(94vw, 520px); margin: 16px auto 0;
+  min-height: 620px; border-radius: 999px;
+  padding: 52px 12px 48px;
+  grid-template-columns: none; grid-template-areas: none; gap: 0;
+}
+.felt-game::before { inset: 14px; border-radius: 999px; }
+.felt-game::after { inset: 21px; border-radius: 999px; }
+.felt-game .felt-watermark {
+  position: absolute; inset: 0; z-index: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 54px; font-weight: bold; letter-spacing: 6px;
+  color: transparent; -webkit-text-stroke: 1px rgba(255, 233, 138, .10);
+  pointer-events: none; user-select: none;
+}
+
+/* نشان حکم: قرص سرخ با بال طلایی روی لبهٔ چپ میز (مثل ویدیو) */
+.felt-game .trump-badge {
+  position: absolute; top: 92px; inset-inline-start: -16px; z-index: 4;
+  display: flex; align-items: center; gap: 8px;
+  background: linear-gradient(180deg, #8b1016, #5d0a0f);
+  border: 2px solid #d4af37; border-radius: 999px;
+  padding: 8px 16px 8px 12px; min-width: 108px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 220, 150, .3);
+}
+.felt-game .trump-badge::before,
+.felt-game .trump-badge::after {
+  content: "❧"; position: absolute; top: 50%; transform: translateY(-50%);
+  color: #d4af37; font-size: 22px; text-shadow: 0 0 8px rgba(212, 175, 55, .7);
+  pointer-events: none;
+}
+.felt-game .trump-badge::before { inset-inline-start: -12px; }
+.felt-game .trump-badge::after { inset-inline-end: -12px; transform: translateY(-50%) scaleX(-1); }
+.felt-game .trump-badge-suit { font-size: 26px; line-height: 1; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,.6); }
+.felt-game .trump-badge-label { font-size: 19px; font-weight: bold; color: #ffe98a; }
+.felt-game .trump-badge-chev { font-size: 13px; color: #e8c96a; }
+.felt-game .trump-badge.has-trump { box-shadow: 0 6px 16px rgba(0, 0, 0, .6), 0 0 18px rgba(255, 213, 74, .5); }
+
+/* چیپ جایزه زیر نشان حکم: پیشنهاد + دست‌های تیم ما */
+.felt-game .prize-mini {
+  position: absolute; top: 158px; inset-inline-start: -12px; z-index: 4;
+  background: linear-gradient(180deg, rgba(74, 13, 18, .95), rgba(42, 7, 11, .95));
+  border: 2px solid rgba(212, 175, 55, .7); border-radius: 14px;
+  padding: 8px 12px; min-width: 118px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .55);
+  display: flex; flex-direction: column; gap: 4px;
+}
+.felt-game .prize-row { font-size: 15px; font-weight: bold; color: #ffe98a; white-space: nowrap; text-align: center; }
+
+/* بنر نوبت: طلایی بزرگ روی میز، فقط وقتی چیزی برای گفتن هست */
+.felt-game .turn-banner {
+  position: absolute; top: 26%; inset-inline-start: 50%; transform: translateX(-50%);
+  z-index: 5; pointer-events: none; white-space: nowrap;
+  font-size: 27px; font-weight: bold; color: #ffd54a;
+  text-shadow: 0 0 14px rgba(255, 213, 74, .9), 0 3px 6px rgba(0, 0, 0, .8);
+}
+.felt-game .turn-banner:empty { display: none; }
+
+/* بشقاب بازیکن (مثل میز آنلاین، ولی زیر .table-game) */
+.table-game .seat { position: relative; }
+.table-game .plate {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: rgba(20, 2, 6, .55);
+  border: 1px solid rgba(212, 175, 55, .45);
+  border-radius: 16px; padding: 8px 10px 6px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .5);
+  min-width: 108px;
+}
+.table-game .plate-avatar-wrap { position: relative; width: 58px; height: 58px; }
+.table-game .plate-avatar {
+  width: 58px; height: 58px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 30px; font-weight: bold;
+  background: radial-gradient(circle at 50% 32%, #8b1a1a, #4a0a10 75%);
+  border: 2px solid #d4af37; color: #ffe98a;
+  box-shadow: 0 0 10px rgba(212, 175, 55, .35), inset 0 2px 4px rgba(255, 255, 255, .18);
+  transition: box-shadow .3s ease;
+}
+.table-game .plate-lines { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.table-game .plate-meta {
+  display: flex; gap: 10px; align-items: center;
+  font-size: 13px; color: #ffe98a; text-shadow: 0 1px 3px rgba(0, 0, 0, .7);
+  white-space: nowrap;
+}
+.table-game .plate-tricks { font-weight: bold; }
+.table-game .plate-gift {
+  position: absolute; top: -6px; inset-inline-end: -6px;
+  width: 26px; height: 26px; min-width: 26px; padding: 0;
+  border-radius: 50%; font-size: 13px; line-height: 1;
+  background: linear-gradient(180deg, #a31226, #6b0f0f);
+  border: 1px solid #d4af37; color: #ffe98a;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .6);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; z-index: 3;
+}
+.table-game .turn-dot {
+  position: absolute; top: 4px; inset-inline-start: 4px;
+  width: 12px; height: 12px; border-radius: 50%;
+  background: #34c759; border: 2px solid #0b3d1a;
+  box-shadow: 0 0 8px rgba(52, 199, 89, .9);
+  opacity: 0; transition: opacity .25s ease; z-index: 3;
+}
+.table-game .seat.active-turn .turn-dot { opacity: 1; animation: turnDotPulse 1.2s ease-in-out infinite; }
+/* بازیکن فعال: شست‌وشوی سبز روی آواتار + نقطهٔ سبز (مثل ویدیو) */
+.table-game .seat.active-turn .plate-avatar {
+  box-shadow:
+    0 0 0 3px rgba(52, 199, 89, .85),
+    0 0 22px rgba(52, 199, 89, .8),
+    0 0 44px rgba(52, 199, 89, .4);
+  background: radial-gradient(circle at 50% 32%, #1e7a37, #0f4425 75%);
+}
+.table-game .seat.active-turn .seat-name {
+  background: linear-gradient(180deg, #ffe98a, #d4af37);
+  color: #241a05;
+  box-shadow: 0 0 16px rgba(255, 213, 74, .9), 0 0 34px rgba(255, 213, 74, .45);
+  animation: turnPulse 1.4s ease-in-out infinite;
+}
+.table-game .seat.trick-won .seat-name { box-shadow: 0 0 22px rgba(120, 255, 170, .95), 0 0 44px rgba(120, 255, 170, .5); }
+
+/* صندلی بالا: بادبزن از لبهٔ بالای میز بیرون می‌زند، بشقاب زیر آن */
+.felt-game .seat-top { margin-top: -64px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.felt-game .seat-top .seat-cards { min-height: 52px; }
+/* صندلی‌های چپ/راست: گوشه‌های پایین میز؛ بادبزن عمودی بالای بشقاب */
+.felt-game .seat-right, .felt-game .seat-left {
+  position: absolute; bottom: 14px; z-index: 2;
+  display: flex; flex-direction: column-reverse; align-items: center; gap: 4px;
+}
+.felt-game .seat-right { inset-inline-end: 8px; }
+.felt-game .seat-left { inset-inline-start: 8px; }
+.felt-game .seat-right .seat-cards, .felt-game .seat-left .seat-cards {
+  flex-direction: column; align-items: center; min-height: 0;
+}
+.felt-game .seat-right .seat-cards .card-back + .card-back,
+.felt-game .seat-left .seat-cards .card-back + .card-back {
+  margin-inline-start: 0; margin-top: -28px;
+}
+.felt-game .seat-right .seat-cards .card-back,
+.felt-game .seat-left .seat-cards .card-back { transform: rotate(90deg); }
+/* بادبزن افقی بالا: چرخش ملایم هر پشت */
+.felt-game .seat-top .seat-cards .card-back:nth-child(odd) { transform: rotate(-7deg); }
+.felt-game .seat-top .seat-cards .card-back:nth-child(even) { transform: rotate(7deg); }
+
+/* وسط میز: دسته + دستِ در جریان + پنل‌ها */
+.felt-game .center { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+
+/* صندلی خودت: زیر میز؛ دست ورق زیر بشقاب سر می‌خورد (مثل ویدیو) */
+.table-game .seat-bottom { display: flex; flex-direction: column; align-items: center; margin-top: 12px; }
+.table-game .seat-bottom .plate { z-index: 2; }
+.table-game .seat-bottom .hand { margin-top: -26px; }
+.table-game .seat-bottom .hint { margin-top: 10px; }
+
+/* کارت‌های بزرگ‌تر (مثل ویدیو) + هم‌پوشانی بادبزن */
+.table-game .hand { min-height: 108px; }
+.table-game .hand .card { width: 68px; height: 100px; }
+.table-game .hand .card + .card { margin-inline-start: -22px; }
+.table-game .hand .card.suit-gap { margin-inline-start: 0; }
+.table-game .trick { min-height: 104px; }
+.table-game .trick .card { width: 64px; height: 92px; }
+.table-game .trick .card .card-center .pip { font-size: 30px; }
+.table-game .trick .card.ace .card-center .pip { font-size: 38px; }
+/* تازه‌ترین کارت وسط میز با هالهٔ طلایی (مثل ویدیو) */
+.table-game .trick:not(.collecting) > div:last-child .card {
+  filter: drop-shadow(0 0 12px rgba(255, 213, 74, .95)) drop-shadow(0 0 26px rgba(255, 213, 74, .45));
+}
+
+/* پنل پیشنهاد: دکمه‌های کوچک‌تر تا در وسط میز جا شوند */
+.felt-game .bid-panel button { font-size: 14px; padding: 7px 13px; }
+.felt-game .discard-panel { font-size: 14px; }
+/* پنل انتخاب حکم: ۲×۲ با خال‌های بزرگ (مثل ویدیو) */
+.felt-game .trump-panel {
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  background: linear-gradient(180deg, rgba(74, 13, 18, .96), rgba(42, 7, 11, .96));
+  border: 2px solid #d4af37; border-radius: 18px; padding: 16px 20px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .7);
+}
+.felt-game .trump-panel span { font-size: 19px; font-weight: bold; color: #ffe98a; }
+.felt-game .trump-panel .trump-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.felt-game .trump-panel button {
+  width: 84px; height: 84px; border-radius: 16px; padding: 0;
+  font-size: 40px; line-height: 1;
+  background: linear-gradient(180deg, #fffdf5, #f0e3bb);
+  border: 2px solid #c9a227;
+  display: flex; align-items: center; justify-content: center;
+}
+.felt-game .trump-panel button.red-suit { color: #a31226; }
+.felt-game .trump-panel button:hover:not(:disabled) { transform: scale(1.06); }
+
+@media (max-width: 560px) {
+  .felt-game { min-height: 560px; padding: 48px 10px 44px; }
+  .felt-game .trump-badge { top: 84px; min-width: 96px; padding: 7px 12px 7px 10px; }
+  .felt-game .prize-mini { top: 146px; min-width: 104px; padding: 6px 10px; }
+  .table-game .hand .card { width: 60px; height: 90px; }
+  .table-game .hand .card + .card { margin-inline-start: -20px; }
+  .table-game .trick .card { width: 58px; height: 84px; }
+  .felt-game .turn-banner { font-size: 23px; }
 }

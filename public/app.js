@@ -5,9 +5,9 @@ import { botMove } from '../src/bot.js';
 import {
   $,
   BOT_NAMES,
-  SUIT_FA,
+  SUIT_SYMBOL,
   cardEl,
-  rankLabel,
+  faDigits,
   sleep,
   trickWhoEl,
 } from './table-ui.js';
@@ -18,25 +18,64 @@ let selectedCardId = null; // two-tap play: first tap selects, second tap plays
 let discardSelection = new Set(); // cardIds selected for discard
 let dealAnim = false; // true only for the single render right after a deal
 let pendingCollect = null; // completed trick waiting for its collect animation
+let statusTimer = null; // clears a transient banner message
+let giftWired = false; // plate gift buttons are wired once
 
-function setStatus(text) {
-  $('status').textContent = text;
+// Turn banner (like the video's gold «نوبت شماست!»): sticky while it is
+// the human's turn, otherwise a short transient note that fades away.
+// No sentences are kept on screen — numbers live in chips.
+function setStatus(text, sticky = false) {
+  const el = $('status');
+  el.textContent = text;
+  if (statusTimer) { clearTimeout(statusTimer); statusTimer = null; }
+  if (!sticky && text) {
+    const shown = text;
+    statusTimer = setTimeout(() => {
+      if ($('status').textContent === shown) $('status').textContent = '';
+    }, 2600);
+  }
+}
+
+// Free cosmetic gift float on a seat plate (no coins, no economy).
+function wireGiftButtons() {
+  if (giftWired) return;
+  giftWired = true;
+  const gifts = ['🎁', '🌹', '👏', '❤️', '👑'];
+  let next = 0;
+  for (const p of [0, 1, 2, 3]) {
+    const btn = $('plateGift' + p);
+    if (!btn) continue;
+    btn.addEventListener('click', () => {
+      const seat = $('seat' + p);
+      const float = document.createElement('div');
+      float.className = 'gift-float';
+      float.textContent = gifts[next++ % gifts.length];
+      seat.appendChild(float);
+      setTimeout(() => float.remove(), 2100);
+    });
+  }
 }
 
 function render() {
+  wireGiftButtons();
   const s = game.snapshot();
-  // Scores: team 0 = you + bot 2, team 1 = bot 1 + bot 3.
+  // Chips, not sentences (like the video): score, hand + target.
   $('scores').textContent =
-    `تیم شما (شما و بات ۲): ${s.matchScores[0]} امتیاز — تیم حریف: ${s.matchScores[1]} امتیاز`;
-  $('matchInfo').textContent = `دست ${s.handNumber} — هدف مسابقه: ۱۱۵ امتیاز`;
-  $('trump').textContent = s.trump
-    ? `حکم: ${SUIT_FA[s.trump]} ${SUIT_SYMBOL[s.trump]}`
-    : 'حکم هنوز مشخص نشده است';
-  if (s.currentBid !== null) {
-    $('trump').textContent += ` — بالاترین پیشنهاد: ${s.currentBid} (بازیکن ${s.highestBidder === 0 ? 'شما' : BOT_NAMES[s.highestBidder]})`;
-  }
+    `🏆 ${faDigits(s.matchScores[0])} – ${faDigits(s.matchScores[1])}`;
+  $('matchInfo').textContent =
+    `🃏 دست ${faDigits(s.handNumber)} • 🎯 ${faDigits(115)}`;
+  // Trump badge on the felt's left edge: suit symbol, or ؟ until the
+  // first lead sets it.
+  $('trumpBadgeSuit').textContent = s.trump ? SUIT_SYMBOL[s.trump] : '؟';
+  $('trumpBadge').classList.toggle('has-trump', s.trump !== null);
+  // Prize chip under the badge: the bid at stake + our team's tricks.
+  $('prizeRow1').textContent = s.currentBid !== null
+    ? `🪙 ${faDigits(s.currentBid)}`
+    : '🪙 —';
+  $('prizeRow2').textContent =
+    `🂠 ${faDigits(s.tricksWon[0] + s.tricksWon[2])}`;
 
-  // Bot seats: card backs + tricks won.
+  // Bot seats: card backs + tricks-won chip.
   for (const p of [1, 2, 3]) {
     const backs = $('cards' + p);
     backs.innerHTML = '';
@@ -49,9 +88,9 @@ function render() {
       }
       backs.appendChild(b);
     }
-    $('info' + p).textContent = `دست‌های برده: ${s.tricksWon[p]}`;
+    $('tricks' + p).textContent = `🂠 ${faDigits(s.tricksWon[p])}`;
   }
-  $('info0').textContent = `دست‌های برده: ${s.tricksWon[0]}`;
+  $('tricks0').textContent = `🂠 ${faDigits(s.tricksWon[0])}`;
 
   // Turn indicator glow on the active seat.
   const activePlayer =
@@ -128,7 +167,6 @@ function renderBidPanel() {
   passBtn.textContent = 'پاس';
   passBtn.addEventListener('click', () => {
     game.bid(0, null);
-    setStatus('شما پاس دادید.');
     advance();
   });
   panel.appendChild(passBtn);
@@ -139,7 +177,6 @@ function renderBidPanel() {
     if (amount === 165) btn.classList.add('primary');
     btn.addEventListener('click', () => {
       game.bid(0, amount);
-      setStatus(`شما ${amount} پیشنهاد دادید.`);
       advance();
     });
     panel.appendChild(btn);
@@ -164,12 +201,11 @@ function renderDiscardPanel() {
     try {
       game.discard(0, cards);
     } catch (e) {
-      setStatus('دور ریختن ممکن نیست: ' + e.message);
+      setStatus('۴ ورق انتخاب کنید!');
       return;
     }
     discardSelection = new Set();
     selectedCardId = null;
-    setStatus('ورق‌های زمین را دور ریختید. حالا شما شروع می‌کنید و اولین ورق حکم را مشخص می‌کند.');
     render();
     advance();
   });
@@ -186,7 +222,7 @@ function onHumanCardClick(card, inDiscard, inPlay, isLegal) {
   }
   if (!inPlay) return;
   if (!isLegal) {
-    setStatus('این ورق را نمی‌توانید بازی کنید؛ باید از خالِ شروع‌شده پیروی کنید.');
+    setStatus('باید از همین خال بازی کنید!');
     return;
   }
   const id = cardId(card);
@@ -204,7 +240,7 @@ function onHumanCardClick(card, inDiscard, inPlay, isLegal) {
     try {
       game.playCard(0, card);
     } catch (e) {
-      setStatus('بازی این ورق ممکن نیست: ' + e.message);
+      setStatus('این ورق بازی نمی‌شود!');
       render();
       return;
     }
@@ -289,20 +325,17 @@ async function advance() {
     if (game.phase === 'bidding') {
       const player = game.currentBidder();
       if (player === 0) {
-        setStatus('نوبت پیشنهاد شماست — پاس بدهید یا پیشنهاد بدهید.');
+        setStatus('نوبت پیشنهاد شماست!', true);
         return; // wait for the human's click
       }
       await sleep(700);
       if (myRun !== runId) return;
       const move = botMove(game, player);
       game.bid(player, move.amount);
-      setStatus(move.amount === null
-        ? `${BOT_NAMES[player]} پاس داد.`
-        : `${BOT_NAMES[player]} ${move.amount} پیشنهاد داد.`);
       continue;
     }
     if (game.phase === 'redeal') {
-      setStatus('همه پاس دادند؛ ورق‌ها دوباره پخش می‌شوند…');
+      setStatus('دوباره پخش می‌شود…');
       await sleep(900);
       if (myRun !== runId) return;
       game.startHand();
@@ -313,7 +346,7 @@ async function advance() {
       const bidder = game.bidder;
       if (bidder === 0) {
         game.takeKitty(0);
-        setStatus('شما ۴ ورق زمین را گرفتید؛ حالا ۴ ورق دور بریزید.');
+        setStatus('۴ ورق دور بریزید', true);
         render();
         return; // wait for the human's discard
       }
@@ -322,7 +355,6 @@ async function advance() {
       game.takeKitty(bidder);
       const move = botMove(game, bidder);
       game.discard(bidder, move.cards);
-      setStatus(`${BOT_NAMES[bidder]} ورق‌های زمین را گرفت و ۴ ورق دور ریخت.`);
       continue;
     }
     if (game.phase === 'discard') {
@@ -337,15 +369,13 @@ async function advance() {
     if (game.phase === 'playing') {
       const player = game.currentPlayer();
       if (player === 0) {
-        setStatus(game.trump === null
-          ? 'نوبت شماست؛ اولین ورق شما حکم را مشخص می‌کند.'
-          : 'نوبت شماست؛ روی یک ورق بزنید تا انتخاب شود، دوباره بزنید تا بازی شود.');
+        // First lead sets the trump — the 🎯 hints it; the badge shows it.
+        setStatus(game.trump === null ? 'نوبت شماست! 🎯' : 'نوبت شماست!', true);
         return; // wait for the human's click
       }
       await sleep(800);
       if (myRun !== runId) return;
       const move = botMove(game, player);
-      const wasFirstLead = game.trump === null;
       // If this completes the trick, remember it for the collect animation.
       const completesTrick = game.currentTrick.length === 3;
       const collectPlays = completesTrick
@@ -356,8 +386,6 @@ async function advance() {
         : null;
       game.playCard(player, move.card);
       if (completesTrick) pendingCollect = { plays: collectPlays, winner: collectWinner };
-      setStatus(`${BOT_NAMES[player]} بازی کرد: ${rankLabel(move.card.rank)} ${SUIT_FA[move.card.suit]}.` +
-        (wasFirstLead ? ` حکم ${SUIT_FA[move.card.suit]} شد.` : ''));
       continue;
     }
     if (game.phase === 'handDone' || game.phase === 'matchDone') {

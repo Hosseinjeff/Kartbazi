@@ -1,8 +1,12 @@
 // Smoke-test the built pasur-preview-single.html in Node with a minimal
-// DOM stub (same approach as test/ui-smoke.js). Extracts each embedded
-// game doc's bundled <script>, syntax-checks it as a classic script
-// (.cjs), runs it in a vm context, lets the bot turns run, and asserts
-// the game actually reaches play. Run with: node tools/smoke-preview.js
+// DOM stub (same approach as test/ui-smoke.js, extended with click
+// listeners so the human flow can be driven). Extracts each embedded game
+// doc's bundled <script>, syntax-checks it as a classic script (.cjs),
+// runs it in a vm context, lets the bot turns run, asserts the game
+// actually reaches play — and for Shelem drives the full human-bidder
+// flow (bid 165 -> discard 4 -> lead) and asserts the first led card
+// sets the trump on the badge (regression: the driver used to crash
+// there and the game froze). Run with: node tools/smoke-preview.js
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
@@ -23,13 +27,17 @@ class FakeEl {
     this.dataset = {};
     this.style = { setProperty() {} };
     this.classList = { add() {}, remove() {}, toggle() {} };
+    this._listeners = {};
+    this._innerHTML = '';
     this.textContent = '';
-    this.innerHTML = '';
     this.disabled = false;
     this.hidden = false;
   }
+  set innerHTML(v) { this._innerHTML = v; if (v === '') this.children = []; }
+  get innerHTML() { return this._innerHTML; }
   appendChild(child) { this.children.push(child); return child; }
-  addEventListener() {}
+  addEventListener(type, fn) { (this._listeners[type] ||= []).push(fn); }
+  click() { for (const fn of (this._listeners.click || [])) fn(); }
   remove() {}
 }
 
@@ -48,9 +56,21 @@ function makeDoc() {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+async function waitFor(fn, timeout, label) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeout) {
+    const v = fn();
+    if (v) return v;
+    await sleep(150);
+  }
+  throw new Error('timeout waiting for ' + label);
+}
+
 const checks = {
-  shelem: /پیشنهاد|دور بریزید|بازی کرد|پاس/,
-  hokm: /حکم|حاکم|بازی کرد|نوبت شماست/,
+  // Status is now the turn banner / short prompt (no bot-play sentences):
+  // bidding prompt, discard prompt, or the human's turn banner.
+  shelem: /پیشنهاد|دور بریزید|نوبت شماست|پاس/,
+  hokm: /حکم|حاکم|نوبت شماست/,
 };
 
 for (const key of ['shelem', 'hokm']) {
@@ -82,5 +102,48 @@ for (const key of ['shelem', 'hokm']) {
     throw new Error(`${key}: game did not reach play (status: «${text}»)`);
   }
   console.log(`${key}: reached play OK`);
+
+  if (key === 'shelem') {
+    // Drive the human-bidder flow end to end in the preview bundle.
+    const bidPanel = byId.get('bidPanel');
+    const bidBtns = await waitFor(
+      () => {
+        const b = bidPanel.children.filter((c) => /شلم|پیشنهاد/.test(c.textContent || ''));
+        return b.length ? b : null;
+      },
+      20000, 'preview bid buttons',
+    );
+    const shelemBtn = bidBtns.find((b) => b.textContent.includes('شلم'));
+    shelemBtn.click();
+    await sleep(400);
+    for (let i = 0; i < 4; i++) {
+      const hand = byId.get('hand0').children;
+      if (!hand.length) throw new Error('preview: hand0 empty during discard');
+      hand[i].click();
+      await sleep(50);
+    }
+    const discardPanel = byId.get('discardPanel');
+    const confirm = await waitFor(
+      () => discardPanel.children.find((c) => (c.textContent || '').includes('تأیید')),
+      5000, 'preview discard confirm',
+    );
+    confirm.click();
+    await sleep(400);
+    const hand = byId.get('hand0').children;
+    const first = hand[0];
+    const ledCard = first.dataset.card;
+    first.click(); // tap 1: select
+    await sleep(100);
+    const same = byId.get('hand0').children.find((c) => c.dataset.card === ledCard);
+    if (!same) throw new Error('preview: led card vanished after select');
+    same.click(); // tap 2: play — trump must be set, no crash
+    await sleep(500);
+    const badgeSuit = byId.get('trumpBadgeSuit').textContent || '';
+    const ledSuitSymbol = { S: '♠', H: '♥', D: '♦', C: '♣' }[ledCard.slice(-1)];
+    if (badgeSuit !== ledSuitSymbol) {
+      throw new Error(`preview: trump badge shows «${badgeSuit}», led card ${ledCard} (expected ${ledSuitSymbol})`);
+    }
+    console.log(`shelem: preview trump flow OK — led ${ledCard}, badge ${badgeSuit}`);
+  }
 }
-console.log('Preview smoke OK: both games open and play vs bots.');
+console.log('Preview smoke OK: both games open and play vs bots; Shelem trump flow verified.');

@@ -11,7 +11,7 @@ import {
   SUIT_FA,
   SUIT_SYMBOL,
   cardEl,
-  rankLabel,
+  faDigits,
   sleep,
   trickWhoEl,
 } from './table-ui.js';
@@ -28,30 +28,68 @@ let runId = 0;
 let selectedCardId = null; // two-tap play: first tap selects, second tap plays
 let dealAnim = false; // true only for the single render right after a deal
 let pendingCollect = null; // completed trick waiting for its collect animation
+let statusTimer = null; // clears a transient banner message
+let giftWired = false; // plate gift buttons are wired once
 
-function setStatus(text) {
-  $('status').textContent = text;
+// Turn banner (like the video's gold «نوبت شماست!»): sticky while it is
+// the human's turn, otherwise a short transient note that fades away.
+// No sentences are kept on screen — numbers live in chips.
+function setStatus(text, sticky = false) {
+  const el = $('status');
+  el.textContent = text;
+  if (statusTimer) { clearTimeout(statusTimer); statusTimer = null; }
+  if (!sticky && text) {
+    const shown = text;
+    statusTimer = setTimeout(() => {
+      if ($('status').textContent === shown) $('status').textContent = '';
+    }, 2600);
+  }
+}
+
+// Free cosmetic gift float on a seat plate (no coins, no economy).
+function wireGiftButtons() {
+  if (giftWired) return;
+  giftWired = true;
+  const gifts = ['🎁', '🌹', '👏', '❤️', '👑'];
+  let next = 0;
+  for (const p of [0, 1, 2, 3]) {
+    const btn = $('plateGift' + p);
+    if (!btn) continue;
+    btn.addEventListener('click', () => {
+      const seat = $('seat' + p);
+      const float = document.createElement('div');
+      float.className = 'gift-float';
+      float.textContent = gifts[next++ % gifts.length];
+      seat.appendChild(float);
+      setTimeout(() => float.remove(), 2100);
+    });
+  }
 }
 
 function render() {
+  wireGiftButtons();
   const s = game.snapshot();
-  // Scores: team 0 = you + bot 2, team 1 = bot 1 + bot 3.
+  // Chips, not sentences (like the video): score, round + tricks.
   $('scores').textContent =
-    `تیم شما (شما و بات ۲): ${s.matchPoints[0]} امتیاز — تیم حریف: ${s.matchPoints[1]} امتیاز`;
+    `🏆 ${faDigits(s.matchPoints[0])} – ${faDigits(s.matchPoints[1])}`;
   $('matchInfo').textContent =
-    `دست ${s.roundNumber} — این دست: تیم شما ${s.teamTricks[0]} از ۷ | تیم حریف ${s.teamTricks[1]} از ۷ — هدف مسابقه: ۷ امتیاز`;
+    `🃏 دست ${faDigits(s.roundNumber)} • 🂠 ${faDigits(s.teamTricks[0])}–${faDigits(s.teamTricks[1])}`;
   const rulerName = s.ruler === null ? '—' : nameFor(s.ruler);
-  $('trump').textContent = s.trump
-    ? `حکم: ${SUIT_FA[s.trump]} ${SUIT_SYMBOL[s.trump]} — حاکم: ${rulerName}`
-    : `حاکم: ${rulerName} — در حال انتخاب حکم…`;
+  // Trump badge on the felt's left edge: suit symbol, or ؟ until chosen.
+  $('trumpBadgeSuit').textContent = s.trump ? SUIT_SYMBOL[s.trump] : '؟';
+  $('trumpBadge').classList.toggle('has-trump', s.trump !== null);
+  // Prize chip under the badge: tricks this round + the ruler.
+  $('prizeRow1').textContent =
+    `🂠 ${faDigits(s.teamTricks[0])}–${faDigits(s.teamTricks[1])} از ${faDigits(7)}`;
+  $('prizeRow2').textContent = `👑 ${rulerName}`;
 
-  // Ruler crown on the ruler's seat name.
+  // Ruler crown on the ruler's seat name (icon only, no sentence).
   for (const p of [0, 1, 2, 3]) {
-    const base = p === 0 ? 'شما' : p === 2 ? 'بات ۲ — هم‌تیمی شما' : BOT_NAMES[p];
-    $('seatName' + p).textContent = p === s.ruler ? `${base} 👑 حاکم` : base;
+    const base = p === 0 ? 'شما' : p === 2 ? 'بات ۲ 🤝' : BOT_NAMES[p];
+    $('seatName' + p).textContent = p === s.ruler ? `${base} 👑` : base;
   }
 
-  // Bot seats: card backs + tricks won.
+  // Bot seats: card backs + tricks-won chip.
   for (const p of [1, 2, 3]) {
     const backs = $('cards' + p);
     backs.innerHTML = '';
@@ -64,9 +102,9 @@ function render() {
       }
       backs.appendChild(b);
     }
-    $('info' + p).textContent = `دست‌های برده: ${s.tricksWon[p]}`;
+    $('tricks' + p).textContent = `🂠 ${faDigits(s.tricksWon[p])}`;
   }
-  $('info0').textContent = `دست‌های برده: ${s.tricksWon[0]}`;
+  $('tricks0').textContent = `🂠 ${faDigits(s.tricksWon[0])}`;
 
   // Turn indicator glow on the active seat.
   const activePlayer =
@@ -132,34 +170,36 @@ function renderTrumpPanel() {
   panel.innerHTML = '';
   if (!(game.phase === 'trumpPick' && game.ruler === 0)) return;
   const label = document.createElement('span');
-  label.textContent = 'شما حاکم هستید — حکم را انتخاب کنید:';
+  label.textContent = 'اعلیحضرت حکم چیست؟';
   panel.appendChild(label);
+  const grid = document.createElement('div');
+  grid.className = 'trump-grid';
+  panel.appendChild(grid);
   for (const suit of SUITS) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.textContent = `${SUIT_SYMBOL[suit]} ${SUIT_FA[suit]}`;
+    btn.textContent = `${SUIT_SYMBOL[suit]}`;
     if (suit === 'H' || suit === 'D') btn.classList.add('red-suit');
     btn.addEventListener('click', () => {
       try {
         game.chooseTrump(0, suit);
       } catch (e) {
-        setStatus('انتخاب حکم ممکن نیست: ' + e.message);
+        setStatus('انتخاب حکم نشد!');
         return;
       }
       selectedCardId = null;
       dealAnim = true; // the remaining 8 cards fly in
-      setStatus(`شما حکم ${SUIT_FA[suit]} را انتخاب کردید. شما شروع می‌کنید.`);
       render();
       advance();
     });
-    panel.appendChild(btn);
+    grid.appendChild(btn);
   }
 }
 
 function onHumanCardClick(card, inPlay, isLegal) {
   if (!inPlay) return;
   if (!isLegal) {
-    setStatus('این ورق را نمی‌توانید بازی کنید؛ باید از خالِ شروع‌شده پیروی کنید.');
+    setStatus('باید از همین خال بازی کنید!');
     return;
   }
   const id = cardId(card);
@@ -177,7 +217,7 @@ function onHumanCardClick(card, inPlay, isLegal) {
     try {
       game.playCard(0, card);
     } catch (e) {
-      setStatus('بازی این ورق ممکن نیست: ' + e.message);
+      setStatus('این ورق بازی نمی‌شود!');
       render();
       return;
     }
@@ -262,22 +302,20 @@ async function advance() {
     if (game.phase === 'trumpPick') {
       const ruler = game.ruler;
       if (ruler === 0) {
-        setStatus('شما حاکم هستید — یک خال را به‌عنوان حکم انتخاب کنید.');
+        setStatus('حکم را انتخاب کنید!', true);
         return; // wait for the human's trump pick
       }
-      setStatus(`${nameFor(ruler)} حاکم است و دارد حکم را انتخاب می‌کند…`);
       await sleep(800);
       if (myRun !== runId) return;
       const move = hokmBotMove(game, ruler);
       game.chooseTrump(ruler, move.suit);
       dealAnim = true; // the remaining 8 cards fly in
-      setStatus(`${nameFor(ruler)} حکم ${SUIT_FA[move.suit]} را انتخاب کرد.`);
       continue;
     }
     if (game.phase === 'playing') {
       const player = game.currentPlayer();
       if (player === 0) {
-        setStatus('نوبت شماست؛ روی یک ورق بزنید تا انتخاب شود، دوباره بزنید تا بازی شود.');
+        setStatus('نوبت شماست!', true);
         return; // wait for the human's click
       }
       await sleep(800);
@@ -293,7 +331,6 @@ async function advance() {
         : null;
       game.playCard(player, move.card);
       if (completesTrick) pendingCollect = { plays: collectPlays, winner: collectWinner };
-      setStatus(`${nameFor(player)} بازی کرد: ${rankLabel(move.card.rank)} ${SUIT_FA[move.card.suit]}.`);
       continue;
     }
     if (game.phase === 'roundDone' || game.phase === 'matchDone') {
