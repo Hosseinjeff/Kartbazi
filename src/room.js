@@ -17,8 +17,8 @@
 import { randomBytes } from 'node:crypto';
 import { ShelemGame, cardId, teamOf } from './shelem.js';
 import { HokmGame } from './hokm.js';
-import { botMove } from './bot.js';
-import { hokmBotMove } from './hokmBot.js';
+import { botMove, BOT_LEVELS, LEVEL_FA } from './bot.js';
+import { easyHokmMove, hokmBotMove } from './hokmBot.js';
 import { RAKE_RATE, levelFor } from './accounts.js';
 import {
   CHAT_MAX_LEN,
@@ -63,7 +63,7 @@ function botDelayMs() {
 }
 
 export class Room {
-  constructor({ id, code, game, isPrivate, entryFee = 0, mode = 'voice', opts = {} }) {
+  constructor({ id, code, game, isPrivate, entryFee = 0, mode = 'voice', botLevel = 'normal', opts = {} }) {
     if (game !== 'shelem' && game !== 'hokm') throw new Error(`unknown game ${game}`);
     this.id = id;
     this.code = code;
@@ -103,6 +103,9 @@ export class Room {
     this.lastNotice = null; // short Persian note shown with the next state
     this.timers = new Set();
     this.destroyed = false;
+    // Bot strength for the seats nobody fills: easy (random among the legal
+    // moves), normal (the plain heuristics) or hard (partner-aware play).
+    this.botLevel = BOT_LEVELS.includes(botLevel) ? botLevel : 'normal';
     this.opts = {
       turnMs: opts.turnMs ?? TURN_MS,
       nextHandDelayMs: opts.nextHandDelayMs ?? NEXT_HAND_DELAY_MS,
@@ -656,7 +659,7 @@ export class Room {
     const g = this.engine;
     try {
       if (this.game === 'shelem') {
-        const move = botMove(g, player);
+        const move = botMove(g, player, this.botLevel);
         if (move.type === 'bid') g.bid(player, move.amount);
         else if (move.type === 'discard') g.discard(player, move.cards);
         else if (move.type === 'play') {
@@ -666,7 +669,11 @@ export class Room {
           if (completes) this.#recordTrick(plays);
         } else return;
       } else {
-        const move = hokmBotMove(g, player);
+        // Hokm: the easy level picks at random among the legal options;
+        // normal and hard use the heuristics from hokmBot.
+        const move = this.botLevel === 'easy'
+          ? easyHokmMove(g, player)
+          : hokmBotMove(g, player);
         if (move.type === 'trump') g.chooseTrump(player, move.suit);
         else if (move.type === 'play') {
           const completes = g.currentTrick.length === 3;
@@ -738,7 +745,9 @@ export class Room {
       }
       return {
         seat: s.seat,
-        name: s.name,
+        // A bot always carries its strength on its name (product rule:
+        // never a hidden bot, and the level is visible).
+        name: s.isBot ? `${s.name} · ${LEVEL_FA[this.botLevel]}` : s.name,
         isBot: s.isBot,
         connected: s.isBot ? true : s.connected,
         isYou: s.seat === forSeat,

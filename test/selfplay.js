@@ -212,4 +212,57 @@ console.log(`Match score after ${handsPlayed} hands: team 0 = ${game.matchScores
   }
 }
 
+// Easy bots (a random choice among the legal options) still never make an
+// illegal bid, discard or play: one full hand with every seat on 'easy'.
+{
+  let played = 0;
+  let tries = 0;
+  while (played === 0 && tries++ < 40) {
+    const easyGame = new ShelemGame();
+    easyGame.startHand();
+    let guard = 0;
+    while (easyGame.phase === 'bidding' && guard++ < 100) {
+      const player = easyGame.currentBidder();
+      const move = botMove(easyGame, player, 'easy');
+      assert.equal(move.type, 'bid');
+      if (move.amount !== null) {
+        assert.ok(
+          easyGame.legalBidAmounts(player).includes(move.amount),
+          'easy bot bid must be legal',
+        );
+      }
+      easyGame.bid(player, move.amount);
+    }
+    assert.ok(guard < 100, 'easy bidding loop did not terminate');
+    if (easyGame.phase === 'redeal') continue; // everybody passed: redeal
+
+    const bidder = easyGame.bidder;
+    easyGame.takeKitty(bidder);
+    const discardMove = botMove(easyGame, bidder, 'easy');
+    assert.equal(discardMove.type, 'discard');
+    assert.equal(discardMove.cards.length, 4);
+    easyGame.discard(bidder, discardMove.cards);
+
+    guard = 0;
+    while (easyGame.phase === 'playing' && guard++ < 100) {
+      const player = easyGame.currentPlayer();
+      const move = botMove(easyGame, player, 'easy');
+      assert.equal(move.type, 'play');
+      const legal = easyGame.legalPlaysFor(player);
+      assert.ok(
+        legal.some((c) => c.suit === move.card.suit && c.rank === move.card.rank),
+        'easy bot play must be legal',
+      );
+      easyGame.playCard(player, move.card);
+    }
+    assert.ok(guard < 100, 'easy play loop did not terminate');
+    assert.ok(easyGame.phase === 'handDone' || easyGame.phase === 'matchDone');
+    const easyResult = easyGame.handResult;
+    assert.ok(easyResult, 'easy hand result must exist');
+    assert.equal(easyResult.handPoints.team0 + easyResult.handPoints.team1, HAND_TOTAL);
+    played += 1;
+  }
+  assert.equal(played, 1, 'an easy-level hand must complete');
+}
+
 console.log('All assertions passed.');

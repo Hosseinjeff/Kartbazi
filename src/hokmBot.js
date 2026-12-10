@@ -61,6 +61,19 @@ export function chooseLead(hand, trump = null) {
   return [...cards].sort((a, b) => b.rank - a.rank)[0];
 }
 
+// Easy Hokm bot: a random legal choice. The trump pick is random too, and
+// a card is taken from the engine's legal list, so it is never illegal.
+export function easyHokmMove(game, player) {
+  const pick = (items) => items[Math.floor(Math.random() * items.length)];
+  if (game.phase === 'trumpPick' && player === game.ruler) {
+    return { type: 'trump', suit: pick(SUITS) };
+  }
+  if (game.phase === 'playing') {
+    return { type: 'play', card: pick(game.legalPlaysFor(player)) };
+  }
+  return { type: 'none' };
+}
+
 // Convenience wrapper used by the self-play test and the UI: given a game,
 // return the bot's move for `player` (trump suit, or a card), depending
 // on the phase.

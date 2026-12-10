@@ -230,6 +230,7 @@ $('createBtn').addEventListener('click', () => {
     mode: $('createMode').value,
     private: $('createPrivate').checked,
     entryFee: fee,
+    botLevel: $('createBotLevel').value,
     name: playerName(),
   });
 });

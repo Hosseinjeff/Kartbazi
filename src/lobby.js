@@ -23,7 +23,7 @@ export class Lobby {
     this.accounts = accounts;
   }
 
-  create({ game, isPrivate, entryFee = 0, mode = 'voice' }) {
+  create({ game, isPrivate, entryFee = 0, mode = 'voice', botLevel = 'normal' }) {
     const id = randomId();
     // Private rooms get a 5-letter invite code; public rooms get one too
     // (harmless — the code is only shown to players inside the room).
@@ -39,6 +39,7 @@ export class Lobby {
       isPrivate,
       entryFee: fee,
       mode: mode === 'silent' ? 'silent' : 'voice',
+      botLevel,
       opts: {
         ...this.roomOpts,
         accounts: this.accounts,

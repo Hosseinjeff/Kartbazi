@@ -5,7 +5,7 @@
 //
 // Client -> server:
 //   { type: 'identify', playerId, name } — register the guest account
-//   { type: 'create', game: 'shelem'|'hokm', private: bool, entryFee, mode: 'silent'|'voice', name }
+//   { type: 'create', game: 'shelem'|'hokm', private: bool, entryFee, mode: 'silent'|'voice', botLevel: 'easy'|'normal'|'hard', name }
 //   { type: 'join', roomId, name }
 //   { type: 'joinCode', code, name }
 //   { type: 'rejoin', roomId, token }
@@ -222,6 +222,7 @@ export function handleConnection(lobby, conn, accounts = null) {
             isPrivate: Boolean(msg.private),
             entryFee: Number(msg.entryFee) || 0,
             mode: msg.mode === 'silent' ? 'silent' : 'voice',
+            botLevel: msg.botLevel,
           });
           joinRoom(room, String(msg.name || 'بازیکن').slice(0, 24));
           break;

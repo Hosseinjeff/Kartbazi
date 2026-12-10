@@ -95,7 +95,7 @@ export function chooseDiscard(hand16) {
 // trickPlays: [{ player, card }] already played in this trick (in order).
 // trump: current trump suit (null before the first lead — the leader's
 // card sets it, so leading is just picking a card).
-export function choosePlay({ hand, legal, trickPlays, trump, player }) {
+export function choosePlay({ hand, legal, trickPlays, trump, player, carefulTrump = false }) {
   if (legal.length === 1) return legal[0];
   const ledSuit = trickPlays.length > 0 ? trickPlays[0].card.suit : null;
 
@@ -148,14 +148,18 @@ export function choosePlay({ hand, legal, trickPlays, trump, player }) {
   }
   // Opponent winning and we hold trump: trump in with the lowest trump
   // that wins (only if the led suit is not trump — if it is trump we
-  // would have had followSuit cards above).
+  // would have had followSuit cards above). A careful bot keeps its trumps
+  // for a trick that actually carries card points.
   if (trump) {
-    const trumps = legal.filter((c) => c.suit === trump);
-    const winners = trumps.filter((c) => {
-      const test = [...trickPlays, { player, card: c }];
-      return trickWinner(test, trump) === player;
-    });
-    if (winners.length > 0) return lowest(winners);
+    const trickHasPoints = trickPlays.some((p) => cardPoints(p.card) > 0);
+    if (!carefulTrump || trickHasPoints) {
+      const trumps = legal.filter((c) => c.suit === trump);
+      const winners = trumps.filter((c) => {
+        const test = [...trickPlays, { player, card: c }];
+        return trickWinner(test, trump) === player;
+      });
+      if (winners.length > 0) return lowest(winners);
+    }
   }
   // Cannot win: shed the lowest 0-point non-trump card.
   const junk = legal.filter((c) => c.suit !== trump && cardPoints(c) === 0);
@@ -163,17 +167,48 @@ export function choosePlay({ hand, legal, trickPlays, trump, player }) {
   return lowest(legal);
 }
 
-// Convenience wrapper used by the self-play test and the UI: given a game
-// snapshot, return the bot's move for `player` (bid amount / null, discard
-// cards, or a card), depending on the phase.
-export function botMove(game, player) {
+// Easy bots: pick uniformly at random among the legal options. Still never
+// an illegal move — the pool is exactly what the engine allows.
+function randomPick(items) {
+  return items[Math.floor(Math.random() * items.length)];
+}
+
+function easyMove(game, player) {
+  if (game.phase === 'bidding') {
+    const amounts = game.legalBidAmounts(player);
+    return { type: 'bid', amount: amounts.length > 0 && Math.random() < 0.5 ? randomPick(amounts) : null };
+  }
+  if (game.phase === 'discard' && player === game.bidder) {
+    const hand = game.hands[player];
+    const pool = [...hand];
+    const out = [];
+    while (out.length < 4) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    return { type: 'discard', cards: out };
+  }
+  if (game.phase === 'playing') {
+    return { type: 'play', card: randomPick(game.legalPlaysFor(player)) };
+  }
+  return { type: 'none' };
+}
+
+// Difficulty level, per the roadmap:
+//   easy   — random among the legal options (randomPick above)
+//   normal — the plain heuristics (bidding with the target bid, safe play)
+//   hard   — normal plus partner-aware bidding and trump conservation
+export const BOT_LEVELS = ['easy', 'normal', 'hard'];
+export const LEVEL_FA = { easy: 'آسان', normal: 'معمولی', hard: 'سخت' };
+
+export function botMove(game, player, level = 'normal') {
+  if (!BOT_LEVELS.includes(level)) level = 'normal';
+  if (level === 'easy') return easyMove(game, player);
+  const hard = level === 'hard';
   if (game.phase === 'bidding') {
     const hand = game.hands[player];
     const partner = partnerOf(player);
-    const context = {
-      partnerPassed: game.passed.has(partner),
-      partnerIsHighest: game.highestBidder === partner,
-    };
+    // A hard bot reads its partner; easy/normal bid on their own hand only.
+    const context = hard
+      ? { partnerPassed: game.passed.has(partner), partnerIsHighest: game.highestBidder === partner }
+      : {};
     return {
       type: 'bid',
       amount: chooseBid(hand, game.currentBid, game.legalBidAmounts(player), context),
@@ -190,6 +225,8 @@ export function botMove(game, player) {
       trickPlays: game.currentTrick,
       trump: game.trump,
       player,
+      // A hard bot keeps its trumps for a trick with points in it.
+      carefulTrump: hard,
     });
     if (!legal.some((c) => cardsEqual(c, card))) {
       throw new Error('bot chose an illegal card');
