@@ -1534,3 +1534,7 @@ select#createMode { min-width: 120px; }
 
 .table-game .trick .card .pip { font-size: 20px; }
 .table-game .trick .card.ace .pip { font-size: 24px; }
+
+/* ۲۲) بادبزن صندلی بالا ۲۶ پیکسل پایین‌تر می‌آید تا کامل داخل نمد بنشیند
+   (پلاک همان صندلی جایش نمی‌خورد؛ بین بادبزن و پلاک ۱۲۰ پیکسل جا هست) */
+.table-game .seat-top .seat-cards { margin-top: 26px; }
