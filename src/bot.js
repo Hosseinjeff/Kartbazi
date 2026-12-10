@@ -58,11 +58,18 @@ export function targetBidFor(hand) {
 }
 
 // legalAmounts: engine's nextBidOptions(currentBid), ascending.
+// context (optional, from the partner's seat):
+//   partnerPassed    — the partner already passed, so their hand looked weak;
+//                      our target drops by one step (5).
+//   partnerIsHighest — the partner holds the current highest bid, so we
+//                      do not compete with them.
 // Returns a bid amount, or null to pass.
-export function chooseBid(hand, currentBid, legalAmounts) {
+export function chooseBid(hand, currentBid, legalAmounts, context = {}) {
   if (!legalAmounts || legalAmounts.length === 0) return null;
-  const target = targetBidFor(hand);
-  if (target === 0) return null;
+  if (context.partnerIsHighest) return null;
+  let target = targetBidFor(hand);
+  if (context.partnerPassed) target -= 5;
+  if (target < 100) return null;
   const affordable = legalAmounts.filter((b) => b <= target);
   if (affordable.length === 0) return null;
   return affordable[affordable.length - 1];
@@ -162,7 +169,15 @@ export function choosePlay({ hand, legal, trickPlays, trump, player }) {
 export function botMove(game, player) {
   if (game.phase === 'bidding') {
     const hand = game.hands[player];
-    return { type: 'bid', amount: chooseBid(hand, game.currentBid, game.legalBidAmounts(player)) };
+    const partner = partnerOf(player);
+    const context = {
+      partnerPassed: game.passed.has(partner),
+      partnerIsHighest: game.highestBidder === partner,
+    };
+    return {
+      type: 'bid',
+      amount: chooseBid(hand, game.currentBid, game.legalBidAmounts(player), context),
+    };
   }
   if (game.phase === 'discard' && player === game.bidder) {
     return { type: 'discard', cards: chooseDiscard(game.hands[player]) };

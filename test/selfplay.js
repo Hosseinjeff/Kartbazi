@@ -192,4 +192,24 @@ console.log(`Match score after ${handsPlayed} hands: team 0 = ${game.matchScores
   assert.equal(pick.rank, 10, 'last to play should feed the ten, not the two');
 }
 
+// Partner-aware bidding: a partner who passed lowers our target, and a
+// partner already holding the highest bid is never outbid. Every answer is
+// either a pass or a legal bid between 100 and 165.
+{
+  const legal = [100, 105, 110, 115, 120, 125, 130, 135, 140, 145, 150, 155, 160, 165];
+  const { hands } = dealHands(createDeck());
+  for (const hand of hands) {
+    const plain = chooseBid(hand, null, legal, {});
+    const afterPartnerPass = chooseBid(hand, null, legal, { partnerPassed: true });
+    assert.ok(
+      afterPartnerPass === null || plain === null || afterPartnerPass <= plain,
+      'a partner pass never raises our bid',
+    );
+    assert.equal(chooseBid(hand, 100, legal, { partnerIsHighest: true }), null, 'never outbid the partner');
+    for (const amount of [plain, afterPartnerPass]) {
+      assert.ok(amount === null || (legal.includes(amount) && amount >= 100 && amount <= 165));
+    }
+  }
+}
+
 console.log('All assertions passed.');
