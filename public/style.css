@@ -1512,3 +1512,25 @@ select#createMode { min-width: 120px; }
 .table-game .felt-game { padding: 40px 6px 6px; }
 .table-game .trick { min-height: 0; }
 .table-game .center { gap: 6px; }
+
+
+/* ۲۰) همه‌چیز داخل بیضی نمد: صندلی بالا پایین‌تر، صندلی‌های کنار بالاتر از لبهٔ پایین */
+.table-game .seat-top { top: 14px; }
+.table-game .seat-right, .table-game .seat-left { bottom: 22px; }
+
+/* ۲۱) ۲۸ پیکسل ارتفاع کم می‌شود تا در حالت بازی هم صفحه اسکرول نخواهد
+   (کارت‌های قبلی: دست ۷۶ و میز ۷۰ → حالا ۷۰ و ۶۲) */
+.table-game .hand .card { width: 48px; height: 70px; }
+.table-game .trick .card { width: 42px; height: 62px; }
+.table-game .trick .card .card-center .pip { font-size: 20px; }
+.table-game .trick .card .corner { font-size: 12px; }
+.table-game .hand { padding: 16px 4px 2px; }
+.table-game .seat-bottom { margin-top: 2px; }
+.table-game .felt-game { padding: 38px 6px 4px; }
+.table-game .seat-bottom .plate-avatar-wrap,
+.table-game .seat-bottom .plate-avatar { width: 34px; height: 34px; font-size: 17px; }
+.table-game .seat-bottom .hint { margin-top: 4px; font-size: 11px; }
+.table-game .footer { margin-top: 6px; }
+
+.table-game .trick .card .pip { font-size: 20px; }
+.table-game .trick .card.ace .pip { font-size: 24px; }
