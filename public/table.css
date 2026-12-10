@@ -525,6 +525,39 @@ body.mode-silent .sticker-drawer-wrap { display: none !important; }
   .plate-avatar-wrap, .plate-avatar { width: 48px; height: 48px; font-size: 24px; }
 }
 
+/* گوشی‌های باریک (۳۶۰ و ۳۹۰ پیکسل): کل دست در یک ردیف جا می‌شود.
+   حساب: عرض کارت ۴۲ و گام ۲۰ یعنی ۱۳ ورق = ۴۲ + ۱۲×۲۰ = ۲۸۲ پیکسل؛
+   از ورق چهاردهم (دست ۱۶ ورقیِ پیش از دور ریختن) گام به ۱۰ می‌رسد تا
+   ۱۶ ورق هم بدون اسکرول و بدون بریده‌شدن جا شود. */
+@media (max-width: 420px) {
+  .felt { min-height: 0; }
+  .table-topbar { gap: 6px; }
+  /* نوار امتیاز در یک خط می‌ماند؛ اگر جا نشد، فقط خودش اسکرول می‌شود */
+  .chip-row {
+    flex-wrap: nowrap; justify-content: safe center;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .chip-row::-webkit-scrollbar { display: none; }
+  .chip { font-size: 13px; padding: 5px 10px; }
+  .hand { min-height: 78px; padding: 18px 2px 2px; }
+  .hand .card { width: 42px; height: 63px; }
+  .hand .card + .card { margin-inline-start: -22px; }
+  .hand .card:nth-child(n + 14) { margin-inline-start: -32px; }
+  .hand .card .card-center .pip { font-size: 22px; }
+  .hand .card.ace .card-center .pip { font-size: 28px; }
+  .trick .card { width: 46px; height: 68px; }
+  /* داک کنش بالای دست است و هرگز روی آن نمی‌افتد؛ فقط جمع‌وجورتر می‌شود */
+  .action-dock { gap: 4px; }
+  .action-dock button { font-size: 13px; padding: 6px 10px; }
+  .plate { min-width: 76px; padding: 5px 5px 3px; }
+  .plate-avatar-wrap, .plate-avatar { width: 40px; height: 40px; font-size: 20px; }
+  .plate-meta { font-size: 11px; gap: 6px; }
+  .turn-banner { font-size: 20px; }
+  .felt-watermark { font-size: 28px; letter-spacing: 4px; }
+  .trump-badge { font-size: 13px; padding: 4px 10px; }
+  .trump-badge .trump-suit { font-size: 16px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .waiting-vs, .countdown-num, .turn-banner.show, .trump-flash,
   .seat.speaking .plate-mic, .seat.active-turn .turn-dot { animation: none !important; }
