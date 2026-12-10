@@ -54,6 +54,22 @@ body {
   border-width: 3px;
   box-shadow: 0 0 14px rgba(212, 175, 55, .6), inset 0 0 0 2px rgba(255, 233, 138, .5);
 }
+/* حلقهٔ شمارش زمان دور آواتار نوبت ما: با هر ثانیه کوتاه می‌شود */
+.plate-avatar-wrap.with-ring::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  z-index: 2;
+  pointer-events: none;
+  background: conic-gradient(
+    #ffd54a calc(var(--left, 1) * 360deg),
+    rgba(0, 0, 0, .55) 0
+  );
+  -webkit-mask: radial-gradient(circle, transparent 0 60%, #000 61%);
+  mask: radial-gradient(circle, transparent 0 60%, #000 61%);
+  transition: background var(--ring-dur, 1s) linear;
+}
 .plate-lines { display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .plate-meta {
   display: flex; gap: 10px; align-items: center;

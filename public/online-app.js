@@ -967,18 +967,58 @@ function onHumanCardClick(card, inDiscard, inPlay, isLegal) {
 }
 
 // -- countdowns (turn timer / next hand) --------------------------------------
+// The server sends turnDeadline for the acting seat. The ring around that
+// seat's avatar fills the remaining time, and the status line says what the
+// human has to do. Against bots there is no deadline and no ring.
+const TURN_MS = 30000;
 function updateCountdowns() {
   const statusEl = $('status');
   let text = errorText || baseStatus;
-  if (state && state.turnDeadline && state.currentPlayer === mySeat && state.phase === 'playing') {
-    const secs = Math.max(0, Math.ceil((state.turnDeadline - Date.now()) / 1000));
-    text += ` — ${secs} ثانیه مانده`;
+  const myTurn = state && state.currentPlayer === mySeat;
+  let secs = null;
+  if (state && state.turnDeadline && myTurn) {
+    secs = Math.max(0, Math.ceil((state.turnDeadline - Date.now()) / 1000));
   }
-  if (statusEl) statusEl.textContent = text;
+  if (secs !== null) text = myPrompt() || text;
+  if (statusEl) statusEl.textContent = secs === null ? text : `${text} — ${secs} ثانیه مانده`;
+
+  // Ring on the acting seat when a human owes a move (there is a deadline);
+  // bots have no deadline, so no ring ever appears for them.
+  if (state) {
+    for (const d of [0, 1, 2, 3]) {
+      const av = $('avatar' + d);
+      if (!av) continue;
+      const acting = state.currentPlayer !== null && state.currentPlayer !== undefined
+        && displaySeat(state.currentPlayer) === d;
+      const own = acting && Boolean(state.turnDeadline);
+      // The avatar clips its own overflow, so the ring hangs on the wrapper.
+      const ringEl = av.parentElement || av;
+      ringEl.classList.toggle('with-ring', own);
+      if (own) {
+        const left = Math.max(0, state.turnDeadline - Date.now());
+        ringEl.style.setProperty('--left', String(left / TURN_MS));
+        ringEl.style.setProperty('--ring-dur', `${Math.max(1, Math.ceil(left / 1000))}s`);
+      }
+    }
+  }
+
   const nextIn = document.getElementById('nextIn');
   if (nextIn && state && state.nextHandAt) {
     nextIn.textContent = String(Math.max(0, Math.ceil((state.nextHandAt - Date.now()) / 1000)));
   }
+}
+
+// One short Persian sentence for whatever the human has to do right now.
+// The server sends the legal options only to the seat that must act, so a
+// non-empty legalBid / canDiscard / canPickTrump identifies the step.
+function myPrompt() {
+  if (!state) return null;
+  if (state.legalBid && state.legalBid.length > 0) {
+    return 'نوبت شماست: پیشنهاد بدهید یا پاس بدهید';
+  }
+  if (state.canPickTrump) return 'نوبت شماست: حکم را انتخاب کنید';
+  if (state.canDiscard) return 'نوبت شماست: چهار ورق را زمین بگذارید';
+  return 'نوبت شماست: یک ورق بازی کنید';
 }
 setInterval(updateCountdowns, 1000);
 
