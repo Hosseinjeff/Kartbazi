@@ -299,6 +299,10 @@ body {
 .trick.collect-1 .card { animation: collectLeft .95s ease-in forwards; }
 .trick.collect-2 .card { animation: collectUp .95s ease-in forwards; }
 .trick.collect-3 .card { animation: collectRight .95s ease-in forwards; }
+/* کارت‌های دست یکی‌یکی راه می‌افتند (نه هر چهارتا در یک لحظه) */
+.trick.collecting > div:nth-child(2) .card { animation-delay: 45ms; }
+.trick.collecting > div:nth-child(3) .card { animation-delay: 90ms; }
+.trick.collecting > div:nth-child(4) .card { animation-delay: 135ms; }
 @keyframes collectDown { to { transform: translateY(240px) scale(.3) rotate(20deg); opacity: 0; } }
 @keyframes collectUp { to { transform: translateY(-240px) scale(.3) rotate(-20deg); opacity: 0; } }
 @keyframes collectRight { to { transform: translateX(260px) scale(.3) rotate(20deg); opacity: 0; } }
@@ -341,7 +345,15 @@ button.primary {
 .note { font-size: 13px; opacity: .85; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  /* No movement at all — and no staggered delay, so cards appear at once
+     instead of sliding in late. */
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    transition-delay: 0ms !important;
+  }
 }
 
 /* --- نمد آبی حکم (متمایز از نمد سبز شلم) --- */
