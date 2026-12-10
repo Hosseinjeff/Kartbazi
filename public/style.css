@@ -1473,3 +1473,42 @@ select#createMode { min-width: 120px; }
 .table-game .footer button, .table-game .footer .home-link {
   flex: 0 0 auto; font-size: 12px; padding: 4px 8px; margin: 0;
 }
+
+
+/* ۱۶) صندلی‌های کنار: کوتاه و چسبیده به پایین نمد، تا پلاک‌شان از بالای نمد بیرون نزند */
+.table-game .seat-right, .table-game .seat-left {
+  top: auto; bottom: 6px; height: auto; display: flex;
+  flex-direction: column-reverse; align-items: center; justify-content: flex-end;
+}
+.table-game .seat-right .plate, .table-game .seat-left .plate { min-width: 66px; }
+.table-game .seat-right .plate-avatar-wrap, .table-game .seat-left .plate-avatar-wrap,
+.table-game .seat-right .plate-avatar, .table-game .seat-left .plate-avatar {
+  width: 34px; height: 34px; font-size: 17px;
+}
+.table-game .seat-right .plate-lines, .table-game .seat-left .plate-lines { font-size: 11px; }
+.table-game .seat-right .seat-cards, .table-game .seat-left .seat-cards { max-height: 62px; }
+/* بادبزن صندلی بالا هم کوتاه‌تر تا از نمد بیرون نزند */
+.table-game .seat-top .seat-cards { max-height: 40px; }
+.table-game .seat-top .card-back { width: 24px; height: 34px; }
+
+/* ۱۷) نام بازیکن بالای کارتِ خودش (قبلاً wrapper بلوک بود و ترتیب برعکس اثر نداشت) */
+.table-game .trick .trick-who {
+  display: flex; flex-direction: column-reverse; align-items: center;
+  gap: 2px; max-width: 58px;
+}
+.table-game .trick .trick-who .card { align-self: center; }
+
+/* ۱۸) نشانهٔ اسکرول برای نوار دکمه‌ها: سایهٔ لبه + چسبیدن به دکمه‌ها */
+.table-game .action-bar .bid-panel,
+.table-game .action-bar .discard-panel {
+  scroll-snap-type: x proximity;
+  mask-image: linear-gradient(to left, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to left, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+}
+.table-game .action-bar .bid-panel > *,
+.table-game .action-bar .discard-panel > * { scroll-snap-align: start; }
+
+/* ۱۹) فاصلهٔ عمودی جمع‌تر تا در حالت بازی هم فوتر بیرون نزند */
+.table-game .felt-game { padding: 40px 6px 6px; }
+.table-game .trick { min-height: 0; }
+.table-game .center { gap: 6px; }
