@@ -102,19 +102,26 @@ body {
 
 .seat-cards { display: flex; justify-content: center; min-height: 48px; }
 .card-back {
-  width: 32px; height: 46px; border-radius: 6px;
+  position: relative;
+  width: 34px; height: 48px; border-radius: 7px;
   background:
-    radial-gradient(circle at 50% 50%, rgba(255, 215, 120, .9) 0 2px, transparent 3px),
     repeating-linear-gradient(45deg, #8e1f2f 0 6px, #b03a48 6px 12px),
     #8e1f2f;
-  border: 1px solid rgba(255, 255, 255, .35);
+  border: 1px solid rgba(255, 235, 200, .38);
   box-shadow:
     inset 0 0 0 2px #e8c96a, inset 0 0 0 4px #7a1522,
     0 3px 6px rgba(0, 0, 0, .5);
   display: flex; align-items: center; justify-content: center;
-  color: #ffd97a; font-size: 13px;
 }
-.card-back::after { content: "◆"; text-shadow: 0 0 4px rgba(0, 0, 0, .6); }
+/* نگین وسط پشت کارت: حلقهٔ طلایی با مغز روشن — جای ◆ متنی */
+.card-back::after {
+  content: "";
+  width: 54%; aspect-ratio: 1; border-radius: 50%;
+  background:
+    radial-gradient(circle, #ffeeb8 0 26%, transparent 27%),
+    radial-gradient(circle, rgba(255, 234, 176, .5) 0 62%, transparent 63%);
+  box-shadow: inset 0 0 0 1px rgba(255, 236, 190, .75);
+}
 /* هم‌پوشانی کارت‌های پشت بات‌ها مثل یک دست ورق */
 .card-back + .card-back { margin-inline-start: -13px; }
 .seat-cards .card-back.deal-in { animation: dealFly .5s ease backwards; }
@@ -166,44 +173,53 @@ body {
   pointer-events: none;
 }
 .card-back-face {
+  position: absolute;
   transform: rotateY(180deg);
   background:
-    radial-gradient(circle at 50% 50%, rgba(255, 215, 120, .95) 0 3px, transparent 4px),
     repeating-linear-gradient(45deg, #8e1f2f 0 7px, #b03a48 7px 14px),
     #8e1f2f;
-  border: 1px solid rgba(255, 255, 255, .35);
+  border: 1px solid rgba(255, 235, 200, .38);
   box-shadow:
     inset 0 0 0 3px #e8c96a, inset 0 0 0 5px #7a1522,
     0 8px 14px rgba(0, 0, 0, .5);
   display: flex; align-items: center; justify-content: center;
-  color: #ffd97a; font-size: 20px;
 }
-.card-back-face::after { content: "◆"; }
+.card-back-face::after {
+  content: "";
+  width: 46%; aspect-ratio: 1; border-radius: 50%;
+  background:
+    radial-gradient(circle, #ffeeb8 0 24%, transparent 25%),
+    radial-gradient(circle, rgba(255, 234, 176, .45) 0 60%, transparent 61%);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 236, 190, .8);
+}
 .card.red .card-front { color: #c8102e; }
 
-/* گوشه‌های کارت: رتبه + خال */
+/* گوشه‌های کارت: رتبه درشت و خوانا + خال کوچک زیرش */
 .corner {
   position: absolute; display: flex; flex-direction: column; align-items: center;
-  font-size: 15px; font-weight: bold; line-height: 1.05;
+  font-size: 17px; font-weight: 800; line-height: 1;
+  letter-spacing: -.5px; font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .9);
 }
-.corner .suit { font-size: 13px; }
-.corner.tl { top: 4px; inset-inline-start: 5px; }
-.corner.br { bottom: 4px; inset-inline-end: 5px; transform: rotate(180deg); }
-.card-center { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
-.card-center .pip { font-size: 30px; line-height: 1; text-shadow: 0 1px 2px rgba(0,0,0,.18); }
-.card-center .fa-label { font-size: 10px; font-weight: normal; opacity: .85; }
+.corner .suit { font-size: 12px; line-height: 1; margin-top: 1px; }
+.corner.tl { top: 3px; inset-inline-start: 4px; }
+.corner.br { bottom: 3px; inset-inline-end: 4px; transform: rotate(180deg); }
+.card-center { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; }
+.card-center .pip { font-size: 32px; line-height: 1; text-shadow: 0 1px 2px rgba(0,0,0,.18); }
+.card-center .fa-label { font-size: 10px; font-weight: 600; opacity: .8; letter-spacing: .2px; }
 /* آس: خال بزرگ وسط */
-.card.ace .card-center .pip { font-size: 38px; }
-/* کارت‌های تصویری: مدال طلایی با حرف رتبه */
+.card.ace .card-center .pip { font-size: 44px; }
+/* کارت‌های تصویری: یک مدال طلایی یکسان برای سرباز، بی‌بی و شاه */
 .face-medallion {
-  width: 36px; height: 36px; border-radius: 50%;
-  border: 2px solid #c9a227;
-  background: radial-gradient(circle at 50% 35%, #fff8dc, #f0d878 60%, #c9a227);
+  width: 34px; height: 34px; border-radius: 50%;
+  border: 1.5px solid #c9a227;
+  background: radial-gradient(circle at 50% 32%, #fffbee, #f3e2a4 58%, #d8b551 100%);
   display: flex; align-items: center; justify-content: center;
-  font-size: 21px; font-weight: bold; color: #4a3505;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, .3), inset 0 1px 2px rgba(255, 255, 255, .8);
+  font-size: 19px; font-weight: 800; color: #5a4106;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .28), inset 0 1px 1px rgba(255, 255, 255, .85);
+  margin-bottom: 1px;
 }
-.card.face .card-center .pip { font-size: 20px; }
+.card.face .card-center .pip { font-size: 18px; }
 .card small { font-size: 12px; font-weight: normal; }
 
 /* بادبزن دست انسان: چرخش سه‌بعدی ملایم دور مرکز */
