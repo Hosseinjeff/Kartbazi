@@ -1281,3 +1281,93 @@ select#createMode { min-width: 120px; }
   .felt-game .turn-banner { font-size: 23px; }
   .felt-game .trump-panel button { width: 88px; height: 88px; font-size: 46px; }
 }
+
+
+/* ==========================================================================
+   مرتب‌سازی چیدمان میز — بازبینی روی گوشی ۳۹۴ پیکسلی
+   مشکلاتی که دیده شد و اینجا رفع می‌شود:
+   ۱) دست انسان در دو-سه ردیف می‌شکست و ردیف بالایش زیر پلاک «شما» می‌رفت.
+   ۲) پنل پیشنهاد چهار ردیفی بود و دو دکمهٔ هر ردیف پشت صندلی‌ها گم می‌شد.
+   ۳) کارت‌های روی میز با فاصلهٔ کم روی هم می‌افتادند.
+   ۴) نشان حکم و چیپ جایزه از لبهٔ چپ بیرون می‌زدند و روی پلاک صندلی می‌نشستند.
+   ۵) بنر نوبت یک‌خطی بود و از دو طرف بریده می‌شد.
+   ۶) نمد بلند بود و دست بدون اسکرول دیده نمی‌شد.
+   ========================================================================== */
+
+/* ۶) نمد به اندازهٔ محتوایش؛ دست و میز با هم در یک صفحه دیده می‌شوند */
+.table-game .felt-game { min-height: 0; padding: 44px 8px 10px; }
+
+/* ۱) دست: یک ردیف، بدون شکستن، بدون پنهان‌شدن زیر پلاک.
+   حساب عرض: کارت ۵۰ و گام ۱۸ یعنی ۱۳ ورق = ۲۶۶ و ۱۶ ورق = ۳۲۰ پیکسل. */
+.table-game .seat-bottom .plate { z-index: 1; }
+.table-game .seat-bottom .hand { margin-top: 8px; }
+.table-game .hand {
+  display: flex; flex-wrap: nowrap; justify-content: center; align-items: flex-end;
+  gap: 0; min-height: 0; padding: 22px 4px 6px;
+  overflow-x: auto; overflow-y: visible; scrollbar-width: none;
+}
+.table-game .hand::-webkit-scrollbar { display: none; }
+.table-game .hand .card { width: 50px; height: 76px; flex: 0 0 auto; }
+.table-game .hand .card + .card { margin-inline-start: -32px; }
+.table-game .hand .card.suit-gap { margin-inline-start: -18px; }
+/* بدون بادبزن چرخیده و بدون کمان: یک ردیف صاف تا رتبهٔ هر ورق خوانا بماند */
+.table-game .hand .card { transform: none; }
+.table-game .hand .card.selected { transform: translateY(-20px); }
+.table-game .hand .card.legal:hover { transform: translateY(-14px); }
+.table-game .hand .card .corner { font-size: 13px; }
+.table-game .hand .card .corner .suit { font-size: 10px; }
+.table-game .hand .card .card-center .pip { font-size: 22px; }
+.table-game .hand .card.ace .card-center .pip { font-size: 26px; }
+.table-game .hand .card .card-center .fa-label { display: none; }
+
+/* ۳) میز وسط: کارت‌های بازی‌شده با فاصله، بدون روی‌هم‌افتادن و بدون چرخش */
+.table-game .trick { gap: 8px; min-height: 0; }
+.table-game .trick .card { width: 50px; height: 76px; }
+.table-game .trick > div .card { transform: none; }
+.table-game .trick .card .corner { font-size: 13px; }
+.table-game .trick .card .card-center .pip { font-size: 22px; }
+.table-game .trick .trick-who { font-size: 11px; max-width: 56px; }
+
+/* ۲) پنل پیشنهاد و زمین‌گذاشتن: یک نوار افقی قابل‌اسکرول، نه چهار ردیف.
+   دکمه‌ها هم‌اندازه و کوچک‌اند تا همه با یک کشیدن دیده شوند. */
+.table-game .bid-panel,
+.table-game .discard-panel {
+  flex-wrap: nowrap; justify-content: flex-start; align-items: center;
+  gap: 6px; width: 100%; max-width: 100%;
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: thin;
+  padding: 2px 2px 6px; -webkit-overflow-scrolling: touch;
+}
+.table-game .bid-panel button,
+.table-game .discard-panel button {
+  flex: 0 0 auto; font-size: 13px; padding: 6px 11px; white-space: nowrap;
+}
+.table-game .discard-panel .discard-text { flex: 0 0 auto; font-size: 12px; max-width: 100%; }
+
+/* ۴) نشان حکم و چیپ جایزه: داخل نمد و جمع‌وجور، بدون بیرون‌زدگی از لبه */
+.felt-game .trump-badge {
+  top: 6px; left: 6px; min-width: 0; padding: 4px 10px 4px 8px; gap: 6px;
+  font-size: 12px;
+}
+.felt-game .trump-badge-suit { font-size: 15px; }
+.felt-game .prize-mini {
+  top: 6px; inset-inline-end: 6px; left: auto; min-width: 0; padding: 4px 10px; gap: 2px;
+}
+.felt-game .prize-row { font-size: 12px; }
+
+/* ۵) بنر نوبت: وسط نمد، دو خطی می‌شود و بریده نمی‌شود */
+.felt-game .turn-banner {
+  top: 30%; inset-inline-start: 50%; transform: translateX(-50%);
+  white-space: normal; text-align: center;
+  max-width: min(88%, 330px); font-size: 18px; line-height: 1.5;
+}
+
+/* ورق‌های پشت حریف‌ها: کوچک‌تر و جمع‌تر تا از نمد بیرون نزنند */
+.table-game .card-back { width: 28px; height: 40px; }
+.table-game .seat-cards .card-back + .card-back { margin-inline-start: -14px; }
+.table-game .seat-right .seat-cards .card-back + .card-back,
+.table-game .seat-left .seat-cards .card-back + .card-back {
+  margin-inline-start: 0; margin-top: -30px;
+}
+.table-game .seat-top .seat-cards { min-height: 44px; }
+.table-game .plate { padding: 5px 8px 3px; }
+.table-game .plate-avatar-wrap, .table-game .plate-avatar { width: 44px; height: 44px; font-size: 22px; }
