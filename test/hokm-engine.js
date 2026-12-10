@@ -17,7 +17,7 @@ import {
   ROUND_TRICKS,
 } from '../src/hokm.js';
 import { createDeck, teamOf } from '../src/shelem.js';
-import { chooseTrump } from '../src/hokmBot.js';
+import { chooseLead, chooseTrump } from '../src/hokmBot.js';
 
 // Trump pick: two high spades (ace, king) beat a long weak diamond suit.
 {
@@ -29,6 +29,29 @@ import { chooseTrump } from '../src/hokmBot.js';
     { suit: 'D', rank: 4 },
   ];
   assert.equal(chooseTrump(hand), 'S', 'two honours in spades should beat three small diamonds');
+}
+
+// Lead: the highest card of the strongest suit; trump wins a tie.
+{
+  const topped = [
+    { suit: 'S', rank: 14 },
+    { suit: 'S', rank: 13 },
+    { suit: 'H', rank: 3 },
+    { suit: 'H', rank: 4 },
+  ];
+  const led = chooseLead(topped, 'S');
+  assert.equal(led.suit, 'S');
+  assert.equal(led.rank, 14, 'the ace of the strongest suit is led');
+
+  // One small card each: a real trump wins the tie, otherwise the first
+  // suit in the engine's order (spades) keeps it.
+  const tie = [
+    { suit: 'D', rank: 9 },
+    { suit: 'S', rank: 7 },
+  ];
+  assert.equal(chooseLead(tie, 'S').suit, 'S', 'trump wins a strength tie');
+  assert.equal(chooseLead(tie, null).suit, 'S', 'without trump the first suit keeps the tie');
+  assert.equal(chooseLead(tie, 'D').suit, 'D', 'a different trump wins the tie too');
 }
 
 // --- unit checks -----------------------------------------------------------

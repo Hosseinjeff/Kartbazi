@@ -35,13 +35,19 @@ import { chooseTrump, hokmBotMove, suitStrength } from '../src/hokmBot.js';
 }
 
 // --- full matches with the real bot ----------------------------------------
-const MATCHES_TO_PLAY = 5;
+// Play whole matches until at least ROUNDS_TO_PLAY rounds have been played:
+// a match ends at 7 points and a round awards 1 to 3, so the target is
+// reached well inside MAX_MATCHES.
+const ROUNDS_TO_PLAY = 200;
+const MAX_MATCHES = 400;
+let matchesPlayed = 0;
 let roundsPlayed = 0;
 let kots = 0;
 let rulerKots = 0;
 let pointsAwarded = 0;
 
-for (let m = 0; m < MATCHES_TO_PLAY; m++) {
+for (let m = 0; m < MAX_MATCHES && roundsPlayed < ROUNDS_TO_PLAY; m++) {
+  matchesPlayed += 1;
   const game = new HokmGame();
   game.startRound();
   let guard = 0;
@@ -107,9 +113,12 @@ for (let m = 0; m < MATCHES_TO_PLAY; m++) {
   );
 }
 
-assert.ok(roundsPlayed > 0);
+assert.ok(
+  roundsPlayed >= ROUNDS_TO_PLAY,
+  `expected at least ${ROUNDS_TO_PLAY} rounds, played ${roundsPlayed}`,
+);
 console.log(
-  `\nHokm self-play OK: ${MATCHES_TO_PLAY} full matches, ${roundsPlayed} rounds, ` +
+  `\nHokm self-play OK: ${matchesPlayed} full matches, ${roundsPlayed} rounds, ` +
     `${kots} kot(s) (${rulerKots} ruler-kot), ${pointsAwarded} points awarded, ` +
     `no illegal moves, match ends at ${MATCH_TARGET} points.`,
 );

@@ -1,8 +1,10 @@
 // Hokm bot — dependency-free ES module.
-// Trump choice by suit strength; card play reuses the shared trick-taking
-// heuristics from bot.js (follow suit, lowest winning card, don't overtake
-// the partner, trump in cheaply). A bot NEVER returns an illegal move:
-// every choice is picked from the legal options the engine reports.
+// Trump choice by suit strength (honours and length together); leading a
+// trick opens with the highest card of the strongest suit; the rest of the
+// card play reuses the shared trick-taking heuristics from bot.js (follow
+// suit, lowest winning card, don't overtake the partner, trump in cheaply).
+// A bot NEVER returns an illegal move: every choice is picked from the
+// legal options the engine reports.
 
 import { choosePlay } from './bot.js';
 import { SUITS, cardsEqual } from './shelem.js';
@@ -25,6 +27,8 @@ export function suitStrength(hand, suit) {
 }
 
 // Pick the trump suit: the strongest suit in the ruler's 5-card hand.
+// Honours and length count together, so two honours in a short suit beat
+// a long suit of small cards.
 export function chooseTrump(hand) {
   let best = SUITS[0];
   let bestScore = -1;
@@ -38,6 +42,25 @@ export function chooseTrump(hand) {
   return best;
 }
 
+// Lead the highest card of the strongest suit. The strongest suit is the
+// one the ruler picked as trump by the same measure, and trump wins a tie:
+// opening with it draws the opponents' trumps out.
+export function chooseLead(hand, trump = null) {
+  let bestSuit = null;
+  let bestScore = -1;
+  for (const suit of SUITS) {
+    if (!hand.some((c) => c.suit === suit)) continue;
+    const score = suitStrength(hand, suit) + (suit === trump ? 0.5 : 0);
+    if (score > bestScore) {
+      bestScore = score;
+      bestSuit = suit;
+    }
+  }
+  if (bestSuit === null) return hand[0];
+  const cards = hand.filter((c) => c.suit === bestSuit);
+  return [...cards].sort((a, b) => b.rank - a.rank)[0];
+}
+
 // Convenience wrapper used by the self-play test and the UI: given a game,
 // return the bot's move for `player` (trump suit, or a card), depending
 // on the phase.
@@ -47,13 +70,16 @@ export function hokmBotMove(game, player) {
   }
   if (game.phase === 'playing') {
     const legal = game.legalPlaysFor(player);
-    const card = choosePlay({
-      hand: game.hands[player],
-      legal,
-      trickPlays: game.currentTrick,
-      trump: game.trump,
-      player,
-    });
+    // Leading a trick: open with the strongest suit (see chooseLead).
+    const card = game.currentTrick.length === 0
+      ? chooseLead(legal, game.trump)
+      : choosePlay({
+        hand: game.hands[player],
+        legal,
+        trickPlays: game.currentTrick,
+        trump: game.trump,
+        player,
+      });
     if (!legal.some((c) => cardsEqual(c, card))) {
       throw new Error('bot chose an illegal card');
     }
