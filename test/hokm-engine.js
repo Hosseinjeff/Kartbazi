@@ -17,6 +17,19 @@ import {
   ROUND_TRICKS,
 } from '../src/hokm.js';
 import { createDeck, teamOf } from '../src/shelem.js';
+import { chooseTrump } from '../src/hokmBot.js';
+
+// Trump pick: two high spades (ace, king) beat a long weak diamond suit.
+{
+  const hand = [
+    { suit: 'S', rank: 14 },
+    { suit: 'S', rank: 13 },
+    { suit: 'D', rank: 2 },
+    { suit: 'D', rank: 3 },
+    { suit: 'D', rank: 4 },
+  ];
+  assert.equal(chooseTrump(hand), 'S', 'two honours in spades should beat three small diamonds');
+}
 
 // --- unit checks -----------------------------------------------------------
 {
