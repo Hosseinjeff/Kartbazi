@@ -1417,3 +1417,59 @@ select#createMode { min-width: 120px; }
 .table-game .felt-game .center { z-index: 3; }
 .table-game .trick { gap: 6px; }
 .table-game .trick .card { width: 46px; height: 70px; }
+
+
+/* ۹) صندلی‌های کنار: داخل نمد بمانند و از بالای آن بیرون نزنند */
+.table-game .seat-right .seat-cards,
+.table-game .seat-left .seat-cards {
+  max-height: 104px; overflow: hidden; min-height: 0;
+}
+.table-game .seat-right .seat-cards .card-back + .card-back,
+.table-game .seat-left .seat-cards .card-back + .card-back { margin-top: -24px; }
+.table-game .seat-top .seat-cards { max-height: 46px; overflow: hidden; }
+
+/* ۱۰) دکمهٔ منو داخل نوار بالا (نه شناور روی نشان حکم) */
+.table-topline .table-menu-btn {
+  position: static; top: auto; inset: auto; margin: 0;
+  width: 38px; height: 38px; min-width: 38px; font-size: 18px;
+}
+
+/* ۱۱) خط وضعیت بیرون از نمد، زیر آن: نه روی پلاک وسط، نه بریده */
+.table-game #status.turn-banner {
+  position: static; inset: auto; left: auto; right: auto; transform: none;
+  width: 100%; margin: 8px 0 0; text-align: center;
+  font-size: 17px; line-height: 1.55; white-space: normal;
+  color: #ffd54a; text-shadow: 0 2px 6px rgba(0, 0, 0, .8); min-height: 0;
+}
+
+/* ۱۲) نام بازیکن بالای کارتِ بازی‌شده (نه روی لبهٔ نمد) */
+.table-game .trick .trick-who { flex-direction: column-reverse; gap: 2px; }
+
+/* ۱۳) پنل انتخاب حکم داخل نوار کنش: یک ردیف چهار خال، نه پوشانندهٔ کل میز */
+.table-game .action-bar .trump-panel {
+  position: static; inset: auto; background: none; border: 0; box-shadow: none;
+  padding: 0; flex-direction: row; flex-wrap: nowrap; gap: 8px;
+  justify-content: center; align-items: center; overflow-x: auto;
+}
+.table-game .action-bar .trump-panel:empty { display: none; }
+
+/* ۱۴) دکمه‌های پیشنهاد ریزتر تا بیشترشان با یک نگاه دیده شوند */
+.table-game .action-bar .bid-panel button,
+.table-game .action-bar .discard-panel button { font-size: 12px; padding: 5px 9px; }
+
+/* ۱۵) همهٔ صفحه در یک نمایشگر جا شود: فاصله‌های عمودی جمع‌وجور */
+.table-game .seat-bottom { margin-top: 6px; }
+.table-game .seat-bottom .plate { padding: 4px 8px 2px; }
+.table-game .seat-bottom .plate-avatar-wrap,
+.table-game .seat-bottom .plate-avatar { width: 38px; height: 38px; font-size: 19px; }
+.table-game .seat-bottom .hint { margin-top: 6px; font-size: 12px; line-height: 1.5; }
+.table-game .hand { padding: 20px 4px 2px; }
+.table-game .footer {
+  flex-wrap: nowrap; gap: 6px; margin-top: 8px;
+  overflow-x: auto; scrollbar-width: none;
+}
+.table-game .footer::-webkit-scrollbar { display: none; }
+.table-game .footer .chip { flex: 0 0 auto; font-size: 12px; padding: 4px 8px; }
+.table-game .footer button, .table-game .footer .home-link {
+  flex: 0 0 auto; font-size: 12px; padding: 4px 8px; margin: 0;
+}
