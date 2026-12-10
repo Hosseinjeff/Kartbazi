@@ -1371,3 +1371,49 @@ select#createMode { min-width: 120px; }
 .table-game .seat-top .seat-cards { min-height: 44px; }
 .table-game .plate { padding: 5px 8px 3px; }
 .table-game .plate-avatar-wrap, .table-game .plate-avatar { width: 44px; height: 44px; font-size: 22px; }
+
+
+/* ۷) نوار بالای نمد: نشان حکم و چیپ جایزه بیرون از میز، بدون نشستن روی پلاک‌ها */
+.table-topline {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; margin-bottom: 6px; padding-inline: 2px;
+}
+.topline-spacer { flex: 1; }
+.table-topline .trump-badge,
+.table-topline .prize-mini {
+  position: static; inset: auto; left: auto; top: auto;
+  transform: none; min-width: 0; margin: 0;
+}
+.table-topline .trump-badge { padding: 4px 10px 4px 8px; gap: 6px; font-size: 12px; }
+.table-topline .trump-badge-suit { font-size: 15px; }
+.table-topline .prize-mini {
+  flex-direction: row; gap: 10px; padding: 4px 10px;
+  background: linear-gradient(180deg, rgba(74, 13, 18, .95), rgba(42, 7, 11, .95));
+}
+.table-topline .prize-row { font-size: 12px; }
+
+/* ۸) نوار کنش بالای دست و بیرون از نمد: یک ردیف قابل‌اسکرول برای همهٔ دکمه‌های هم‌نوع */
+.action-bar { width: 100%; display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.action-bar > div:empty { display: none; }
+.table-game .action-bar .bid-panel,
+.table-game .action-bar .discard-panel,
+.table-game .action-bar .trump-panel {
+  flex-wrap: nowrap; justify-content: flex-start; align-items: center; gap: 6px;
+  width: 100%; max-width: 100%; overflow-x: auto; overflow-y: hidden;
+  padding: 2px 2px 6px; -webkit-overflow-scrolling: touch; scrollbar-width: thin;
+}
+.table-game .action-bar button { flex: 0 0 auto; font-size: 13px; padding: 6px 12px; }
+.table-game .action-bar .trump-panel button { width: 64px; height: 64px; font-size: 32px; }
+.table-game .action-bar .discard-text { flex: 0 0 auto; font-size: 13px; }
+
+/* ۵) بنر نوبت: دقیقاً وسط نمد (بدون اسکرول افقی) و دو خطی */
+.felt-game .turn-banner {
+  left: 50%; right: auto; inset-inline-start: auto; transform: translateX(-50%);
+  white-space: normal; text-align: center; max-width: min(88%, 330px);
+  font-size: 18px; line-height: 1.5;
+}
+
+/* کارت‌های وسط میز بالای بادبزن صندلی‌ها می‌مانند و کوچک‌ترند */
+.table-game .felt-game .center { z-index: 3; }
+.table-game .trick { gap: 6px; }
+.table-game .trick .card { width: 46px; height: 70px; }

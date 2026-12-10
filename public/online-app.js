@@ -613,7 +613,6 @@ function render() {
     // Hokm stays fully random — no grouping gap there.
     if (s.game === 'shelem' && prevSuit !== null && card.suit !== prevSuit) {
       el.classList.add('suit-gap');
-      el.style.marginInlineStart = '18px';
     }
     prevSuit = card.suit;
     const offset = idx - (hand.length - 1) / 2;

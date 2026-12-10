@@ -14,17 +14,21 @@
     <button id="menuNewMatch" type="button">🔄 مسابقهٔ جدید</button>
   </div>
 
-  <section class="felt felt-game" id="felt">
-    <div class="felt-watermark" aria-hidden="true">پاسور</div>
+  <div class="table-topline">
     <div class="trump-badge" id="trumpBadge">
       <span class="trump-badge-suit" id="trumpBadgeSuit">؟</span>
       <span class="trump-badge-label">حکم</span>
       <span class="trump-badge-chev">⌄</span>
     </div>
+    <span class="topline-spacer"></span>
     <div class="prize-mini" id="prizeMini">
       <div class="prize-row"><span id="prizeRow1"></span></div>
       <div class="prize-row"><span id="prizeRow2"></span></div>
     </div>
+  </div>
+
+  <section class="felt felt-game" id="felt">
+    <div class="felt-watermark" aria-hidden="true">پاسور</div>
 
     <div class="seat seat-top" id="seat2">
       <div class="seat-cards" id="cards2"></div>
@@ -59,7 +63,6 @@
     <div class="center">
       <div class="deck" id="deck" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="trick" id="trick"></div>
-      <div class="trump-panel" id="trumpPanel"></div>
     </div>
 
     <div class="seat seat-left" id="seat3">
@@ -91,6 +94,9 @@
         <div class="plate-meta"><span class="plate-tricks" id="tricks0"></span></div>
       </div>
       <button class="plate-gift" id="plateGift0" type="button" title="هدیه">🎁</button>
+    </div>
+    <div class="action-bar">
+      <div class="trump-panel" id="trumpPanel"></div>
     </div>
     <div class="hand" id="hand0"></div>
     <div class="hint" id="hint">روی یک ورق بزنید تا انتخاب شود، دوباره روی همان ورق بزنید تا بازی شود.</div>

@@ -173,7 +173,6 @@ function render() {
     });
     if (prevSuit !== null && card.suit !== prevSuit) {
       el.classList.add('suit-gap');
-      el.style.marginInlineStart = '18px';
     }
     prevSuit = card.suit;
     // Hand fan: slight 3D rotation around the hand's center, staggered deal-in.
