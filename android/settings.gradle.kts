@@ -10,5 +10,17 @@ pluginManagement {
     }
 }
 
+// Project dependencies (e.g. aapt2, resolved by the Android Gradle Plugin
+// for resource linking) need repositories too: without this block Gradle
+// reports "Cannot resolve external dependency ... because no repositories
+// are defined" and :app:processDebugResources fails.
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
 rootProject.name = "pasur-shelem-hokm"
 include(":app")
