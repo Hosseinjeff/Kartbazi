@@ -1,26 +1,25 @@
-# Builds the Android app (APK) on GitHub, because the game's own machine has
-# no shell. Download the APK from the run's page:
-#   Actions → «Android APK» → the run → Artifacts → pasur-shelem-hokm-apk
-# The app opens the site the game runs on. To point it at another address,
-# start the workflow by hand (Run workflow) and fill in `site_url`, or change
-# the address inside the app when it cannot reach the server.
-name: Android APK
+name: Build Android APK
+
+# The game itself stays plain HTML/JS with no build step. This workflow wraps
+# the single-file bot-play preview in a throw-away Capacitor Android project,
+# built only on the CI machine, so nothing Android- or npm-related is added
+# to the repository.
+#
+# The APK is a DEBUG build (no signing key exists for Pasoor): it runs the
+# Shelem/Hokm vs-bots preview offline in a WebView. The full online game
+# needs server.js and a deployed server, so the server is NOT bundled.
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
-    paths:
-      - 'android/**'
-      - '.github/workflows/android.yml'
-  pull_request:
-    paths:
-      - 'android/**'
-      - '.github/workflows/android.yml'
-  workflow_dispatch:
-    inputs:
-      site_url:
-        description: 'Site address the app opens (empty keeps the built-in one)'
-        required: false
+
+permissions:
+  contents: read
+
+env:
+  APP_VERSION_NAME: 0.7.2
+  APP_VERSION_CODE: 1
 
 jobs:
   apk:
@@ -28,30 +27,53 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: 17
 
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
+      - name: Regenerate the single-file preview
+        run: |
+          node tools/build-preview.js
+          ls -l pasur-preview-single.html
+
+      - name: Collect the web files
+        run: |
+          mkdir -p "$RUNNER_TEMP/app/www"
+          cp pasur-preview-single.html "$RUNNER_TEMP/app/www/index.html"
+
+      - name: Create the Android project
+        working-directory: ${{ runner.temp }}/app
+        run: |
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "پاسور، شلم، حکم آنلاین" com.pasur.game --web-dir www
+          npx cap add android
+          npx cap sync android
+
+      - name: Set the version
+        working-directory: ${{ runner.temp }}/app/android
+        run: |
+          sed -i "s/versionCode 1/versionCode $APP_VERSION_CODE/" app/build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"$APP_VERSION_NAME\"/" app/build.gradle
+          grep -E "versionCode|versionName" app/build.gradle || true
 
       - name: Build the debug APK
-        working-directory: android
-        shell: bash
-        run: |
-          ARGS=()
-          if [ -n "${{ inputs.site_url }}" ]; then
-            ARGS+=("-PpasurSiteUrl=${{ inputs.site_url }}")
-          fi
-          gradle assembleDebug --no-daemon "${ARGS[@]}"
+        working-directory: ${{ runner.temp }}/app/android
+        run: ./gradlew assembleDebug --no-daemon
 
-      - name: Keep the APK name readable
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk pasur-shelem-hokm.apk
+      - name: Collect the APK
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          cp "$RUNNER_TEMP/app/android/app/build/outputs/apk/debug/app-debug.apk" \
+             "$RUNNER_TEMP/out/Pasoor-preview-$APP_VERSION_NAME-debug.apk"
+          ls -l "$RUNNER_TEMP/out"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: pasur-shelem-hokm-apk
-          path: pasur-shelem-hokm.apk
-          if-no-files-found: error
+          name: pasur-android
+          path: ${{ runner.temp }}/out/*
