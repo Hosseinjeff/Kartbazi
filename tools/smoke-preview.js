@@ -37,6 +37,7 @@ class FakeEl {
   get innerHTML() { return this._innerHTML; }
   appendChild(child) { this.children.push(child); return child; }
   addEventListener(type, fn) { (this._listeners[type] ||= []).push(fn); }
+  setAttribute() {}
   click() { for (const fn of (this._listeners.click || [])) fn(); }
   remove() {}
 }
@@ -148,7 +149,7 @@ for (const key of ['shelem', 'hokm']) {
     }
     const discardPanel = byId.get('discardPanel');
     const confirm = await waitFor(
-      () => discardPanel.children.find((c) => (c.textContent || '').includes('تأیید')),
+      () => discardPanel.children.find((c) => (c.textContent || '').includes('زمین')),
       5000, 'preview discard confirm',
     );
     confirm.click();
