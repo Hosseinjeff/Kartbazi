@@ -67,6 +67,161 @@ export function cardEl(card, { selectable = false, legal = true, selected = fals
   return el;
 }
 
+// Corner controls shared by both bot tables: the hamburger menu on one top
+// corner and the music / settings icons stacked on the other. Every panel
+// starts closed and only a user gesture opens it; closing one panel closes
+// the other, so nothing is ever left covering the table.
+let cornersWired = false;
+export function wireCornerControls({ onNewMatch } = {}) {
+  if (cornersWired) return;
+  cornersWired = true;
+
+  const menuBtn = $('tableMenuBtn');
+  const menu = $('tableMenu');
+  const settingsBtn = $('settingsBtn');
+  const settingsPanel = $('settingsPanel');
+  const musicBtn = $('musicBtn');
+  const musicToggle = $('musicToggle');
+  const sfxToggle = $('sfxToggle');
+
+  const readFlag = (key) => {
+    try {
+      return localStorage.getItem(key) !== 'off';
+    } catch {
+      return true;
+    }
+  };
+  const writeFlag = (key, on) => {
+    try {
+      localStorage.setItem(key, on ? 'on' : 'off');
+    } catch {
+      // storage can be blocked; the switch still works for this session
+    }
+  };
+
+  if (typeof document.addEventListener !== 'function' || !menuBtn) return;
+
+  if (!menu) return;
+
+  const closeMenu = () => {
+    menu.hidden = true;
+    menuBtn.setAttribute('aria-expanded', 'false');
+  };
+  const closeSettings = () => {
+    if (!settingsPanel) return;
+    settingsPanel.hidden = true;
+    if (settingsBtn) settingsBtn.setAttribute('aria-expanded', 'false');
+  };
+
+  menuBtn.addEventListener('click', () => {
+    const open = menu.hidden;
+    closeSettings();
+    menu.hidden = !open;
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  if (settingsBtn && settingsPanel) {
+    settingsBtn.addEventListener('click', () => {
+      const open = settingsPanel.hidden;
+      closeMenu();
+      settingsPanel.hidden = !open;
+      settingsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  }
+
+  const fresh = $('menuNewMatch');
+  if (fresh) fresh.addEventListener('click', () => {
+    closeMenu();
+    if (onNewMatch) onNewMatch();
+  });
+  const home = $('menuHome');
+  if (home) home.addEventListener('click', closeMenu);
+
+  if (musicToggle) musicToggle.checked = readFlag('pasur-music');
+  if (sfxToggle) sfxToggle.checked = readFlag('pasur-sfx');
+
+  const paintMusic = () => {
+    if (!musicBtn) return;
+    const on = musicToggle ? musicToggle.checked : readFlag('pasur-music');
+    musicBtn.textContent = on ? '🎵' : '🔇';
+    musicBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    musicBtn.setAttribute('aria-label', on ? 'خاموش کردن موسیقی' : 'روشن کردن موسیقی');
+  };
+  paintMusic();
+
+  if (musicToggle) {
+    musicToggle.addEventListener('change', () => {
+      writeFlag('pasur-music', musicToggle.checked);
+      paintMusic();
+    });
+  }
+  if (sfxToggle) {
+    sfxToggle.addEventListener('change', () => writeFlag('pasur-sfx', sfxToggle.checked));
+  }
+  if (musicBtn && musicToggle) {
+    musicBtn.addEventListener('click', () => {
+      musicToggle.checked = !musicToggle.checked;
+      writeFlag('pasur-music', musicToggle.checked);
+      paintMusic();
+    });
+  }
+
+  document.addEventListener('click', (ev) => {
+    const target = ev.target;
+    if (!target || typeof target.closest !== 'function') return;
+    if (menu && !menu.hidden && !menu.contains(target) && target !== menuBtn) closeMenu();
+    if (settingsPanel && !settingsPanel.hidden
+      && !settingsPanel.contains(target) && target !== settingsBtn && target !== musicBtn) {
+      closeSettings();
+    }
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Escape') return;
+    closeMenu();
+    closeSettings();
+  });
+}
+
+// Spread the human's cards across the available hand width without hiding
+// the rank corner. Suit breaks are preserved as small extra gaps.
+const spreadHands = new WeakSet();
+export function spreadHandCards(handEl) {
+  const cards = Array.from(handEl.children || []);
+  if (cards.length < 2) return;
+
+  if (!spreadHands.has(handEl) && typeof window !== 'undefined') {
+    spreadHands.add(handEl);
+    let resizeFrame = 0;
+    window.addEventListener('resize', () => {
+      if (resizeFrame) window.cancelAnimationFrame(resizeFrame);
+      resizeFrame = window.requestAnimationFrame(() => {
+        resizeFrame = 0;
+        spreadHandCards(handEl);
+      });
+    }, { passive: true });
+  }
+
+  const viewportWidth = typeof window === 'undefined' ? 360 : window.innerWidth;
+  const fallbackCardWidth = viewportWidth <= 640
+    ? 52
+    : Math.min(72, Math.max(52, viewportWidth * 0.068));
+  const cardWidth = cards[0].offsetWidth || fallbackCardWidth;
+  const handWidth = handEl.clientWidth || Math.max(240, viewportWidth - 24);
+  const gapSize = 6;
+  const suitGapCount = cards.slice(1).filter((card) =>
+    Boolean(card.classList && card.classList.contains && card.classList.contains('suit-gap')),
+  ).length;
+  const step = Math.max(15, (handWidth - 8 - cardWidth - suitGapCount * gapSize) / (cards.length - 1));
+
+  cards.forEach((card, index) => {
+    const suitGap = card.classList && card.classList.contains && card.classList.contains('suit-gap')
+      ? gapSize
+      : 0;
+    card.style.marginInlineStart = index === 0
+      ? '0px'
+      : `${(step + suitGap - cardWidth).toFixed(2)}px`;
+  });
+}
+
 // One played card in the middle of the table, with the player's name
 // under it. `label` is the display name ('شما' or a bot name). The
 // wrapper carries from-<seat> so the arrive animation can glide the card

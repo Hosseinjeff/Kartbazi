@@ -3,7 +3,7 @@
 // Mirrors app.js (Shelem): two-tap card play, trick-collect animation,
 // round/match result overlay. Blue felt distinguishes Hokm from Shelem.
 import { HokmGame, sortHokmHand } from '../src/hokm.js';
-import { cardId, trickWinner } from '../src/shelem.js';
+import { cardId, teamOf, trickWinner } from '../src/shelem.js';
 import { hokmBotMove } from '../src/hokmBot.js';
 import {
   $,
@@ -12,8 +12,10 @@ import {
   SUIT_SYMBOL,
   cardEl,
   faDigits,
+  spreadHandCards,
   sleep,
   trickWhoEl,
+  wireCornerControls,
 } from './table-ui.js';
 
 const SUITS = ['S', 'H', 'D', 'C'];
@@ -49,20 +51,11 @@ function setStatus(text, sticky = false) {
 }
 
 // Hamburger menu (like the video's ☰ top-right): home + new match.
+// The music / settings corner icons are wired alongside it.
 function wireTableMenu() {
   if (menuWired) return;
   menuWired = true;
-  const btn = $('tableMenuBtn');
-  const menu = $('tableMenu');
-  if (!btn || !menu) return;
-  btn.addEventListener('click', () => { menu.hidden = !menu.hidden; });
-  const fresh = $('menuNewMatch');
-  if (fresh) fresh.addEventListener('click', () => {
-    menu.hidden = true;
-    $('newMatchBtn').click();
-  });
-  const home = $('menuHome');
-  if (home) home.addEventListener('click', () => { menu.hidden = true; });
+  wireCornerControls({ onNewMatch: () => startMatch() });
 }
 
 // Free cosmetic gift float on a seat plate (no coins, no economy).
@@ -89,11 +82,13 @@ function render() {
   wireGiftButtons();
   wireTableMenu();
   const s = game.snapshot();
-  // Chips, not sentences (like the video): score, round + tricks.
-  $('scores').textContent =
-    `🏆 ${faDigits(s.matchPoints[0])} – ${faDigits(s.matchPoints[1])}`;
-  $('matchInfo').textContent =
-    `🃏 دست ${faDigits(s.roundNumber)} • 🂠 ${faDigits(s.teamTricks[0])}–${faDigits(s.teamTricks[1])}`;
+  const roundNumber = faDigits(s.roundNumber);
+  const matchTarget = faDigits(7);
+  $('roundInfo').textContent = `${roundNumber} / ${matchTarget}`;
+  $('roundInfo').setAttribute('aria-label', `دست ${roundNumber}؛ هدف مسابقه ${matchTarget} امتیاز`);
+  for (let player = 0; player < 4; player++) {
+    $('matchScore' + player).textContent = `🏆 ${faDigits(s.matchPoints[teamOf(player)])}`;
+  }
   const rulerName = s.ruler === null ? '—' : nameFor(s.ruler);
   // Trump badge on the felt's left edge: suit symbol, or ؟ until chosen.
   $('trumpBadgeSuit').textContent = s.trump ? SUIT_SYMBOL[s.trump] : '؟';
@@ -108,6 +103,9 @@ function render() {
     setTimeout(() => badge.classList.remove('trump-flash'), 1200);
   }
   prevTrump = s.trump;
+  // Trick badge: our team's won tricks as a small badge on the felt.
+  $('trickBadgeNum').textContent = faDigits(s.teamTricks[0]);
+  $('trickBadge').classList.toggle('has-tricks', s.teamTricks[0] > 0);
   // Prize chip under the badge: tricks this round + the ruler.
   $('prizeRow1').textContent =
     `🂠 ${faDigits(s.teamTricks[0])}–${faDigits(s.teamTricks[1])} از ${faDigits(7)}`;
@@ -178,8 +176,8 @@ function render() {
     // Hand fan: slight 3D rotation around the hand's center, staggered deal-in.
     const idx = hand.indexOf(card);
     const offset = idx - (hand.length - 1) / 2;
-    el.style.setProperty('--fan', `${(offset * 1.8).toFixed(1)}deg`);
-    el.style.setProperty('--fany', `${Math.min(offset * offset * 0.5, 18).toFixed(1)}px`);
+    el.style.setProperty('--fan', `${(offset * 1.05).toFixed(1)}deg`);
+    el.style.setProperty('--fany', `${Math.min(offset * offset * 0.22, 9).toFixed(1)}px`);
     if (dealAnim) {
       el.classList.add('deal-in');
       el.style.animationDelay = `${idx * 55}ms`;
@@ -187,6 +185,7 @@ function render() {
     el.addEventListener('click', () => onHumanCardClick(card, inPlay, isLegal));
     handEl.appendChild(el);
   }
+  spreadHandCards(handEl);
   // Shuffle deck: visible only on the deal render, shaking like a real
   // shuffle while the cards fly out; hidden during play (like the video).
   const deck = $('deck');
@@ -206,16 +205,11 @@ function renderTrumpPanel() {
   const panel = $('trumpPanel');
   panel.innerHTML = '';
   if (!(game.phase === 'trumpPick' && game.ruler === 0)) return;
-  const label = document.createElement('span');
-  label.textContent = 'اعلیحضرت حکم چیست؟';
-  panel.appendChild(label);
-  const grid = document.createElement('div');
-  grid.className = 'trump-grid';
-  panel.appendChild(grid);
   for (const suit of SUITS) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = `${SUIT_SYMBOL[suit]}`;
+    btn.setAttribute('aria-label', `حکم ${SUIT_FA[suit]}`);
     if (suit === 'H' || suit === 'D') btn.classList.add('red-suit');
     btn.addEventListener('click', () => {
       try {
@@ -229,7 +223,7 @@ function renderTrumpPanel() {
       render();
       advance();
     });
-    grid.appendChild(btn);
+    panel.appendChild(btn);
   }
 }
 
@@ -389,7 +383,5 @@ function startMatch() {
   render();
   advance();
 }
-
-$('newMatchBtn').addEventListener('click', startMatch);
 
 startMatch();

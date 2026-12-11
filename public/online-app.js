@@ -20,6 +20,7 @@ import {
   SUIT_SYMBOL,
   cardEl,
   rankLabel,
+  spreadHandCards,
   trickWhoEl,
 } from './table-ui.js';
 import { VoiceChat } from './voice.js';
@@ -616,8 +617,8 @@ function render() {
     }
     prevSuit = card.suit;
     const offset = idx - (hand.length - 1) / 2;
-    el.style.setProperty('--fan', `${(offset * 1.8).toFixed(1)}deg`);
-    el.style.setProperty('--fany', `${Math.min(offset * offset * 0.5, 18).toFixed(1)}px`);
+    el.style.setProperty('--fan', `${(offset * 1.05).toFixed(1)}deg`);
+    el.style.setProperty('--fany', `${Math.min(offset * offset * 0.22, 9).toFixed(1)}px`);
     if (dealAnim) {
       el.classList.add('deal-in');
       el.style.animationDelay = `${idx * 55}ms`;
@@ -625,6 +626,7 @@ function render() {
     el.addEventListener('click', () => onHumanCardClick(card, inDiscard, inPlay, isLegal));
     handEl.appendChild(el);
   });
+  spreadHandCards(handEl);
   dealAnim = false;
 
   renderBidPanel();
@@ -819,7 +821,7 @@ function renderBidPanel() {
   for (const amount of state.legalBid) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.textContent = amount === 165 ? 'شلم! ۱۶۵' : `پیشنهاد ${amount}`;
+    btn.textContent = amount === 165 ? 'شلم ۱۶۵' : String(amount);
     if (amount === 165) btn.classList.add('primary');
     btn.addEventListener('click', () => sendAction({ type: 'bid', amount }));
     panel.appendChild(btn);
@@ -831,11 +833,12 @@ function renderDiscardPanel() {
   panel.innerHTML = '';
   if (!state.canDiscard) return;
   const label = document.createElement('span');
-  label.textContent = `۴ ورق برای زمین انتخاب کنید (${discardSelection.size} از ۴) — امتیاز ورق‌های زمین به تیم شما می‌رسد.`;
+  label.className = 'discard-count';
+  label.textContent = `${faNum(discardSelection.size)} / ${faNum(4)}`;
   panel.appendChild(label);
   const btn = document.createElement('button');
   btn.type = 'button';
-  btn.textContent = 'تأیید دور ریختن';
+  btn.textContent = 'زمین';
   btn.classList.add('primary');
   btn.disabled = discardSelection.size !== 4;
   btn.addEventListener('click', () => {
@@ -847,42 +850,31 @@ function renderDiscardPanel() {
   panel.appendChild(btn);
 }
 
-// Trump pick: FULL overlay titled «اعلیحضرت حکم چیست؟» with 4 large
-// gold suit buttons in a 2x2 grid (the small inline trumpPanel stays
-// in the DOM for compatibility but is left empty).
+// Trump pick lives in the compact action bar above the hand: four suit
+// buttons in one row. The full-screen overlay stays hidden (kept in the
+// DOM only so older markup keeps working) and nothing is printed when the
+// human may not pick trump right now.
 function renderTrumpPanel() {
+  const bar = $('trumpPanel');
   const overlay = $('trumpPickOverlay');
-  const grid = $('trumpPickGrid');
-  const inline = $('trumpPanel');
-  if (inline) inline.innerHTML = '';
-  if (!overlay || !grid) return;
-  if (!state.canPickTrump) {
-    if (trumpPickVisible) {
-      overlay.hidden = true;
-      trumpPickVisible = false;
-    }
-    return;
+  if (overlay && !overlay.hidden) {
+    overlay.hidden = true;
+    trumpPickVisible = false;
   }
-  if (!trumpPickVisible) {
-    grid.innerHTML = '';
-    for (const suit of SUITS) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      if (suit === 'H' || suit === 'D') btn.classList.add('red-suit');
-      const sym = document.createElement('span');
-      sym.textContent = SUIT_SYMBOL[suit];
-      btn.appendChild(sym);
-      const label = document.createElement('small');
-      label.textContent = SUIT_FA[suit];
-      btn.appendChild(label);
-      btn.addEventListener('click', () => {
-        trumpPickPending = true;
-        sendAction({ type: 'trump', suit });
-      });
-      grid.appendChild(btn);
-    }
-    overlay.hidden = false;
-    trumpPickVisible = true;
+  if (!bar) return;
+  bar.innerHTML = '';
+  if (!state.canPickTrump) return;
+  for (const suit of SUITS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.setAttribute('aria-label', `حکم ${SUIT_FA[suit]}`);
+    btn.textContent = SUIT_SYMBOL[suit];
+    if (suit === 'H' || suit === 'D') btn.classList.add('red-suit');
+    btn.addEventListener('click', () => {
+      trumpPickPending = true;
+      sendAction({ type: 'trump', suit });
+    });
+    bar.appendChild(btn);
   }
 }
 
@@ -1027,6 +1019,8 @@ function closeAllPanels() {
   closeStickerDrawer();
   closeGiftDrawer();
   closePlayerActions();
+  closeSettingsPanel();
+  closeSocialPanel();
 }
 
 function openChatPack() {
@@ -1036,6 +1030,7 @@ function openChatPack() {
   }
   closeStickerDrawer();
   closeGiftDrawer();
+  closeSettingsPanel();
   renderChatPackTabs();
   $('chatPackModal').hidden = false;
 }
@@ -1081,6 +1076,8 @@ function openStickerDrawer() {
   }
   closeChatPack();
   closeGiftDrawer();
+  closeSettingsPanel();
+  closeSocialPanel();
   renderStickers();
   $('stickerBackdrop').hidden = false;
   $('stickerDrawer').hidden = false;
@@ -1143,6 +1140,8 @@ function openGiftDrawer(targetSeat = null) {
   pendingGiftTarget = targetSeat;
   closeChatPack();
   closeStickerDrawer();
+  closeSettingsPanel();
+  closeSocialPanel();
   renderGiftTabs();
   $('giftBackdrop').hidden = false;
   $('giftDrawer').hidden = false;
@@ -1460,8 +1459,131 @@ for (let d = 0; d < 4; d++) {
   });
 }
 
+// -- corner icon controls: chat panel, music + settings ----------------------
+function closeSettingsPanel() {
+  const panel = $('settingsPanel');
+  const btn = $('settingsBtn');
+  if (panel) panel.hidden = true;
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+  closeTableMenu();
+}
+
+function closeTableMenu() {
+  const menu = $('tableMenu');
+  const btn = $('tableMenuBtn');
+  if (menu) menu.hidden = true;
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+function openTableMenu() {
+  const menu = $('tableMenu');
+  const btn = $('tableMenuBtn');
+  if (!menu) return;
+  closeAllPanels();
+  menu.hidden = false;
+  if (btn) btn.setAttribute('aria-expanded', 'true');
+}
+
+function openSocialPanel() {
+  const panel = $('socialPanel');
+  const btn = $('chatPanelBtn');
+  if (!panel) return;
+  closeAllPanels();
+  panel.hidden = false;
+  if (btn) btn.setAttribute('aria-expanded', 'true');
+}
+
+function closeSocialPanel() {
+  const panel = $('socialPanel');
+  const btn = $('chatPanelBtn');
+  if (panel) panel.hidden = true;
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+function readFlag(key) {
+  try {
+    return localStorage.getItem(key) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+function writeFlag(key, on) {
+  try {
+    localStorage.setItem(key, on ? 'on' : 'off');
+  } catch {
+    // storage blocked; the switch still applies to this session
+  }
+}
+
+function paintMusicButton() {
+  const btn = $('musicBtn');
+  const toggle = $('musicToggle');
+  if (!btn) return;
+  const on = toggle ? toggle.checked : readFlag('pasur-music');
+  btn.textContent = on ? '🎵' : '🔇';
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  btn.setAttribute('aria-label', on ? 'خاموش کردن موسیقی' : 'روشن کردن موسیقی');
+}
+
+function wireCornerControls() {
+  const musicToggle = $('musicToggle');
+  const sfxToggle = $('sfxToggle');
+  if (musicToggle) musicToggle.checked = readFlag('pasur-music');
+  if (sfxToggle) sfxToggle.checked = readFlag('pasur-sfx');
+  paintMusicButton();
+
+  const settingsBtn = $('settingsBtn');
+  const settingsPanel = $('settingsPanel');
+  if (settingsBtn && settingsPanel) {
+    settingsBtn.addEventListener('click', () => {
+      const open = settingsPanel.hidden;
+      closeAllPanels();
+      settingsPanel.hidden = !open;
+      settingsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  }
+  const menuBtn = $('tableMenuBtn');
+  if (menuBtn) menuBtn.addEventListener('click', openTableMenu);
+  const musicBtn = $('musicBtn');
+  if (musicBtn && musicToggle) {
+    musicBtn.addEventListener('click', () => {
+      musicToggle.checked = !musicToggle.checked;
+      writeFlag('pasur-music', musicToggle.checked);
+      paintMusicButton();
+    });
+  }
+  if (musicToggle) {
+    musicToggle.addEventListener('change', () => {
+      writeFlag('pasur-music', musicToggle.checked);
+      paintMusicButton();
+    });
+  }
+  if (sfxToggle) {
+    sfxToggle.addEventListener('change', () => writeFlag('pasur-sfx', sfxToggle.checked));
+  }
+  document.addEventListener('click', (ev) => {
+    const target = ev.target;
+    if (!target || typeof target.closest !== 'function') return;
+    const settingsPanel = $('settingsPanel');
+    if (settingsPanel && !settingsPanel.hidden
+      && !settingsPanel.contains(target) && target !== settingsBtn && target !== musicBtn) {
+      closeSettingsPanel();
+    }
+    const menu = $('tableMenu');
+    const menuBtn = $('tableMenuBtn');
+    if (menu && !menu.hidden && !menu.contains(target) && target !== menuBtn) closeTableMenu();
+  });
+}
+wireCornerControls();
+
 // -- side-panel buttons ---------------------------------------------------
-$('chatPackBtn').addEventListener('click', openChatPack);
+const chatPanelBtn = $('chatPanelBtn');
+if (chatPanelBtn) chatPanelBtn.addEventListener('click', openSocialPanel);
+const socialCloseBtn = $('socialClose');
+if (socialCloseBtn) socialCloseBtn.addEventListener('click', closeSocialPanel);
+const chatPackBtn = $('chatPackBtn');
+if (chatPackBtn) chatPackBtn.addEventListener('click', openChatPack);
 $('chatPackClose').addEventListener('click', closeChatPack);
 $('chatPackModal').addEventListener('click', (ev) => {
   if (ev.target === $('chatPackModal')) closeChatPack();

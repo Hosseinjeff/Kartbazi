@@ -272,15 +272,19 @@ body {
   60% { transform: rotate(-2deg) translate(-2px, -2px); }
 }
 
-/* کارت‌های وسط میز: کمی خوابیده با شیب سه‌بعدی */
-.trick { display: flex; gap: 10px; min-height: 96px; align-items: center; perspective: 700px; }
-.trick .card { cursor: default; width: 52px; height: 78px; }
-.trick .card .card-center .pip { font-size: 24px; }
-.trick .card.ace .card-center .pip { font-size: 30px; }
-.trick > div:nth-child(1) .card { transform: perspective(500px) rotateX(10deg) rotate(-6deg); }
-.trick > div:nth-child(2) .card { transform: perspective(500px) rotateX(10deg) rotate(4deg); }
-.trick > div:nth-child(3) .card { transform: perspective(500px) rotateX(10deg) rotate(-2deg); }
-.trick > div:nth-child(4) .card { transform: perspective(500px) rotateX(10deg) rotate(5deg); }
+/* کارت‌های وسط میز: بزرگ، وسط نمد، هر کدام با نام بازیکن زیرش */
+.trick {
+  display: flex; flex-wrap: wrap; gap: clamp(9px, 2.4vw, 18px);
+  min-height: clamp(104px, 17vh, 172px);
+  align-items: center; justify-content: center; perspective: 700px;
+}
+.trick .card { cursor: default; width: clamp(48px, 11vw, 78px); height: clamp(72px, 16.5vw, 114px); }
+.trick .card .card-center .pip { font-size: clamp(22px, 4.4vw, 34px); }
+.trick .card.ace .card-center .pip { font-size: clamp(26px, 5.6vw, 42px); }
+.trick > div:nth-child(1) .card { transform: rotate(-2deg); }
+.trick > div:nth-child(2) .card { transform: rotate(1.5deg); }
+.trick > div:nth-child(3) .card { transform: rotate(-1deg); }
+.trick > div:nth-child(4) .card { transform: rotate(2deg); }
 /* تازه‌ترین کارت از سمت صندلی خودش روی میز فرود می‌آید (نه هنگام جمع‌کردن دست).
    صندلی ۱ در چیدمان راست‌به‌چپ سمت چپ میز است و صندلی ۳ سمت راست — مثل جمع‌کردن. */
 .trick:not(.collecting) > div:last-child .card { animation: playLand .45s ease backwards; }
@@ -289,8 +293,8 @@ body {
 .trick:not(.collecting) > div:last-child.from-2 .card { --arrive-x: 0px; --arrive-y: -70px; }
 .trick:not(.collecting) > div:last-child.from-3 .card { --arrive-x: 70px; --arrive-y: 0px; }
 @keyframes playLand {
-  from { transform: perspective(500px) translate(var(--arrive-x, 0px), var(--arrive-y, -30px)) rotateX(55deg) rotate(-10deg) scale(.92); opacity: .5; }
-  to { transform: perspective(500px) translateY(0) rotateX(10deg) rotate(-3deg) scale(1); opacity: 1; }
+  from { transform: translate(var(--arrive-x, 0px), var(--arrive-y, -30px)) rotate(-10deg) scale(.9); opacity: .5; }
+  to { transform: translateY(0) rotate(-2deg) scale(1); opacity: 1; }
 }
 /* جمع‌کردن دست: کارت‌ها به سمت تیم برنده سر می‌خورند و کوچک می‌شوند —
    پایین/بالا برای تیم ما (صندلی ۰ و ۲)، چپ/راست برای تیم حریف.
@@ -307,7 +311,14 @@ body {
 @keyframes collectUp { to { transform: translateY(-240px) scale(.3) rotate(-20deg); opacity: 0; } }
 @keyframes collectRight { to { transform: translateX(260px) scale(.3) rotate(20deg); opacity: 0; } }
 @keyframes collectLeft { to { transform: translateX(-260px) scale(.3) rotate(-20deg); opacity: 0; } }
-.trick .trick-who { text-align: center; font-size: 12px; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
+/* نام بازیکن، زیر کارت خودش و در یک خط خوانا */
+.trick .trick-who {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  width: clamp(52px, 11vw, 78px); text-align: center;
+  font-size: clamp(9px, 2.4vw, 12px); line-height: 1.2;
+  color: rgba(255, 247, 223, .82); text-shadow: 0 1px 3px rgba(0, 0, 0, .8);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 
 .trump {
   font-size: 17px; background: linear-gradient(180deg, rgba(0,0,0,.5), rgba(0,0,0,.4));
@@ -1538,3 +1549,385 @@ select#createMode { min-width: 120px; }
 /* ۲۲) بادبزن صندلی بالا ۲۶ پیکسل پایین‌تر می‌آید تا کامل داخل نمد بنشیند
    (پلاک همان صندلی جایش نمی‌خورد؛ بین بادبزن و پلاک ۱۲۰ پیکسل جا هست) */
 .table-game .seat-top .seat-cards { margin-top: 26px; }
+
+
+
+/* --- یادداشت تحویل عمومی پروژه --- */
+.handoff-entry {
+  color: rgba(245, 245, 245, .72); font-size: 12px; text-decoration: underline;
+  text-decoration-color: rgba(212, 175, 55, .55); text-underline-offset: 3px;
+}
+.handoff-entry:hover, .handoff-entry:focus-visible { color: #ffe98a; }
+.handoff-page { max-width: 920px; min-height: 100dvh; padding: 18px 14px calc(24px + env(safe-area-inset-bottom, 0px)); }
+.handoff-toolbar { display: flex; justify-content: flex-start; margin-bottom: 14px; }
+.handoff-document {
+  padding: clamp(18px, 4vw, 36px); border: 1px solid rgba(212, 175, 55, .52);
+  border-radius: 18px; background: linear-gradient(180deg, rgba(74, 13, 18, .9), rgba(30, 7, 10, .94));
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .42); line-height: 1.9; overflow-wrap: anywhere;
+}
+.handoff-document h1, .handoff-document h2, .handoff-document h3 { color: #ffe98a; line-height: 1.5; }
+.handoff-document h1 { margin: 0 0 18px; font-size: clamp(25px, 5vw, 34px); }
+.handoff-document h2 { margin: 30px 0 10px; font-size: 21px; }
+.handoff-document h3 { margin: 22px 0 8px; font-size: 17px; }
+.handoff-document p { margin: 10px 0; }
+.handoff-document ul, .handoff-document ol { padding-inline-start: 26px; margin: 8px 0 16px; }
+.handoff-document li { margin: 5px 0; }
+.handoff-document code {
+  direction: ltr; unicode-bidi: isolate; display: inline-block; padding: 0 5px;
+  border-radius: 5px; color: #ffe98a; background: rgba(0, 0, 0, .3); font: .92em ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.handoff-document a { color: #ffe98a; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.handoff-document a:focus-visible, .handoff-toolbar a:focus-visible { outline: 2px solid #ffe98a; outline-offset: 3px; }
+.handoff-state { text-align: center; color: rgba(245, 245, 245, .78); }
+@media (max-width: 520px) {
+  .handoff-page { padding-inline: 10px; }
+  .handoff-document { border-radius: 14px; }
+}
+
+
+
+/* میز تمرینی تمام‌صفحه؛ نمد از لبه تا لبه، کنترل‌ها روی گوشه‌ها */
+.game-page {
+  width: 100%; height: 100vh; height: 100dvh; min-height: 0;
+  overflow: hidden; overscroll-behavior: none;
+}
+.table-game {
+  position: relative; width: 100%; max-width: none;
+  height: 100vh; height: 100dvh; min-height: 0;
+  margin: 0; padding: 0; overflow: hidden;
+}
+.table-game .table-topline {
+  position: absolute; inset-block-start: env(safe-area-inset-top, 0px); inset-inline: 6px;
+  z-index: 10; width: auto; height: 42px; margin: 0; padding-inline: 2px;
+  gap: 6px; pointer-events: none;
+}
+.table-game .table-topline > * { pointer-events: auto; }
+.table-game .table-topline .corner-round {
+  display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center;
+  min-width: 54px; min-height: 32px; padding: 4px 8px;
+  border: 1px solid rgba(212, 175, 55, .65); border-radius: 999px;
+  background: rgba(25, 5, 8, .88); color: #ffe98a;
+  font-size: 12px; font-weight: bold; white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .45);
+}
+.table-game .table-menu { top: calc(env(safe-area-inset-top, 0px) + 48px); left: 8px; right: auto; }
+.table-game .felt-game {
+  width: 100%; max-width: none; height: 100%; min-height: 0; flex: 1 1 0;
+  margin: 0; padding: calc(50px + env(safe-area-inset-top, 0px)) 8px calc(8px + env(safe-area-inset-bottom, 0px));
+  border-radius: 0; overflow: hidden; justify-content: space-between; gap: 0;
+}
+.table-game .felt-game::before { inset: 8px; border-radius: 28px; }
+.table-game .felt-game::after { inset: 14px; border-radius: 22px; }
+.table-game .felt-game .seat-top { top: auto; margin: 0; flex: 0 0 auto; }
+.table-game .felt-game .seat-top .seat-cards {
+  min-height: 34px; height: 34px; max-height: 34px; margin-top: 0;
+}
+.table-game .felt-game .center { flex: 1 1 auto; min-height: 0; width: 100%; }
+.table-game .felt-game .seat-bottom { width: 100%; margin: 0; flex: 0 0 auto; }
+.table-game .felt-game .seat-bottom .plate { margin-inline: auto; }
+.table-game .felt-game .seat-bottom .action-bar { margin-top: 4px; }
+.table-game .felt-game .seat-bottom .hand { margin-top: 6px; }
+.table-game .felt-game .seat-right,
+.table-game .felt-game .seat-left { bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+.table-game .plate-match-score { font-size: 10px; line-height: 1; white-space: nowrap; }
+.table-game .game-sr-status {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%);
+  white-space: nowrap; border: 0;
+}
+@media (max-width: 560px) {
+  .table-game .table-topline { inset-inline: 4px; height: 38px; gap: 4px; }
+  .table-game .table-topline .corner-round { min-width: 48px; min-height: 30px; padding: 3px 6px; font-size: 11px; }
+  .table-game .table-topline .trump-badge { padding: 4px 7px; gap: 4px; }
+  .table-game .table-topline .prize-mini { gap: 5px; padding: 4px 6px; }
+  .table-game .table-topline .prize-row { font-size: 10px; }
+  .table-game .table-topline .table-menu-btn { width: 36px; height: 36px; min-width: 36px; font-size: 17px; }
+  .table-game .felt-game {
+    padding: calc(44px + env(safe-area-inset-top, 0px)) 4px calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+  .table-game .seat-right .plate-meta,
+  .table-game .seat-left .plate-meta { gap: 3px; font-size: 10px; }
+  .table-game .seat-right .plate-match-score,
+  .table-game .seat-left .plate-match-score { font-size: 9px; }
+}
+
+
+
+/* Player hand: full-width, single-row fan; the plate remains above it. */
+.table-game .seat-bottom .hand {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: flex-end;
+  align-self: stretch;
+  width: 100%;
+  max-width: 100%;
+  gap: 0;
+  min-height: clamp(96px, 10vw, 126px);
+  padding: 18px 4px 5px;
+  overflow: visible;
+  isolation: isolate;
+}
+.table-game .hand .card {
+  position: relative;
+  flex: 0 0 auto;
+  width: clamp(52px, 6.8vw, 72px);
+  height: clamp(76px, 9.8vw, 104px);
+  margin-inline-start: 0;
+  transform: rotate(var(--fan, 0deg)) translateY(var(--fany, 0px));
+  transform-origin: 50% 130%;
+}
+.table-game .hand .card.selected {
+  z-index: 20;
+  transform: rotate(var(--fan, 0deg)) translateY(-20px);
+}
+.table-game .hand .card.legal:hover {
+  z-index: 21;
+  transform: rotate(var(--fan, 0deg)) translateY(-15px) scale(1.06);
+}
+
+
+.table-game .seat-bottom .hand { position: relative; z-index: 2; }
+
+
+
+/* Corner icon controls. In the RTL top line the ☰ menu sits at the physical
+   left end; the music and settings icons stack on the opposite top corner.
+   Every panel starts closed, so the felt is never covered by one. */
+.table-game .corner-cluster {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 50px);
+  right: 6px;
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.table-game .corner-icon {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  padding: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #7a0d12, #4a0a10);
+  border: 2px solid #d4af37;
+  color: #ffe98a;
+  font-size: 18px;
+  line-height: 1;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, .5);
+  cursor: pointer;
+}
+.table-game .corner-icon:hover { filter: brightness(1.08); }
+.table-game .corner-icon[aria-pressed="false"] { color: #c9a6ac; border-color: rgba(212, 175, 55, .6); }
+.table-game .corner-icon:focus-visible,
+.table-game .table-menu-btn:focus-visible {
+  outline: 2px solid #fff1af;
+  outline-offset: 2px;
+}
+.table-game .table-menu-btn { border-radius: 50%; }
+
+/* Settings sheet: opens beside its icon, never over the hand or the trick */
+.table-game .corner-panel {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 50px);
+  right: 52px;
+  z-index: 12;
+  min-width: 168px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  background: linear-gradient(180deg, rgba(74, 13, 18, .97), rgba(42, 7, 11, .97));
+  border: 2px solid #d4af37;
+  border-radius: 14px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .6);
+}
+.table-game .corner-panel[hidden] { display: none; }
+.table-game .corner-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #ffe98a;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+}
+.table-game .corner-switch input { width: 17px; height: 17px; accent-color: #d4af37; }
+.table-game .corner-panel-action {
+  display: block;
+  width: 100%;
+  padding: 7px 9px;
+  border-radius: 9px;
+  border: 1px solid rgba(212, 175, 55, .55);
+  background: rgba(0, 0, 0, .35);
+  color: #ffe98a;
+  font: inherit;
+  font-size: 13px;
+  font-weight: bold;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.table-game .corner-panel-action:hover { background: rgba(212, 175, 55, .18); }
+
+@media (max-width: 560px) {
+  .table-game .corner-cluster {
+    top: calc(env(safe-area-inset-top, 0px) + 42px);
+    right: 4px;
+    gap: 5px;
+  }
+  .table-game .corner-icon { width: 34px; height: 34px; min-width: 34px; font-size: 15px; }
+  .table-game .corner-panel {
+    top: calc(env(safe-area-inset-top, 0px) + 42px);
+    right: 42px;
+    min-width: 148px;
+    padding: 8px 9px;
+  }
+  .table-game .corner-switch,
+  .table-game .corner-panel-action { font-size: 12px; }
+}
+
+
+
+/* Trump capsule: one large suit symbol in its own capsule on the felt's side,
+   with the same gold wing the reference shows. No sentence text. */
+.table-game .trump-capsule {
+  position: absolute;
+  top: calc(50% - 30px);
+  right: 6px;
+  z-index: 5;
+  width: 54px;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #8b1016, #5d0a0f);
+  border: 2px solid #d4af37;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 220, 150, .3);
+}
+.table-game .trump-capsule .trump-badge-suit {
+  font-size: 28px;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, .7);
+}
+.table-game .trump-capsule.has-trump {
+  box-shadow: 0 5px 14px rgba(0, 0, 0, .55), 0 0 18px rgba(255, 213, 74, .55);
+}
+.table-game .trump-capsule.trump-flash { animation: trumpFlash 1.1s ease; }
+
+.table-game .trick-badge {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .55);
+  border: 1px solid rgba(212, 175, 55, .55);
+  color: #ffe98a;
+  font-size: 13px;
+  font-weight: bold;
+}
+.table-game .trick-badge .trick-badge-card { font-size: 14px; }
+.table-game .trick-badge.has-tricks { box-shadow: 0 0 12px rgba(255, 213, 74, .35); }
+
+@media (max-width: 560px) {
+  .table-game .trump-capsule {
+    top: calc(50% - 24px);
+    right: 3px;
+    width: 44px;
+    height: 44px;
+  }
+  .table-game .trump-capsule .trump-badge-suit { font-size: 23px; }
+  .table-game .trick-badge {
+    bottom: 4px;
+    left: 4px;
+    font-size: 11px;
+    padding: 2px 8px;
+  }
+  .table-game .trick-badge .trick-badge-card { font-size: 12px; }
+}
+
+
+/* --- Compact action bar: one horizontal strip above the hand, short buttons
+   that scroll sideways, nothing printed when the human has no choice --- */
+.table-game .action-bar {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 100%;
+  margin: 6px 0 0;
+  padding: 2px 2px 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.table-game .action-bar::-webkit-scrollbar { display: none; }
+.table-game .action-bar > div:empty { display: none; }
+.table-game .action-bar button {
+  flex: 0 0 auto;
+  min-width: 46px;
+  padding: 6px 11px;
+  font-size: 13px;
+  font-weight: bold;
+  line-height: 1.1;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+.table-game .action-bar .discard-count {
+  flex: 0 0 auto;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .45);
+  border: 1px solid rgba(212, 175, 55, .5);
+  color: #ffe98a;
+  font-size: 12px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+/* Trump pick inside the bar: four suit buttons in a single row */
+.table-game .action-bar .trump-panel {
+  position: static;
+  inset: auto;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  width: auto;
+  max-width: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.table-game .action-bar .trump-panel::-webkit-scrollbar { display: none; }
+.table-game .action-bar .trump-panel button {
+  width: 46px;
+  height: 46px;
+  min-width: 46px;
+  padding: 0;
+  font-size: 24px;
+  border-radius: 12px;
+}
+@media (max-width: 420px) {
+  .table-game .action-bar button { padding: 5px 9px; font-size: 12px; }
+  .table-game .action-bar .trump-panel button { width: 40px; height: 40px; min-width: 40px; font-size: 21px; }
+}

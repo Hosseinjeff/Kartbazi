@@ -6,7 +6,7 @@
 <title>شلم — پاسور، شلم، حکم آنلاین</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="game-page">
 <main class="table table-game">
   <div class="table-menu" id="tableMenu" hidden>
     <a href="index.html" id="menuHome">🏠 بازگشت به خانه</a>
@@ -14,22 +14,31 @@
   </div>
 
   <div class="table-topline">
-    <div class="trump-badge" id="trumpBadge">
-      <span class="trump-badge-suit" id="trumpBadgeSuit">؟</span>
-      <span class="trump-badge-label">حکم</span>
-      <span class="trump-badge-chev">⌄</span>
-    </div>
     <span class="topline-spacer"></span>
     <div class="prize-mini" id="prizeMini">
       <div class="prize-row"><span id="prizeRow1"></span></div>
       <div class="prize-row"><span id="prizeRow2"></span></div>
     </div>
-    <button class="table-menu-btn" id="tableMenuBtn" type="button" aria-label="منو">☰</button>
+    <span class="corner-round" id="roundInfo" aria-label="شمارهٔ دست و امتیاز هدف"></span>
+    <button class="table-menu-btn" id="tableMenuBtn" type="button" aria-label="منو" aria-expanded="false">☰</button>
+  </div>
+
+  <div class="corner-cluster" id="cornerRail">
+    <button class="corner-icon" id="musicBtn" type="button" aria-label="خاموش کردن موسیقی" aria-pressed="true">🎵</button>
+    <button class="corner-icon" id="settingsBtn" type="button" aria-label="تنظیمات" aria-expanded="false">⚙️</button>
+  </div>
+  <div class="corner-panel" id="settingsPanel" hidden>
+    <label class="corner-switch"><input type="checkbox" id="musicToggle" checked> موسیقی</label>
+    <label class="corner-switch"><input type="checkbox" id="sfxToggle" checked> صداهای بازی</label>
   </div>
 
   <section class="felt felt-game" id="felt">
-    <div class="felt-watermark" aria-hidden="true">پاسور</div>
-
+    <div class="trump-capsule" id="trumpBadge" aria-label="حکم">
+      <span class="trump-badge-suit" id="trumpBadgeSuit">؟</span>
+    </div>
+    <div class="trick-badge" id="trickBadge" aria-label="دست‌های بردهٔ تیم شما">
+      <span class="trick-badge-card" aria-hidden="true">🂠</span><span id="trickBadgeNum">۰</span>
+    </div>
     <div class="seat seat-top" id="seat2">
       <div class="seat-cards" id="cards2"></div>
       <div class="plate">
@@ -39,7 +48,7 @@
         </div>
         <div class="plate-lines">
           <div class="seat-name" id="seatName2">بات ۲ 🤝</div>
-          <div class="plate-meta"><span class="plate-tricks" id="tricks2"></span></div>
+          <div class="plate-meta"><span class="plate-tricks" id="tricks2"></span><span class="plate-match-score" id="matchScore2" aria-label="امتیاز مسابقهٔ تیم شما"></span></div>
         </div>
         <button class="plate-gift" id="plateGift2" type="button" title="هدیه">🎁</button>
       </div>
@@ -54,7 +63,7 @@
         </div>
         <div class="plate-lines">
           <div class="seat-name" id="seatName1">بات ۱</div>
-          <div class="plate-meta"><span class="plate-tricks" id="tricks1"></span></div>
+          <div class="plate-meta"><span class="plate-tricks" id="tricks1"></span><span class="plate-match-score" id="matchScore1" aria-label="امتیاز مسابقهٔ تیم حریف"></span></div>
         </div>
         <button class="plate-gift" id="plateGift1" type="button" title="هدیه">🎁</button>
       </div>
@@ -74,16 +83,12 @@
         </div>
         <div class="plate-lines">
           <div class="seat-name" id="seatName3">بات ۳</div>
-          <div class="plate-meta"><span class="plate-tricks" id="tricks3"></span></div>
+          <div class="plate-meta"><span class="plate-tricks" id="tricks3"></span><span class="plate-match-score" id="matchScore3" aria-label="امتیاز مسابقهٔ تیم حریف"></span></div>
         </div>
         <button class="plate-gift" id="plateGift3" type="button" title="هدیه">🎁</button>
       </div>
     </div>
-  </section>
-
-  <div id="status" class="turn-banner"></div>
-
-  <div class="seat seat-bottom" id="seat0">
+    <div class="seat seat-bottom" id="seat0">
     <div class="plate plate-self">
       <div class="plate-avatar-wrap">
         <div class="plate-avatar">ش</div>
@@ -91,7 +96,7 @@
       </div>
       <div class="plate-lines">
         <div class="seat-name" id="seatName0">شما</div>
-        <div class="plate-meta"><span class="plate-tricks" id="tricks0"></span></div>
+        <div class="plate-meta"><span class="plate-tricks" id="tricks0"></span><span class="plate-match-score" id="matchScore0" aria-label="امتیاز مسابقهٔ تیم شما"></span></div>
       </div>
       <button class="plate-gift" id="plateGift0" type="button" title="هدیه">🎁</button>
     </div>
@@ -100,19 +105,14 @@
       <div class="discard-panel" id="discardPanel"></div>
     </div>
     <div class="hand" id="hand0"></div>
-    <div class="hint" id="hint">روی یک ورق بزنید تا انتخاب شود، دوباره روی همان ورق بزنید تا بازی شود.</div>
-  </div>
+    </div>
+    <div id="status" class="game-sr-status" aria-live="polite"></div>
+  </section>
 
   <div class="overlay hidden" id="overlay">
     <div class="overlay-card" id="overlayCard"></div>
   </div>
 
-  <footer class="footer">
-    <span class="chip" id="scores"></span>
-    <span class="chip" id="matchInfo"></span>
-    <button id="newMatchBtn" type="button">مسابقهٔ جدید</button>
-    <a class="home-link" href="index.html">← انتخاب بازی</a>
-  </footer>
 </main>
 <script type="module" src="app.js"></script>
 </body>

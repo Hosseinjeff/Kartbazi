@@ -8,8 +8,10 @@ import {
   SUIT_SYMBOL,
   cardEl,
   faDigits,
+  spreadHandCards,
   sleep,
   trickWhoEl,
+  wireCornerControls,
 } from './table-ui.js';
 
 let game = new ShelemGame();
@@ -39,20 +41,11 @@ function setStatus(text, sticky = false) {
 }
 
 // Hamburger menu (like the video's ☰ top-right): home + new match.
+// The music / settings corner icons are wired alongside it.
 function wireTableMenu() {
   if (menuWired) return;
   menuWired = true;
-  const btn = $('tableMenuBtn');
-  const menu = $('tableMenu');
-  if (!btn || !menu) return;
-  btn.addEventListener('click', () => { menu.hidden = !menu.hidden; });
-  const fresh = $('menuNewMatch');
-  if (fresh) fresh.addEventListener('click', () => {
-    menu.hidden = true;
-    $('newMatchBtn').click();
-  });
-  const home = $('menuHome');
-  if (home) home.addEventListener('click', () => { menu.hidden = true; });
+  wireCornerControls({ onNewMatch: () => startMatch() });
 }
 
 // Free cosmetic gift float on a seat plate (no coins, no economy).
@@ -79,11 +72,13 @@ function render() {
   wireGiftButtons();
   wireTableMenu();
   const s = game.snapshot();
-  // Chips, not sentences (like the video): score, hand + target.
-  $('scores').textContent =
-    `🏆 ${faDigits(s.matchScores[0])} – ${faDigits(s.matchScores[1])}`;
-  $('matchInfo').textContent =
-    `🃏 دست ${faDigits(s.handNumber)} • 🎯 ${faDigits(115)}`;
+  const handNumber = faDigits(s.handNumber);
+  const matchTarget = faDigits(115);
+  $('roundInfo').textContent = `${handNumber} / ${matchTarget}`;
+  $('roundInfo').setAttribute('aria-label', `دست ${handNumber}؛ هدف مسابقه ${matchTarget} امتیاز`);
+  for (let player = 0; player < 4; player++) {
+    $('matchScore' + player).textContent = `🏆 ${faDigits(s.matchScores[teamOf(player)])}`;
+  }
   // Trump badge on the felt's left edge: suit symbol, or ؟ until the
   // first lead sets it.
   $('trumpBadgeSuit').textContent = s.trump ? SUIT_SYMBOL[s.trump] : '؟';
@@ -98,6 +93,9 @@ function render() {
     setTimeout(() => badge.classList.remove('trump-flash'), 1200);
   }
   prevTrump = s.trump;
+  // Trick badge: our team's won tricks as a small badge on the felt.
+  $('trickBadgeNum').textContent = faDigits(s.tricksWon[0] + s.tricksWon[2]);
+  $('trickBadge').classList.toggle('has-tricks', (s.tricksWon[0] + s.tricksWon[2]) > 0);
   // Prize chip under the badge: the bid at stake + our team's tricks.
   $('prizeRow1').textContent = s.currentBid !== null
     ? `🪙 ${faDigits(s.currentBid)}`
@@ -168,8 +166,8 @@ function render() {
     // Hand fan: slight 3D rotation around the hand's center, staggered deal-in.
     const idx = hand.indexOf(card);
     const offset = idx - (hand.length - 1) / 2;
-    el.style.setProperty('--fan', `${(offset * 1.8).toFixed(1)}deg`);
-    el.style.setProperty('--fany', `${Math.min(offset * offset * 0.5, 18).toFixed(1)}px`);
+    el.style.setProperty('--fan', `${(offset * 1.05).toFixed(1)}deg`);
+    el.style.setProperty('--fany', `${Math.min(offset * offset * 0.22, 9).toFixed(1)}px`);
     if (dealAnim) {
       el.classList.add('deal-in');
       el.style.animationDelay = `${idx * 55}ms`;
@@ -177,6 +175,7 @@ function render() {
     el.addEventListener('click', () => onHumanCardClick(card, inDiscard, inPlay, isLegal));
     handEl.appendChild(el);
   }
+  spreadHandCards(handEl);
   // Shuffle deck: visible only on the deal render, shaking like a real
   // shuffle while the cards fly out; hidden during play (like the video).
   const deck = $('deck');
@@ -209,7 +208,7 @@ function renderBidPanel() {
   for (const amount of options) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.textContent = amount === 165 ? 'شلم! ۱۶۵' : `پیشنهاد ${amount}`;
+    btn.textContent = amount === 165 ? 'شلم ۱۶۵' : String(amount);
     if (amount === 165) btn.classList.add('primary');
     btn.addEventListener('click', () => {
       game.bid(0, amount);
@@ -224,11 +223,12 @@ function renderDiscardPanel() {
   panel.innerHTML = '';
   if (!(game.phase === 'discard' && game.bidder === 0)) return;
   const label = document.createElement('span');
-  label.textContent = `۴ ورق برای زمین انتخاب کنید (${discardSelection.size} از ۴) — امتیاز ورق‌های زمین به تیم شما می‌رسد.`;
+  label.className = 'discard-count';
+  label.textContent = `${faDigits(discardSelection.size)} / ${faDigits(4)}`;
   panel.appendChild(label);
   const btn = document.createElement('button');
   btn.type = 'button';
-  btn.textContent = 'تأیید دور ریختن';
+  btn.textContent = 'زمین';
   btn.classList.add('primary');
   btn.disabled = discardSelection.size !== 4;
   btn.addEventListener('click', () => {
@@ -444,7 +444,5 @@ function startMatch() {
   render();
   advance();
 }
-
-$('newMatchBtn').addEventListener('click', startMatch);
 
 startMatch();

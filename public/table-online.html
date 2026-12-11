@@ -22,9 +22,9 @@
   <section class="felt felt-game" id="felt">
     <div class="felt-watermark" aria-hidden="true">پاسور</div>
 
-    <!-- نشان حکم (بالا-چپ) + چیپ جایزهٔ میز -->
-    <div class="trump-badge" id="trumpBadge" hidden>
-      <span class="trump-suit" id="trumpBadgeSuit"></span><span>حکم</span>
+    <!-- نشان حکم: یک خال بزرگ در کپسول خودش روی لبهٔ نمد -->
+    <div class="trump-capsule" id="trumpBadge" hidden aria-label="حکم">
+      <span class="trump-badge-suit" id="trumpBadgeSuit"></span>
     </div>
     <div class="prize-chip collapsed" id="prizePanel" hidden>
       <button class="prize-chip-head" id="prizeToggle" type="button">
@@ -37,11 +37,25 @@
       </div>
     </div>
 
-    <!-- دکمه‌های ابزار بالای میز -->
-    <div class="table-tools">
-      <button id="chatPackBtn" type="button" title="بسته چت">💬</button>
-      <button id="stickerBtn" type="button" title="شکلک">😊</button>
-      <button id="giftBtn" type="button" title="هدیه">🎁</button>
+    <!-- دکمه‌های آیکنی گوشه: چت، شکلک، هدیه، موسیقی و تنظیمات (راست-بالا) -->
+    <div class="table-tools" id="cornerRail">
+      <button id="chatPanelBtn" type="button" title="گفتگو و صدا" aria-label="گفتگو و صدا" aria-expanded="false">💬</button>
+      <button id="stickerBtn" type="button" title="شکلک" aria-label="شکلک">😊</button>
+      <button id="giftBtn" type="button" title="هدیه" aria-label="هدیه">🎁</button>
+      <button id="musicBtn" type="button" title="موسیقی" aria-label="خاموش کردن موسیقی" aria-pressed="true">🎵</button>
+      <button id="settingsBtn" type="button" title="تنظیمات" aria-label="تنظیمات" aria-expanded="false">⚙️</button>
+    </div>
+
+    <!-- منو در گوشهٔ مقابل (چپ-بالا)، بالای نشان حکم -->
+    <button class="table-menu-btn" id="tableMenuBtn" type="button" aria-label="منو" aria-expanded="false">☰</button>
+    <div class="table-menu online-menu" id="tableMenu" hidden>
+      <a href="lobby.html" id="menuLobby">🏛️ میزهای آنلاین</a>
+      <button id="leaveBtn" type="button">🚪 ترک میز</button>
+    </div>
+
+    <div class="corner-panel" id="settingsPanel" hidden>
+      <label class="corner-switch"><input type="checkbox" id="musicToggle" checked> موسیقی</label>
+      <label class="corner-switch"><input type="checkbox" id="sfxToggle" checked> صداهای بازی</label>
     </div>
 
     <!-- بنر نوبت شما -->
@@ -88,9 +102,6 @@
       <div class="deck" id="deck" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="trick" id="trick"></div>
       <div class="trump" id="trump"></div>
-      <div class="bid-panel" id="bidPanel"></div>
-      <div class="discard-panel" id="discardPanel"></div>
-      <div class="trump-panel" id="trumpPanel"></div>
     </div>
 
     <div class="seat seat-left" id="seat3">
@@ -124,6 +135,11 @@
         </div>
         <div class="seat-info" id="info0"></div>
       </div>
+      <div class="action-bar">
+        <div class="bid-panel" id="bidPanel"></div>
+        <div class="discard-panel" id="discardPanel"></div>
+        <div class="trump-panel" id="trumpPanel"></div>
+      </div>
       <div class="hand" id="hand0"></div>
       <div class="hint" id="hint">روی یک ورق بزنید تا انتخاب شود، دوباره روی همان ورق بزنید تا بازی شود.</div>
     </div>
@@ -138,7 +154,12 @@
     </div>
   </section>
 
-  <section class="social" id="socialPanel" aria-label="گفتگو و صدا">
+  <section class="social" id="socialPanel" aria-label="گفتگو و صدا" hidden>
+    <div class="social-head">
+      <span>گفتگو و صدا</span>
+      <button id="chatPackBtn" type="button" title="بسته چت">💬 بسته چت</button>
+      <button id="socialClose" type="button" title="بستن" aria-label="بستن">✕</button>
+    </div>
     <div class="chat-log" id="chatLog" aria-live="polite"></div>
     <div class="chat-row">
       <input id="chatInput" type="text" maxlength="200" placeholder="به میز پیام بده…" autocomplete="off">
@@ -238,8 +259,6 @@
   </div>
 
   <footer class="footer">
-    <button id="leaveBtn" type="button">ترک میز</button>
-    <a class="home-link" href="lobby.html">← میزهای آنلاین</a>
     <span class="note" id="roomNote"></span>
   </footer>
 </main>
