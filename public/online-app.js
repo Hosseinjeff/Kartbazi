@@ -146,7 +146,6 @@ let prevStatus = null; // for the waiting -> playing countdown
 let countdownRunning = false;
 let trumpPickPending = false; // I just picked a trump: flash the suit
 let trumpPickVisible = false;
-let turnBannerOn = false;
 let giftTab = 'کلاسیک';
 let chatTab = 'عمومی';
 let giftCatalogKey = '';
@@ -503,7 +502,7 @@ function render() {
       : 'حکم هنوز مشخص نشده است';
     if (s.currentBid !== null && s.currentBid !== undefined) {
       const bidderName = s.highestBidder === mySeat ? 'شما' : s.players[s.highestBidder]?.name;
-      $('trump').textContent += ` — بالاترین پیشنهاد: ${s.currentBid} (${bidderName})`;
+      $('trump').textContent += ` · بالاترین پیشنهاد: ${faNum(s.currentBid)} (${bidderName})`;
     }
   } else {
     $('scores').textContent =
@@ -636,6 +635,7 @@ function renderTrumpBadge() {
   if (!badge) return;
   if (state.trump) {
     badge.hidden = false;
+    badge.setAttribute('aria-label', `حکم ${SUIT_FA[state.trump]}`);
     const suitEl = $('trumpBadgeSuit');
     if (suitEl) suitEl.textContent = SUIT_SYMBOL[state.trump];
   } else {
@@ -663,20 +663,7 @@ function renderPrize() {
 
 function renderTurnBanner(activePlayer) {
   const banner = $('turnBanner');
-  if (!banner) return;
-  const myTurn = activePlayer === mySeat
-    && (state.phase === 'playing' || state.phase === 'bidding' || state.phase === 'trumpPick');
-  if (myTurn && !turnBannerOn) {
-    turnBannerOn = true;
-    banner.hidden = false;
-    banner.classList.remove('show');
-    void banner.offsetWidth; // restart the fade animation
-    banner.classList.add('show');
-  } else if (!myTurn && turnBannerOn) {
-    turnBannerOn = false;
-    banner.hidden = true;
-    banner.classList.remove('show');
-  }
+  if (banner) banner.hidden = activePlayer !== mySeat;
 }
 
 function renderTrickCounter() {
@@ -955,7 +942,8 @@ function onHumanCardClick(card, inDiscard, inPlay, isLegal) {
 // seat's avatar fills the remaining time, and the status line says what the
 // human has to do. Against bots there is no deadline and no ring.
 function updateCountdowns() {
-  const statusEl = $('status');
+  const statusEl = $('statusMessage');
+  const timerEl = $('statusTimer');
   let text = errorText || baseStatus;
   const now = performance.now() + clockOffset;
   const myTurn = state && state.currentPlayer === mySeat;
@@ -964,8 +952,9 @@ function updateCountdowns() {
     secs = Math.max(0, Math.ceil((state.turnDeadline - now) / 1000));
   }
   if (secs !== null && !errorText) text = myPrompt() || text;
-  const status = secs === null ? text : `${text} — ${faNum(secs)} ثانیه مانده`;
-  if (statusEl && statusEl.textContent !== status) statusEl.textContent = status;
+  const timer = secs === null ? '' : `${faNum(secs)} ثانیه مانده`;
+  if (statusEl.textContent !== text) statusEl.textContent = text;
+  if (timerEl.textContent !== timer) timerEl.textContent = timer;
 
   // Ring on the acting seat when a human owes a move (there is a deadline);
   // bots have no deadline, so no ring ever appears for them.
@@ -1075,12 +1064,18 @@ function openStickerDrawer() {
   renderStickers();
   $('stickerBackdrop').hidden = false;
   $('stickerDrawer').hidden = false;
+  $('stickerBtn').setAttribute('aria-expanded', 'true');
+  $('stickerClose').focus({ preventScroll: true });
 }
 function closeStickerDrawer() {
   const d = $('stickerDrawer');
   const b = $('stickerBackdrop');
+  const btn = $('stickerBtn');
+  const restoreFocus = d?.contains(document.activeElement);
   if (d) d.hidden = true;
   if (b) b.hidden = true;
+  btn?.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) btn?.focus({ preventScroll: true });
 }
 
 function renderStickers() {
@@ -1537,25 +1532,32 @@ function openTableMenu() {
   const menu = $('tableMenu');
   const btn = $('tableMenuBtn');
   if (!menu) return;
+  const open = menu.hidden;
   closeAllPanels();
-  menu.hidden = false;
-  if (btn) btn.setAttribute('aria-expanded', 'true');
+  menu.hidden = !open;
+  if (btn) btn.setAttribute('aria-expanded', String(open));
 }
 
 function openSocialPanel() {
   const panel = $('socialPanel');
   const btn = $('chatPanelBtn');
   if (!panel) return;
+  const open = panel.hidden;
   closeAllPanels();
-  panel.hidden = false;
-  if (btn) btn.setAttribute('aria-expanded', 'true');
+  if (open) {
+    panel.hidden = false;
+    btn?.setAttribute('aria-expanded', 'true');
+    $('socialClose').focus({ preventScroll: true });
+  }
 }
 
 function closeSocialPanel() {
   const panel = $('socialPanel');
   const btn = $('chatPanelBtn');
+  const restoreFocus = panel?.contains(document.activeElement);
   if (panel) panel.hidden = true;
-  if (btn) btn.setAttribute('aria-expanded', 'false');
+  btn?.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) btn?.focus({ preventScroll: true });
 }
 
 function wireCornerControls() {
@@ -1614,10 +1616,10 @@ $('giftBtn').addEventListener('click', () => openGiftDrawer(null));
 $('giftClose').addEventListener('click', closeGiftDrawer);
 $('giftClose2').addEventListener('click', closeGiftDrawer);
 $('giftBackdrop').addEventListener('click', closeGiftDrawer);
-$('prizeToggle').addEventListener('click', () => {
-  const panel = $('prizePanel');
-  panel.classList.toggle('collapsed');
-  $('prizeChevron').textContent = panel.classList.contains('collapsed') ? '▾' : '▴';
+$('prizeToggle').addEventListener('click', (event) => {
+  const collapsed = $('prizePanel').classList.toggle('collapsed');
+  event.currentTarget.setAttribute('aria-expanded', String(!collapsed));
+  $('prizeChevron').textContent = collapsed ? '▾' : '▴';
 });
 
 // -- per-player actions modal ---------------------------------------------

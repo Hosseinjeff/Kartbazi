@@ -13,6 +13,18 @@ const appearanceGroups = {
   face: { title: 'روی ورق', choices: cardFaces, fallback: 'classic' },
   back: { title: 'پشت ورق', choices: cardBacks, fallback: 'equipped' },
   difficulty: { title: 'سختی بازی با بات‌ها', choices: practiceLevels, fallback: 'normal' },
+  motion: { title: 'جلوه‌های میز', choices: { on: 'روشن', off: 'خاموش' }, fallback: 'on' },
+};
+
+const sceneDetails = {
+  felt: '<i class="scene-card"></i><i class="scene-card"></i><i class="scene-card"></i>' +
+    '<i class="scene-sheen"></i>',
+  tea: '<i class="tea-tray"></i><i class="tea-pot"></i><i class="tea-stream"></i>' +
+    '<i class="tea-glass tea-glass--second"></i><i class="tea-glass"></i>' +
+    '<i class="tea-drop"></i><i class="tea-spill"></i>' +
+    '<i class="tea-steam"></i><i class="tea-steam"></i>',
+  tabriz: '<i class="rug-stitch"></i><i class="rug-stitch"></i><i class="rug-stitch"></i>',
+  isfahan: '<i class="rug-blossom"></i><i class="rug-blossom"></i><i class="rug-blossom"></i>',
 };
 
 export function readAppearance() {
@@ -46,6 +58,37 @@ export function appearanceChoice(field, value, label, tag = 'label') {
 export function mountAppearance(opener, { practice = false } = {}) {
   const values = readAppearance();
   const inputs = new Map();
+  const board = document.getElementById('felt');
+  const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let scene;
+  let replay;
+  let pendingScene = false;
+
+  function canPlayScene() {
+    return board && values.motion === 'on' && !reducedMotion?.matches;
+  }
+  function clearScene() {
+    scene?.remove();
+    scene = null;
+  }
+  function playScene() {
+    clearScene();
+    if (!canPlayScene() || document.visibilityState === 'hidden') return;
+    scene = document.createElement('div');
+    scene.className = 'table-scene';
+    scene.dataset.scene = values.surface;
+    scene.setAttribute('aria-hidden', 'true');
+    scene.innerHTML = sceneDetails[values.surface];
+    scene.addEventListener('animationend', (event) => {
+      if (event.target === scene) clearScene();
+    });
+    board.appendChild(scene);
+  }
+  function updateMotionSupport() {
+    if (replay) replay.hidden = !canPlayScene();
+    if (!canPlayScene()) clearScene();
+  }
+
   function paint() {
     const { surface, face, back } = values;
     if (document.body) {
@@ -54,11 +97,16 @@ export function mountAppearance(opener, { practice = false } = {}) {
     for (const [field, group] of inputs) {
       for (const input of group) input.checked = input.value === values[field];
     }
+    updateMotionSupport();
   }
   function set(field, value) {
     const group = appearanceGroups[field];
     if (!group || !Object.hasOwn(group.choices, value)) return;
     values[field] = value;
+    if (field === 'surface' || field === 'motion') {
+      clearScene();
+      pendingScene = true;
+    }
     paint();
     try {
       localStorage.setItem(appearanceKey, JSON.stringify(values));
@@ -86,6 +134,7 @@ export function mountAppearance(opener, { practice = false } = {}) {
 
     for (const [field, group] of Object.entries(appearanceGroups)) {
       if (field === 'difficulty' && !practice) continue;
+      if (field === 'motion' && !board) continue;
       const fieldset = document.createElement('fieldset');
       fieldset.className = 'appearance-options';
       const legend = document.createElement('legend');
@@ -111,11 +160,31 @@ export function mountAppearance(opener, { practice = false } = {}) {
       fieldset.appendChild(options);
       dialog.appendChild(fieldset);
     }
+    if (board) {
+      replay = document.createElement('button');
+      replay.type = 'button';
+      replay.className = 'club-button club-secondary scene-replay';
+      replay.textContent = 'نمایش جلوهٔ میز';
+      replay.addEventListener('click', () => {
+        pendingScene = true;
+        dialog.close();
+      });
+      dialog.appendChild(replay);
+      dialog.addEventListener('close', () => {
+        if (pendingScene) playScene();
+        pendingScene = false;
+      });
+      updateMotionSupport();
+    }
     document.body.appendChild(dialog);
     opener.addEventListener('click', () => {
       if (!dialog.open) dialog.showModal();
     });
   }
 
+  if (board) {
+    reducedMotion?.addEventListener?.('change', updateMotionSupport);
+    playScene();
+  }
   return { values, set };
 }

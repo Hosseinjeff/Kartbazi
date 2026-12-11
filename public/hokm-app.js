@@ -37,12 +37,9 @@ let giftWired = false; // plate gift buttons are wired once
 let menuWired = false; // hamburger menu is wired once
 let prevTrump = null; // tracks trump so the badge can flash when it is set
 
-// Turn banner (like the video's gold «نوبت شماست!»): sticky while it is
-// the human's turn, otherwise a short transient note that fades away.
-// No sentences are kept on screen — numbers live in chips.
 function setStatus(text, sticky = false) {
   const el = $('status');
-  el.textContent = text;
+  if (el.textContent !== text) el.textContent = text;
   if (statusTimer) { clearTimeout(statusTimer); statusTimer = null; }
   if (!sticky && text) {
     const shown = text;
@@ -57,7 +54,12 @@ function setStatus(text, sticky = false) {
 function wireTableMenu() {
   if (menuWired) return;
   menuWired = true;
-  wireCornerControls({ onNewMatch: () => startMatch() });
+  wireCornerControls({
+    onNewMatch: () => {
+      const finished = game.phase === 'matchDone';
+      if (finished || globalThis.confirm?.('مسابقهٔ فعلی پایان یابد و مسابقهٔ تازه شروع شود؟') !== false) startMatch();
+    },
+  });
 }
 
 // Free cosmetic gift float on a seat plate (no coins, no economy).
@@ -86,11 +88,10 @@ function render() {
   const s = game.snapshot();
   const roundNumber = faDigits(s.roundNumber);
   const matchTarget = faDigits(7);
-  $('roundInfo').textContent = `${roundNumber} / ${matchTarget}`;
+  $('roundInfo').textContent = `دست ${roundNumber} · هدف ${matchTarget}`;
+  const score = $('matchSummary');
+  if (score) score.textContent = `امتیاز · شما ${faDigits(s.matchPoints[0])}، حریف ${faDigits(s.matchPoints[1])}`;
   $('roundInfo').setAttribute('aria-label', `دست ${roundNumber}؛ هدف مسابقه ${matchTarget} امتیاز`);
-  for (let player = 0; player < 4; player++) {
-    $('matchScore' + player).textContent = `🏆 ${faDigits(s.matchPoints[teamOf(player)])}`;
-  }
   const rulerName = s.ruler === null ? '—' : nameFor(s.ruler);
   // Trump badge on the felt's left edge: suit symbol, or ؟ until chosen.
   $('trumpBadgeSuit').textContent = s.trump ? SUIT_SYMBOL[s.trump] : '؟';
@@ -105,13 +106,9 @@ function render() {
     setTimeout(() => badge.classList.remove('trump-flash'), 1200);
   }
   prevTrump = s.trump;
-  // Trick badge: our team's won tricks as a small badge on the felt.
-  $('trickBadgeNum').textContent = faDigits(s.teamTricks[0]);
-  $('trickBadge').classList.toggle('has-tricks', s.teamTricks[0] > 0);
-  // Prize chip under the badge: tricks this round + the ruler.
   $('prizeRow1').textContent =
-    `🂠 ${faDigits(s.teamTricks[0])}–${faDigits(s.teamTricks[1])} از ${faDigits(7)}`;
-  $('prizeRow2').textContent = `👑 ${rulerName}`;
+    `دست‌ها · شما ${faDigits(s.teamTricks[0])}، حریف ${faDigits(s.teamTricks[1])}`;
+  $('prizeRow2').textContent = `حاکم · ${rulerName}`;
 
   // Ruler crown on the ruler's seat name (icon only, no sentence).
   for (const p of [0, 1, 2, 3]) {
@@ -291,6 +288,7 @@ function showRoundResult() {
   });
   $('overlayCard').appendChild(btn);
   $('overlay').classList.remove('hidden');
+  $('overlayCard').focus?.();
 }
 
 // Main driver: performs bot moves with a short pause, and waits for the
@@ -304,6 +302,7 @@ async function advance() {
     if (pendingCollect) {
       const pc = pendingCollect;
       pendingCollect = null;
+      setStatus('جمع کردن ورق‌های دست…', true);
       showTrickCollect(pc);
       await sleep(950);
       if (myRun !== runId) return;
@@ -316,6 +315,7 @@ async function advance() {
         setStatus('حکم را انتخاب کنید!', true);
         return; // wait for the human's trump pick
       }
+      setStatus(`${nameFor(ruler)} حکم را انتخاب می‌کند.`, true);
       await sleep(800);
       if (myRun !== runId) return;
       const move = hokmBotMove(game, ruler, practiceLevel);
@@ -329,6 +329,7 @@ async function advance() {
         setStatus('نوبت شماست!', true);
         return; // wait for the human's click
       }
+      setStatus(`نوبت ${nameFor(player)}`, true);
       await sleep(800);
       if (myRun !== runId) return;
       const move = hokmBotMove(game, player, practiceLevel);

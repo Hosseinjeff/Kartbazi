@@ -28,12 +28,9 @@ let giftWired = false; // plate gift buttons are wired once
 let menuWired = false; // hamburger menu is wired once
 let prevTrump = null; // tracks trump so the badge can flash when it is set
 
-// Turn banner (like the video's gold «نوبت شماست!»): sticky while it is
-// the human's turn, otherwise a short transient note that fades away.
-// No sentences are kept on screen — numbers live in chips.
 function setStatus(text, sticky = false) {
   const el = $('status');
-  el.textContent = text;
+  if (el.textContent !== text) el.textContent = text;
   if (statusTimer) { clearTimeout(statusTimer); statusTimer = null; }
   if (!sticky && text) {
     const shown = text;
@@ -48,7 +45,12 @@ function setStatus(text, sticky = false) {
 function wireTableMenu() {
   if (menuWired) return;
   menuWired = true;
-  wireCornerControls({ onNewMatch: () => startMatch() });
+  wireCornerControls({
+    onNewMatch: () => {
+      const finished = game.phase === 'matchDone';
+      if (finished || globalThis.confirm?.('مسابقهٔ فعلی پایان یابد و مسابقهٔ تازه شروع شود؟') !== false) startMatch();
+    },
+  });
 }
 
 // Free cosmetic gift float on a seat plate (no coins, no economy).
@@ -77,11 +79,10 @@ function render() {
   const s = game.snapshot();
   const handNumber = faDigits(s.handNumber);
   const matchTarget = faDigits(115);
-  $('roundInfo').textContent = `${handNumber} / ${matchTarget}`;
+  $('roundInfo').textContent = `دست ${handNumber} · هدف ${matchTarget}`;
+  const score = $('matchSummary');
+  if (score) score.textContent = `امتیاز · شما ${faDigits(s.matchScores[0])}، حریف ${faDigits(s.matchScores[1])}`;
   $('roundInfo').setAttribute('aria-label', `دست ${handNumber}؛ هدف مسابقه ${matchTarget} امتیاز`);
-  for (let player = 0; player < 4; player++) {
-    $('matchScore' + player).textContent = `🏆 ${faDigits(s.matchScores[teamOf(player)])}`;
-  }
   // Trump badge on the felt's left edge: suit symbol, or ؟ until the
   // first lead sets it.
   $('trumpBadgeSuit').textContent = s.trump ? SUIT_SYMBOL[s.trump] : '؟';
@@ -96,15 +97,11 @@ function render() {
     setTimeout(() => badge.classList.remove('trump-flash'), 1200);
   }
   prevTrump = s.trump;
-  // Trick badge: our team's won tricks as a small badge on the felt.
-  $('trickBadgeNum').textContent = faDigits(s.tricksWon[0] + s.tricksWon[2]);
-  $('trickBadge').classList.toggle('has-tricks', (s.tricksWon[0] + s.tricksWon[2]) > 0);
-  // Prize chip under the badge: the bid at stake + our team's tricks.
   $('prizeRow1').textContent = s.currentBid !== null
-    ? `🪙 ${faDigits(s.currentBid)}`
-    : '🪙 —';
+    ? `پیشنهاد · ${faDigits(s.currentBid)}`
+    : 'پیشنهاد · —';
   $('prizeRow2').textContent =
-    `🂠 ${faDigits(s.tricksWon[0] + s.tricksWon[2])}`;
+    `دست‌ها · شما ${faDigits(s.tricksWon[0] + s.tricksWon[2])}، حریف ${faDigits(s.tricksWon[1] + s.tricksWon[3])}`;
 
   // Bot seats: card backs + tricks-won chip.
   for (const p of [1, 2, 3]) {
@@ -300,6 +297,7 @@ function showHandResult() {
   });
   $('overlayCard').appendChild(btn);
   $('overlay').classList.remove('hidden');
+  $('overlayCard').focus?.();
 }
 
 // Main driver: performs bot moves with a short pause, and waits for the
@@ -313,6 +311,7 @@ async function advance() {
     if (pendingCollect) {
       const pc = pendingCollect;
       pendingCollect = null;
+      setStatus('جمع کردن ورق‌های دست…', true);
       showTrickCollect(pc);
       await sleep(950);
       if (myRun !== runId) return;
@@ -325,6 +324,7 @@ async function advance() {
         setStatus('نوبت پیشنهاد شماست!', true);
         return; // wait for the human's click
       }
+      setStatus(`نوبت پیشنهاد ${BOT_NAMES[player]}`, true);
       await sleep(700);
       if (myRun !== runId) return;
       const move = botMove(game, player, practiceLevel);
@@ -347,6 +347,7 @@ async function advance() {
         render();
         return; // wait for the human's discard
       }
+      setStatus(`${BOT_NAMES[bidder]} ورق‌های زمین را برمی‌دارد.`, true);
       await sleep(700);
       if (myRun !== runId) return;
       game.takeKitty(bidder);
@@ -367,9 +368,10 @@ async function advance() {
       const player = game.currentPlayer();
       if (player === 0) {
         // First lead sets the trump — the 🎯 hints it; the badge shows it.
-        setStatus(game.trump === null ? 'نوبت شماست! 🎯' : 'نوبت شماست!', true);
+        setStatus(game.trump === null ? 'نوبت شماست؛ اولین ورق، خال حکم را تعیین می‌کند.' : 'نوبت شماست!', true);
         return; // wait for the human's click
       }
+      setStatus(`نوبت ${BOT_NAMES[player]}`, true);
       await sleep(800);
       if (myRun !== runId) return;
       const move = botMove(game, player, practiceLevel);

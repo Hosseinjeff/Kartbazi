@@ -2,8 +2,8 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>میز آنلاین — پاسور، شلم، حکم آنلاین</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>میز آنلاین — کارت‌بازی</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="table.css">
 <link rel="stylesheet" href="kartbazi.css">
@@ -11,60 +11,57 @@
 <body class="game-page online-game">
 <main class="table">
   <header class="topbar">
-    <h1><a class="table-brand" href="lobby.html">✦ کارت‌بازی</a></h1>
-    <p class="tagline" id="gameTagline">میز آنلاین</p>
-    <span class="mode-badge" id="modeBadge"></span>
-    <div class="scores" id="scores"></div>
-    <div class="match" id="matchInfo"></div>
-  </header>
-
-  <div id="status" class="status" role="status">در حال اتصال به میز…</div>
-
-  <section class="felt felt-game" id="felt">
-    <div class="felt-watermark" aria-hidden="true">پاسور</div>
-
-    <!-- نشان حکم: یک خال بزرگ در کپسول خودش روی لبهٔ نمد -->
-    <div class="trump-capsule" id="trumpBadge" hidden aria-label="حکم">
-      <span class="trump-badge-suit" id="trumpBadgeSuit"></span>
-    </div>
-    <div class="prize-chip collapsed" id="prizePanel" hidden>
-      <button class="prize-chip-head" id="prizeToggle" type="button">
-        <span>🎁 جایزهٔ میز</span><span id="prizeChevron">▾</span>
-      </button>
-      <div class="prize-chip-body" id="prizeBody">
-        <div>جایزهٔ میز: <b id="prizePot">—</b></div>
-        <div>حق میز (۱۰٪): <b id="prizeRake">—</b></div>
-        <div>برنده می‌برد: <b id="prizePayout">—</b></div>
+    <div class="table-toolbar">
+      <h1><a class="table-brand" href="lobby.html">✦ کارت‌بازی</a></h1>
+      <div class="table-tools" id="cornerRail" role="group" aria-label="کنترل‌های میز">
+        <button id="chatPanelBtn" type="button" title="گفتگو و صدا" aria-label="گفتگو و صدا" aria-controls="socialPanel" aria-expanded="false">💬</button>
+        <button id="stickerBtn" type="button" title="شکلک" aria-label="شکلک" aria-controls="stickerDrawer" aria-expanded="false">😊</button>
+        <button id="giftBtn" type="button" title="هدیه" aria-label="هدیه" aria-controls="giftDrawer">🎁</button>
+        <button id="musicBtn" type="button" aria-label="خاموش کردن موسیقی" aria-pressed="true">🎵</button>
+        <button id="settingsBtn" type="button" aria-label="تنظیمات" aria-controls="settingsPanel" aria-expanded="false">⚙️</button>
+        <button class="table-menu-btn" id="tableMenuBtn" type="button" aria-label="منوی میز" aria-controls="tableMenu" aria-expanded="false">☰</button>
+      </div>
+      <div class="table-menu online-menu" id="tableMenu" hidden>
+        <a href="lobby.html" id="menuLobby">میزهای آنلاین</a>
+        <button id="leaveBtn" type="button">ترک میز</button>
+      </div>
+      <div class="corner-panel" id="settingsPanel" hidden>
+        <button class="corner-panel-action" id="appearanceBtn" type="button">ظاهر میز و ورق</button>
+        <label class="corner-switch"><input type="checkbox" id="musicToggle" checked> موسیقی</label>
+        <label class="corner-switch"><input type="checkbox" id="sfxToggle" checked> صداهای بازی</label>
       </div>
     </div>
-
-    <!-- دکمه‌های آیکنی گوشه: چت، شکلک، هدیه، موسیقی و تنظیمات (راست-بالا) -->
-    <div class="table-tools" id="cornerRail">
-      <button id="chatPanelBtn" type="button" title="گفتگو و صدا" aria-label="گفتگو و صدا" aria-expanded="false">💬</button>
-      <button id="stickerBtn" type="button" title="شکلک" aria-label="شکلک">😊</button>
-      <button id="giftBtn" type="button" title="هدیه" aria-label="هدیه">🎁</button>
-      <button id="musicBtn" type="button" title="موسیقی" aria-label="خاموش کردن موسیقی" aria-pressed="true">🎵</button>
-      <button id="settingsBtn" type="button" title="تنظیمات" aria-label="تنظیمات" aria-expanded="false">⚙️</button>
+    <div class="table-meta">
+      <span class="tagline" id="gameTagline">میز آنلاین</span>
+      <span class="mode-badge" id="modeBadge"></span>
+      <span class="scores" id="scores"></span>
+      <span class="match" id="matchInfo"></span>
+      <span class="trump" id="trump"></span>
+      <div class="prize-chip collapsed" id="prizePanel" hidden>
+        <button class="prize-chip-head" id="prizeToggle" type="button" aria-controls="prizeBody" aria-expanded="false">
+          <span>جایزهٔ میز</span><span id="prizeChevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="prize-chip-body" id="prizeBody">
+          <div>جایزهٔ میز: <b id="prizePot">—</b></div>
+          <div>حق میز (۱۰٪): <b id="prizeRake">—</b></div>
+          <div>برنده می‌برد: <b id="prizePayout">—</b></div>
+        </div>
+      </div>
     </div>
+  </header>
 
-    <!-- منو در گوشهٔ مقابل (چپ-بالا)، بالای نشان حکم -->
-    <button class="table-menu-btn" id="tableMenuBtn" type="button" aria-label="منو" aria-expanded="false">☰</button>
-    <div class="table-menu online-menu" id="tableMenu" hidden>
-      <a href="lobby.html" id="menuLobby">🏛️ میزهای آنلاین</a>
-      <button id="leaveBtn" type="button">🚪 ترک میز</button>
+  <div id="status" class="status">
+    <span id="statusMessage" role="status">در حال اتصال به میز…</span>
+    <span id="statusTimer" role="timer"></span>
+  </div>
+
+  <section class="felt felt-game" id="felt">
+    <div class="trump-capsule" id="trumpBadge" hidden aria-label="حکم">
+      <span class="trump-label">حکم</span>
+      <span class="trump-badge-suit" id="trumpBadgeSuit"></span>
     </div>
-
-    <div class="corner-panel" id="settingsPanel" hidden>
-    <button class="corner-panel-action" id="appearanceBtn" type="button">ظاهر میز و ورق</button>
-      <label class="corner-switch"><input type="checkbox" id="musicToggle" checked> موسیقی</label>
-      <label class="corner-switch"><input type="checkbox" id="sfxToggle" checked> صداهای بازی</label>
-    </div>
-
-    <!-- بنر نوبت شما -->
-    <div class="turn-banner" id="turnBanner" hidden>نوبت شماست!</div>
-    <!-- شمارندهٔ دست‌های برده (پایین-چپ داخل نمد) -->
     <div class="trick-counter" id="trickCounter" hidden>
-      <span class="trick-counter-card">🂠</span><span id="trickCounterNum">۰</span>
+      <span>دست‌های شما</span><span id="trickCounterNum">۰</span>
     </div>
 
     <div class="seat seat-top" id="seat2">
@@ -103,7 +100,6 @@
     <div class="center">
       <div class="deck" id="deck" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="trick" id="trick"></div>
-      <div class="trump" id="trump"></div>
     </div>
 
     <div class="seat seat-left" id="seat3">
@@ -137,6 +133,7 @@
         </div>
         <div class="seat-info" id="info0"></div>
       </div>
+      <div class="turn-banner" id="turnBanner" aria-hidden="true" hidden>نوبت شماست!</div>
       <div class="action-bar">
         <div class="bid-panel" id="bidPanel"></div>
         <div class="discard-panel" id="discardPanel"></div>
@@ -147,8 +144,8 @@
     </div>
 
     <!-- اورلی انتظار / جستجوی حریف -->
-    <div class="waiting-overlay" id="waitingOverlay" hidden>
-      <h2 class="waiting-title">آماده‌سازی میز</h2>
+    <div class="waiting-overlay" id="waitingOverlay" role="region" aria-labelledby="waitingTitle" hidden>
+      <h2 class="waiting-title" id="waitingTitle">آماده‌سازی میز</h2>
       <div class="waiting-plates" id="waitingPlates"></div>
       <div class="waiting-entry">ورودی میز: <b id="waitingEntry">—</b> سکه</div>
       <div class="waiting-entry">کد دعوت: <bdi id="waitingCode">—</bdi></div>
@@ -186,7 +183,7 @@
   </section>
 
   <div class="overlay hidden" id="overlay">
-    <div class="overlay-card" id="overlayCard"></div>
+    <div class="overlay-card" id="overlayCard" tabindex="-1" role="dialog" aria-modal="true" aria-label="نتیجهٔ دست"></div>
   </div>
 
   <!-- شمارش معکوس شروع بازی -->
