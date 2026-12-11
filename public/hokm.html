@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>حکم — پاسور، شلم، حکم آنلاین</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kartbazi.css">
 </head>
 <body class="game-page">
 <main class="table table-game">
@@ -14,7 +15,7 @@
   </div>
 
   <div class="table-topline">
-    <span class="topline-spacer"></span>
+    <a class="table-brand" href="index.html">✦ <span>حکم</span></a><span class="topline-spacer"></span>
     <div class="prize-mini" id="prizeMini">
       <div class="prize-row"><span id="prizeRow1"></span></div>
       <div class="prize-row"><span id="prizeRow2"></span></div>
@@ -28,6 +29,7 @@
     <button class="corner-icon" id="settingsBtn" type="button" aria-label="تنظیمات" aria-expanded="false">⚙️</button>
   </div>
   <div class="corner-panel" id="settingsPanel" hidden>
+    <button class="corner-panel-action" id="appearanceBtn" type="button">ظاهر میز و ورق</button>
     <label class="corner-switch"><input type="checkbox" id="musicToggle" checked> موسیقی</label>
     <label class="corner-switch"><input type="checkbox" id="sfxToggle" checked> صداهای بازی</label>
   </div>
@@ -103,7 +105,8 @@
     <div class="action-bar">
       <div class="trump-panel" id="trumpPanel"></div>
     </div>
-    <div class="hand" id="hand0"></div>
+    <p class="hand-hint" id="handHint"></p>
+    <div class="hand" id="hand0" role="group" aria-label="ورق‌های شما" aria-describedby="handHint"></div>
     </div>
     <div id="status" class="game-sr-status" aria-live="polite"></div>
   </section>

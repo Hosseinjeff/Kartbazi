@@ -190,7 +190,8 @@ export function applyBidResult(matchScores, bidderTeam, bid, handPoints) {
 export function matchWinner(scores) {
   const reached = [scores[0] >= MATCH_TARGET, scores[1] >= MATCH_TARGET];
   if (!reached[0] && !reached[1]) return null;
-  if (reached[0] && reached[1]) return scores[0] >= scores[1] ? 0 : 1;
+  if (scores[0] === scores[1]) return null;
+  if (reached[0] && reached[1]) return scores[0] > scores[1] ? 0 : 1;
   return reached[0] ? 0 : 1;
 }
 

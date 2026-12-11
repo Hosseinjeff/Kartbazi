@@ -16,6 +16,7 @@ import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -45,6 +46,7 @@ public class MainActivity extends Activity {
     private EditText addressInput;
     private PermissionRequest pendingVoice;
     private boolean micDeniedShown;
+    private boolean mainPageFailed;
     private long lastBack;
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -56,12 +58,12 @@ public class MainActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.rgb(42, 7, 10));
+        root.setBackgroundColor(Color.rgb(17, 26, 23));
 
         web = new WebView(this);
         web.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
-        web.setBackgroundColor(Color.rgb(42, 7, 10));
+        web.setBackgroundColor(Color.rgb(17, 26, 23));
         configureWebView();
 
         errorView = buildErrorView();
@@ -80,6 +82,8 @@ public class MainActivity extends Activity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -89,18 +93,32 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                if (!request.isForMainFrame()) return !sameOrigin(request.getUrl(), Uri.parse(siteUrl()));
                 return openOutside(request.getUrl());
             }
 
             @Override
             public void onPageFinished(WebView view, String url) {
-                if (errorView != null) errorView.setVisibility(View.GONE);
-                web.setVisibility(View.VISIBLE);
+                if (!mainPageFailed && sameOrigin(Uri.parse(url), Uri.parse(siteUrl()))) {
+                    if (errorView != null) errorView.setVisibility(View.GONE);
+                    web.setVisibility(View.VISIBLE);
+                }
             }
 
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                if (request.isForMainFrame()) showAddressBox();
+                if (request.isForMainFrame()) {
+                    mainPageFailed = true;
+                    showAddressBox();
+                }
+            }
+
+            @Override
+            public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse error) {
+                if (request.isForMainFrame()) {
+                    mainPageFailed = true;
+                    showAddressBox();
+                }
             }
         });
 
@@ -120,6 +138,10 @@ public class MainActivity extends Activity {
     // The microphone: the WebView asks, the phone decides, then the WebView
     // gets exactly the audio capture it asked for (nothing else).
     private void grantVoice(PermissionRequest request) {
+        if (!sameOrigin(request.getOrigin(), Uri.parse(siteUrl()))) {
+            request.deny();
+            return;
+        }
         boolean wantsAudio = false;
         for (String resource : request.getResources()) {
             if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) wantsAudio = true;
@@ -145,7 +167,8 @@ public class MainActivity extends Activity {
         }
         PermissionRequest request = pendingVoice;
         pendingVoice = null;
-        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
+        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED
+                && sameOrigin(request.getOrigin(), Uri.parse(siteUrl()))) {
             request.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE });
             return;
         }
@@ -157,18 +180,31 @@ public class MainActivity extends Activity {
     }
 
     private boolean openOutside(Uri uri) {
-        String scheme = uri.getScheme() == null ? "" : uri.getScheme();
-        String host = uri.getHost() == null ? "" : uri.getHost();
-        if (("http".equals(scheme) || "https".equals(scheme))) {
-            Uri site = Uri.parse(siteUrl());
-            if (host.equals(site.getHost())) return false;
-        }
+        if (sameOrigin(uri, Uri.parse(siteUrl()))) return false;
+        if (!isWebAddress(uri)) return true;
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, uri));
         } catch (Exception ignored) {
             // Nothing on the phone can open this address; stay on the table.
         }
         return true;
+    }
+
+    private boolean isWebAddress(Uri uri) {
+        return uri.getHost() != null && !uri.getHost().isEmpty() && uri.getUserInfo() == null
+                && ("https".equals(uri.getScheme()) || "http".equals(uri.getScheme()));
+    }
+
+    private int originPort(Uri uri) {
+        if (uri.getPort() != -1) return uri.getPort();
+        return "https".equals(uri.getScheme()) ? 443 : 80;
+    }
+
+    private boolean sameOrigin(Uri address, Uri site) {
+        return isWebAddress(address) && isWebAddress(site)
+                && address.getScheme().equals(site.getScheme())
+                && address.getHost().equalsIgnoreCase(site.getHost())
+                && originPort(address) == originPort(site);
     }
 
     private String siteUrl() {
@@ -178,6 +214,12 @@ public class MainActivity extends Activity {
     }
 
     private void load(String url) {
+        if (!isWebAddress(Uri.parse(url))) {
+            showAddressBox();
+            return;
+        }
+        mainPageFailed = false;
+        errorView.setVisibility(View.GONE);
         web.setVisibility(View.VISIBLE);
         web.loadUrl(url);
     }
@@ -187,6 +229,10 @@ public class MainActivity extends Activity {
         if (!typed.isEmpty()) {
             if (!typed.startsWith("http://") && !typed.startsWith("https://")) {
                 typed = "https://" + typed;
+            }
+            if (!isWebAddress(Uri.parse(typed))) {
+                addressInput.setError(getString(R.string.address_invalid));
+                return;
             }
             getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_URL, typed).apply();
         }
@@ -199,7 +245,7 @@ public class MainActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
-        box.setBackgroundColor(Color.rgb(42, 7, 10));
+        box.setBackgroundColor(Color.rgb(17, 26, 23));
         int pad = dp(24);
         box.setPadding(pad, pad, pad, pad);
 
@@ -269,12 +315,9 @@ public class MainActivity extends Activity {
     // closing the app, so a hand is never lost on one stray tap.
     @Override
     public void onBackPressed() {
-        if (errorView.getVisibility() == View.VISIBLE || web.canGoBack()) {
-            if (web.canGoBack()) {
-                web.goBack();
-                return;
-            }
-            showAddressBox();
+        if (web.canGoBack()) {
+            mainPageFailed = false;
+            web.goBack();
             return;
         }
         long now = System.currentTimeMillis();

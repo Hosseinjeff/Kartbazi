@@ -6,14 +6,17 @@ import {
   $,
   BOT_NAMES,
   SUIT_SYMBOL,
-  cardEl,
   faDigits,
-  spreadHandCards,
+  renderPlayerHand,
+  renderBidChoices,
   sleep,
   trickWhoEl,
   wireCornerControls,
 } from './table-ui.js';
+import { readAppearance } from './table-settings.js';
+import { playTableSound } from './table-audio.js';
 
+let practiceLevel = 'normal';
 let game = new ShelemGame();
 let runId = 0;
 let selectedCardId = null; // two-tap play: first tap selects, second tap plays
@@ -142,40 +145,14 @@ function render() {
 
   // Human hand. Shelem hands arrive grouped by suit (sortHand); a
   // visible gap between suit groups makes the grouping readable.
-  const handEl = $('hand0');
-  handEl.innerHTML = '';
   const hand = sortHand(s.hands[0], s.trump);
   const inDiscard = s.phase === 'discard' && s.bidder === 0;
   const inPlay = s.phase === 'playing' && game.currentPlayer() === 0;
-  const legal = inPlay ? game.legalPlaysFor(0) : hand;
-  let prevSuit = null;
-  for (const card of hand) {
-    const isLegal = legal.some((c) => cardId(c) === cardId(card));
-    const el = cardEl(card, {
-      selectable: inDiscard || inPlay,
-      legal: inDiscard || isLegal,
-      selected:
-        selectedCardId === cardId(card) ||
-        (inDiscard && discardSelection.has(cardId(card))),
-      markLegal: inPlay && isLegal,
-    });
-    if (prevSuit !== null && card.suit !== prevSuit) {
-      el.classList.add('suit-gap');
-    }
-    prevSuit = card.suit;
-    // Hand fan: slight 3D rotation around the hand's center, staggered deal-in.
-    const idx = hand.indexOf(card);
-    const offset = idx - (hand.length - 1) / 2;
-    el.style.setProperty('--fan', `${(offset * 1.05).toFixed(1)}deg`);
-    el.style.setProperty('--fany', `${Math.min(offset * offset * 0.22, 9).toFixed(1)}px`);
-    if (dealAnim) {
-      el.classList.add('deal-in');
-      el.style.animationDelay = `${idx * 55}ms`;
-    }
-    el.addEventListener('click', () => onHumanCardClick(card, inDiscard, inPlay, isLegal));
-    handEl.appendChild(el);
-  }
-  spreadHandCards(handEl);
+  renderPlayerHand($('hand0'), hand, {
+    legal: inPlay ? game.legalPlaysFor(0) : hand,
+    selected: selectedCardId, discards: discardSelection,
+    inPlay, inDiscard, deal: dealAnim, onCard: onHumanCardClick,
+  });
   // Shuffle deck: visible only on the deal render, shaking like a real
   // shuffle while the cards fly out; hidden during play (like the video).
   const deck = $('deck');
@@ -194,28 +171,11 @@ function render() {
 
 function renderBidPanel() {
   const panel = $('bidPanel');
-  panel.innerHTML = '';
-  if (game.phase !== 'bidding' || game.currentBidder() !== 0) return;
-  const options = game.legalBidAmounts(0);
-  const passBtn = document.createElement('button');
-  passBtn.type = 'button';
-  passBtn.textContent = 'پاس';
-  passBtn.addEventListener('click', () => {
-    game.bid(0, null);
+  const myBid = game.phase === 'bidding' && game.currentBidder() === 0;
+  renderBidChoices(panel, myBid ? game.legalBidAmounts(0) : null, (amount) => {
+    game.bid(0, amount);
     advance();
   });
-  panel.appendChild(passBtn);
-  for (const amount of options) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.textContent = amount === 165 ? 'شلم ۱۶۵' : String(amount);
-    if (amount === 165) btn.classList.add('primary');
-    btn.addEventListener('click', () => {
-      game.bid(0, amount);
-      advance();
-    });
-    panel.appendChild(btn);
-  }
 }
 
 function renderDiscardPanel() {
@@ -290,6 +250,7 @@ function onHumanCardClick(card, inDiscard, inPlay, isLegal) {
 }
 
 function showTrickCollect({ plays, winner }) {
+  playTableSound('trick');
   const trickEl = $('trick');
   trickEl.innerHTML = '';
   trickEl.classList.add('collecting', `collect-${winner}`);
@@ -366,7 +327,7 @@ async function advance() {
       }
       await sleep(700);
       if (myRun !== runId) return;
-      const move = botMove(game, player);
+      const move = botMove(game, player, practiceLevel);
       game.bid(player, move.amount);
       continue;
     }
@@ -389,7 +350,7 @@ async function advance() {
       await sleep(700);
       if (myRun !== runId) return;
       game.takeKitty(bidder);
-      const move = botMove(game, bidder);
+      const move = botMove(game, bidder, practiceLevel);
       game.discard(bidder, move.cards);
       continue;
     }
@@ -398,7 +359,7 @@ async function advance() {
       if (game.bidder === 0) return;
       await sleep(500);
       if (myRun !== runId) return;
-      const move = botMove(game, game.bidder);
+      const move = botMove(game, game.bidder, practiceLevel);
       game.discard(game.bidder, move.cards);
       continue;
     }
@@ -411,7 +372,7 @@ async function advance() {
       }
       await sleep(800);
       if (myRun !== runId) return;
-      const move = botMove(game, player);
+      const move = botMove(game, player, practiceLevel);
       // If this completes the trick, remember it for the collect animation.
       const completesTrick = game.currentTrick.length === 3;
       const collectPlays = completesTrick
@@ -434,6 +395,7 @@ async function advance() {
 }
 
 function startMatch() {
+  practiceLevel = readAppearance().difficulty;
   game = new ShelemGame();
   selectedCardId = null;
   discardSelection = new Set();

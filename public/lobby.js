@@ -85,7 +85,6 @@ nameInput.value = localStorage.getItem('pasur-name') || '';
 let profile = null;
 let ws = null;
 let wsReady = false;
-const pendingSends = [];
 
 function renderWallet() {
   renderTopbar();
@@ -120,7 +119,6 @@ function connect() {
     wsReady = true;
     setStatus('');
     send({ type: 'identify', playerId: playerId(), name: playerName() });
-    while (pendingSends.length > 0) ws.send(pendingSends.shift());
   });
   ws.addEventListener('message', (ev) => {
     let msg;
@@ -134,6 +132,7 @@ function connect() {
       location.href = `table-online.html?game=${encodeURIComponent(msg.game || '')}&room=${encodeURIComponent(msg.roomId)}`;
     } else if (msg.type === 'profile') {
       profile = msg.profile;
+      localStorage.setItem('pasur-player-id', profile.id);
       if (msg.coinsNotice) setStatus(msg.coinsNotice);
       renderWallet();
     } else if (msg.type === 'dailyResult') {
@@ -150,7 +149,7 @@ function connect() {
   });
   ws.addEventListener('close', () => {
     wsReady = false;
-    // Reconnect quietly; create/join clicks queue until it is back.
+    setStatus('اتصال قطع شد؛ در حال اتصال دوباره…');
     setTimeout(connect, 2000);
   });
   ws.addEventListener('error', () => {
@@ -160,13 +159,18 @@ function connect() {
 
 function send(obj) {
   const text = JSON.stringify(obj);
-  if (wsReady && ws && ws.readyState === WebSocket.OPEN) ws.send(text);
-  else pendingSends.push(text);
+  if (!wsReady || ws?.readyState !== WebSocket.OPEN) {
+    setStatus('ارتباط با لابی برقرار نیست؛ پس از اتصال دوباره امتحان کنید.');
+    return false;
+  }
+  ws.send(text);
+  return true;
 }
 
 async function refreshRooms() {
   try {
     const res = await fetch('/api/rooms');
+    if (!res.ok) throw new Error('room list unavailable');
     const rooms = await res.json();
     renderRooms(rooms);
   } catch {
@@ -188,18 +192,22 @@ function renderRooms(rooms) {
     const players = room.players.length > 0 ? room.players.join('، ') : 'هنوز کسی نیست';
     const fee = Number(room.entryFee) || 0;
     const feeText = fee > 0 ? ` — ورودی: ${fa(fee)} سکه` : ' — رایگان';
-    const potText = fee > 0
-      ? `<span class="room-pot">🏆 جایزهٔ میز: ${fa(potPreview(fee))} سکه</span>`
-      : '<span class="room-pot"><span class="pot-free">بدون جایزه — بازی دوستانه</span></span>';
-    // mode ممکن است هنوز روی سرور نباشد؛ پیش‌فرض ویس‌چت.
+    const game = document.createElement('strong');
+    game.textContent = room.gameFa;
     const mode = room.mode === 'silent' ? 'silent' : 'voice';
-    const modeLabel = room.modeFa || modeFa(mode);
-    const modeIcon = mode === 'silent' ? '🔇' : '🎙';
-    info.innerHTML =
-      `<strong>${room.gameFa}</strong> ` +
-      `<span class="mode-badge ${mode}">${modeIcon} ${modeLabel}</span> — ${players} ` +
-      `<span class="room-seats">(${room.humanCount} بازیکن، ${room.openSeats} صندلی خالی)${feeText}</span>` +
-      potText;
+    const modeBadge = document.createElement('span');
+    modeBadge.className = `mode-badge ${mode}`;
+    modeBadge.textContent = room.modeFa || modeFa(mode);
+    const seats = document.createElement('div');
+    seats.className = 'room-seats';
+    seats.textContent = `${fa(room.humanCount)} بازیکن، ${fa(room.openSeats)} صندلی خالی${feeText}`;
+    info.append(game, modeBadge, document.createTextNode(` — ${players}`), seats);
+    if (fee > 0) {
+      const payout = document.createElement('span');
+      payout.className = 'room-pot';
+      payout.textContent = `جایزهٔ میز با چهار بازیکن: ${fa(potPreview(fee))} سکه`;
+      info.appendChild(payout);
+    }
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'btn-green';
@@ -237,7 +245,7 @@ $('createBtn').addEventListener('click', () => {
 
 $('joinCodeBtn').addEventListener('click', () => {
   const code = $('joinCode').value.trim().toUpperCase();
-  if (code.length !== 5) {
+  if (!/^[A-HJ-NP-Z]{5}$/.test(code)) {
     setStatus('کد اتاق باید ۵ حرف باشد.');
     return;
   }
@@ -251,8 +259,7 @@ $('joinCode').addEventListener('keydown', (ev) => {
 
 // Daily reward.
 dailyBtn.addEventListener('click', () => {
-  dailyBtn.disabled = true;
-  send({ type: 'daily' });
+  if (send({ type: 'daily' })) dailyBtn.disabled = true;
 });
 
 // Rewarded-ad placeholder: a clearly-marked simulated watch. The real
@@ -270,7 +277,7 @@ adBtn.addEventListener('click', () => {
       clearInterval(adTimer);
       adTimer = null;
       adSlotEl.hidden = true;
-      send({ type: 'adWatch' });
+      if (!send({ type: 'adWatch' })) renderWallet();
       return;
     }
     adCountEl.textContent = fa(left);

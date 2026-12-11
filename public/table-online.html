@@ -6,18 +6,19 @@
 <title>میز آنلاین — پاسور، شلم، حکم آنلاین</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="table.css">
+<link rel="stylesheet" href="kartbazi.css">
 </head>
-<body>
+<body class="game-page online-game">
 <main class="table">
   <header class="topbar">
-    <h1>پاسور، شلم، حکم آنلاین</h1>
+    <h1><a class="table-brand" href="lobby.html">✦ کارت‌بازی</a></h1>
     <p class="tagline" id="gameTagline">میز آنلاین</p>
     <span class="mode-badge" id="modeBadge"></span>
     <div class="scores" id="scores"></div>
     <div class="match" id="matchInfo"></div>
   </header>
 
-  <div id="status" class="status">در حال اتصال به میز…</div>
+  <div id="status" class="status" role="status">در حال اتصال به میز…</div>
 
   <section class="felt felt-game" id="felt">
     <div class="felt-watermark" aria-hidden="true">پاسور</div>
@@ -54,6 +55,7 @@
     </div>
 
     <div class="corner-panel" id="settingsPanel" hidden>
+    <button class="corner-panel-action" id="appearanceBtn" type="button">ظاهر میز و ورق</button>
       <label class="corner-switch"><input type="checkbox" id="musicToggle" checked> موسیقی</label>
       <label class="corner-switch"><input type="checkbox" id="sfxToggle" checked> صداهای بازی</label>
     </div>
@@ -140,17 +142,18 @@
         <div class="discard-panel" id="discardPanel"></div>
         <div class="trump-panel" id="trumpPanel"></div>
       </div>
-      <div class="hand" id="hand0"></div>
-      <div class="hint" id="hint">روی یک ورق بزنید تا انتخاب شود، دوباره روی همان ورق بزنید تا بازی شود.</div>
+      <p class="hand-hint" id="handHint"></p>
+      <div class="hand" id="hand0" role="group" aria-label="ورق‌های شما" aria-describedby="handHint"></div>
     </div>
 
     <!-- اورلی انتظار / جستجوی حریف -->
     <div class="waiting-overlay" id="waitingOverlay" hidden>
-      <div class="waiting-title">🔍 جستجوی حریف</div>
+      <h2 class="waiting-title">آماده‌سازی میز</h2>
       <div class="waiting-plates" id="waitingPlates"></div>
-      <div class="waiting-vs" aria-hidden="true">VS</div>
       <div class="waiting-entry">ورودی میز: <b id="waitingEntry">—</b> سکه</div>
+      <div class="waiting-entry">کد دعوت: <bdi id="waitingCode">—</bdi></div>
       <div class="waiting-entry" id="waitingNote">منتظر بقیهٔ بازیکن‌ها هستیم…</div>
+      <button id="waitingStart" class="primary" type="button" hidden>شروع بازی</button>
     </div>
   </section>
 

@@ -160,10 +160,12 @@ export function createAccountsStore({ dataDir }) {
   function loadFile(path) {
     try {
       const data = JSON.parse(readFileSync(path, 'utf8'));
-      if (!data || typeof data !== 'object') return false;
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
       const next = new Map();
       for (const [id, p] of Object.entries(data)) {
-        if (p && typeof p === 'object') next.set(id, normalizePlayer(p));
+        if (p && typeof p === 'object' && p.id === id && validPlayerId(id)) {
+          next.set(id, normalizePlayer(p));
+        }
       }
       players = next;
       return true;
@@ -204,8 +206,26 @@ export function createAccountsStore({ dataDir }) {
   function save() {
     mkdirSync(dataDir, { recursive: true });
     const tmp = `${file}.tmp`;
-    writeFileSync(tmp, JSON.stringify(Object.fromEntries(players), null, 2), 'utf8');
+    writeFileSync(tmp, JSON.stringify(Object.fromEntries(players)), { encoding: 'utf8', flush: true });
     renameSync(tmp, file);
+  }
+
+  function persist(ids, update) {
+    const snapshot = [...new Set(ids)].map((id) => {
+      const current = players.get(id);
+      return [id, current, current && structuredClone(current)];
+    });
+    try {
+      const result = update();
+      save();
+      return result;
+    } catch (error) {
+      for (const [id, current, previous] of snapshot) {
+        if (current) Object.assign(current, previous);
+        else players.delete(id);
+      }
+      throw error;
+    }
   }
 
   // Probe used by GET /readyz: is the store actually writable right now?
@@ -235,11 +255,9 @@ export function createAccountsStore({ dataDir }) {
       let p = players.get(id);
       if (!p) {
         p = newPlayer(id, name);
-        players.set(id, p);
-        save();
+        persist([id], () => players.set(id, p));
       } else if (name && String(name).trim() && p.name !== String(name).slice(0, 24)) {
-        p.name = String(name).slice(0, 24);
-        save();
+        persist([id], () => { p.name = String(name).slice(0, 24); });
       }
       return p;
     },
@@ -249,18 +267,19 @@ export function createAccountsStore({ dataDir }) {
     charge(id, amount) {
       const p = players.get(id);
       if (!p) throw new Error('unknown player');
+      if (!Number.isSafeInteger(amount) || amount < 0) throw new Error('invalid amount');
       if (p.coins < amount) throw new Error('not enough coins');
-      p.coins -= amount;
-      save();
-      return p.coins;
+      return persist([id], () => { p.coins -= amount; return p.coins; });
     },
     credit(id, amount) {
       const p = players.get(id);
       if (!p) throw new Error('unknown player');
-      p.coins += amount;
-      checkAchievements(p);
-      save();
-      return p.coins;
+      if (!Number.isSafeInteger(amount) || amount < 0) throw new Error('invalid amount');
+      return persist([id], () => {
+        p.coins += amount;
+        checkAchievements(p);
+        return p.coins;
+      });
     },
 
     // -- daily reward ----------------------------------------------------------
@@ -277,13 +296,14 @@ export function createAccountsStore({ dataDir }) {
       const amount = DAILY_LADDER[streak - 1];
       // Day 7 of the streak also grants diamonds (on top of the coins).
       const diamonds = streak === DAILY_LADDER.length ? DAY7_DIAMONDS : 0;
-      p.daily.lastClaim = today;
-      p.daily.streak = streak;
-      p.coins += amount;
-      p.diamonds += diamonds;
-      const unlocked = checkAchievements(p);
-      save();
-      return { granted: true, amount, streak, day: streak, unlocked, diamonds };
+      return persist([id], () => {
+        p.daily.lastClaim = today;
+        p.daily.streak = streak;
+        p.coins += amount;
+        p.diamonds += diamonds;
+        const unlocked = checkAchievements(p);
+        return { granted: true, amount, streak, day: streak, unlocked, diamonds };
+      });
     },
     dailyStatus(id, today = todayStr()) {
       const p = players.get(id);
@@ -306,15 +326,16 @@ export function createAccountsStore({ dataDir }) {
     grantAd(id, today = todayStr()) {
       const p = players.get(id);
       if (!p) throw new Error('unknown player');
-      if (p.ads.date !== today) p.ads = { date: today, count: 0 };
-      if (p.ads.count >= AD_DAILY_MAX) {
-        return { granted: false, coins: 0, remaining: 0 };
-      }
-      p.ads.count += 1;
-      p.coins += AD_COINS;
-      checkAchievements(p);
-      save();
-      return { granted: true, coins: AD_COINS, remaining: AD_DAILY_MAX - p.ads.count };
+      return persist([id], () => {
+        if (p.ads.date !== today) p.ads = { date: today, count: 0 };
+        if (p.ads.count >= AD_DAILY_MAX) {
+          return { granted: false, coins: 0, remaining: 0 };
+        }
+        p.ads.count += 1;
+        p.coins += AD_COINS;
+        checkAchievements(p);
+        return { granted: true, coins: AD_COINS, remaining: AD_DAILY_MAX - p.ads.count };
+      });
     },
     adStatus(id, today = todayStr()) {
       const p = players.get(id);
@@ -339,29 +360,30 @@ export function createAccountsStore({ dataDir }) {
       if (!repeatable && p.shop.owned.includes(itemId)) {
         return { bought: false, reason: 'owned' };
       }
-      if (currency === 'diamonds') {
-        if ((p.diamonds || 0) < item.price) throw new Error('not enough diamonds');
-        p.diamonds -= item.price;
-      } else {
-        if (p.coins < item.price) throw new Error('not enough coins');
-        p.coins -= item.price;
-      }
-      if (item.kind === 'coins') {
-        p.coins += item.coins || 0;
-      } else if (item.kind === 'boost') {
-        p.boost = { mult: item.mult, matchesLeft: item.matches };
-      } else if (item.kind === 'sticker') {
-        p.stickers = { vipUntil: Date.now() + (item.days || 7) * 24 * 60 * 60 * 1000 };
-      } else {
-        p.shop.owned.push(itemId);
-        if (item.kind === 'back') p.shop.back = itemId;
-        else if (item.kind === 'felt') p.shop.felt = itemId;
-        else if (item.kind === 'avatar') p.shop.avatar = itemId;
-      }
-      if (!p.achievements['shop-first']) p.achievements['shop-first'] = true;
-      checkAchievements(p);
-      save();
-      return { bought: true, item };
+      return persist([id], () => {
+        if (currency === 'diamonds') {
+          if ((p.diamonds || 0) < item.price) throw new Error('not enough diamonds');
+          p.diamonds -= item.price;
+        } else {
+          if (p.coins < item.price) throw new Error('not enough coins');
+          p.coins -= item.price;
+        }
+        if (item.kind === 'coins') {
+          p.coins += item.coins || 0;
+        } else if (item.kind === 'boost') {
+          p.boost = { mult: item.mult, matchesLeft: item.matches };
+        } else if (item.kind === 'sticker') {
+          p.stickers = { vipUntil: Date.now() + (item.days || 7) * 24 * 60 * 60 * 1000 };
+        } else {
+          p.shop.owned.push(itemId);
+          if (item.kind === 'back') p.shop.back = itemId;
+          else if (item.kind === 'felt') p.shop.felt = itemId;
+          else if (item.kind === 'avatar') p.shop.avatar = itemId;
+        }
+        if (!p.achievements['shop-first']) p.achievements['shop-first'] = true;
+        checkAchievements(p);
+        return { bought: true, item };
+      });
     },
     equipItem(id, itemId) {
       const p = players.get(id);
@@ -372,11 +394,12 @@ export function createAccountsStore({ dataDir }) {
         throw new Error('cannot equip');
       }
       if (!p.shop.owned.includes(itemId)) throw new Error('not owned');
-      if (item.kind === 'back') p.shop.back = itemId;
-      else if (item.kind === 'felt') p.shop.felt = itemId;
-      else p.shop.avatar = itemId;
-      save();
-      return { equipped: true, item };
+      return persist([id], () => {
+        if (item.kind === 'back') p.shop.back = itemId;
+        else if (item.kind === 'felt') p.shop.felt = itemId;
+        else p.shop.avatar = itemId;
+        return { equipped: true, item };
+      });
     },
 
     // -- match settlement --------------------------------------------------------
@@ -392,51 +415,52 @@ export function createAccountsStore({ dataDir }) {
       const pot = paid.length * entryFee;
       const rake = Math.floor(pot * RAKE_RATE);
       const payout = pot - rake;
-      const winners = seats.filter(
-        (s) => s.playerId && s.stillHuman && s.team === winnerTeam,
-      );
+      const winners = paid.filter((s) => s.stillHuman && s.team === winnerTeam);
       const share = winners.length > 0 ? Math.floor(payout / winners.length) : 0;
       const result = { pot, rake, payout, share, paid: [], winners: [] };
-      for (let i = 0; i < winners.length; i++) {
-        const amount = share + (i === 0 ? payout - share * winners.length : 0);
-        const p = players.get(winners[i].playerId);
-        if (p) {
-          p.coins += amount;
-          result.winners.push({ playerId: p.id, amount });
+      return persist(seats.map((seat) => seat.playerId), () => {
+        for (let i = 0; i < winners.length; i++) {
+          const amount = share + (i === 0 ? payout - share * winners.length : 0);
+          const p = players.get(winners[i].playerId);
+          if (p) {
+            p.coins += amount;
+            result.winners.push({ playerId: p.id, amount });
+          }
         }
-      }
-      for (const s of paid) {
-        const p = players.get(s.playerId);
-        if (!p) continue;
-        p.gamesPlayed += 1;
-        const won = s.team === winnerTeam;
-        let xpGain = won ? XP_PER_MATCH * 2 : XP_PER_MATCH;
-        if (p.boost && p.boost.matchesLeft > 0) {
-          xpGain *= p.boost.mult;
-          p.boost.matchesLeft -= 1;
-          if (p.boost.matchesLeft <= 0) p.boost = null;
+        for (const s of seats) {
+          if (!s.stillHuman && !s.paid) continue;
+          const p = players.get(s.playerId);
+          if (!p) continue;
+          p.gamesPlayed += 1;
+          const won = s.stillHuman && s.team === winnerTeam;
+          let xpGain = won ? XP_PER_MATCH * 2 : XP_PER_MATCH;
+          if (p.boost && p.boost.matchesLeft > 0) {
+            xpGain *= p.boost.mult;
+            p.boost.matchesLeft -= 1;
+            if (p.boost.matchesLeft <= 0) p.boost = null;
+          }
+          if (won) {
+            p.wins += 1;
+            p.xp += xpGain;
+          } else {
+            p.losses += 1;
+            p.xp += xpGain;
+          }
+          if (entryFee > 0 && !p.achievements['first-table']) {
+            p.achievements['first-table'] = true;
+          }
+          checkAchievements(p);
+          if (s.paid) result.paid.push({ playerId: p.id, team: s.team });
         }
-        if (won) {
-          p.wins += 1;
-          p.xp += xpGain;
-        } else {
-          p.losses += 1;
-          p.xp += xpGain;
-        }
-        if (entryFee > 0 && !p.achievements['first-table']) {
-          p.achievements['first-table'] = true;
-        }
-        checkAchievements(p);
-        result.paid.push({ playerId: p.id, team: s.team });
-      }
-      save();
-      return result;
+        return result;
+      });
     },
 
     // -- leaderboard ---------------------------------------------------------------
     // Top players by wins (most wins first). Public, no auth.
     topPlayers(limit = 20) {
       return [...players.values()]
+        .filter((p) => p.gamesPlayed > 0)
         .sort((a, b) => b.wins - a.wins || b.gamesPlayed - a.gamesPlayed)
         .slice(0, limit)
         .map((p) => ({

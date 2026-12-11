@@ -5,9 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>میزهای آنلاین — پاسور، شلم، حکم آنلاین</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kartbazi.css">
 </head>
-<body>
-<div class="embers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<body class="club-page secondary-page">
+<header class="club-header">
+  <a class="wordmark" href="index.html"><span aria-hidden="true">✦</span> کارت‌بازی</a>
+  <nav aria-label="ناوبری اصلی"><a href="lobby.html" aria-current="page">میزهای آنلاین</a><a href="leaderboard.html">رده‌بندی</a></nav>
+  <a class="club-profile" href="profile.html">حساب من</a>
+</header>
 <main class="home lobby">
   <!-- نوار بالا -->
   <header class="lux-topbar" aria-label="پروفایل شما">
@@ -58,6 +63,8 @@
     <button id="adCancelBtn" type="button">انصراف</button>
   </section>
 
+  <div class="lobby-layout">
+  <div class="lobby-column">
   <section class="lobby-name">
     <label>نام شما
       <input id="playerName" maxlength="24" placeholder="مثلاً علی" autocomplete="nickname">
@@ -97,24 +104,19 @@
   <section class="lobby-join-code">
     <h2>ورود با کد اتاق</h2>
     <div class="create-row">
-      <input id="joinCode" maxlength="5" placeholder="کد ۵ حرفی" autocomplete="off">
+      <input id="joinCode" maxlength="5" placeholder="ABCDE" aria-label="کد پنج‌حرفی میز" autocomplete="off" autocapitalize="characters" spellcheck="false">
       <button id="joinCodeBtn" type="button">ورود به میز</button>
     </div>
   </section>
 
+  </div>
   <section class="lobby-list">
     <h2>میزهای باز</h2>
-    <div id="roomList" class="room-list"><p>در حال بارگذاری…</p></div>
+    <div id="roomList" class="room-list" aria-live="polite"><p>در حال بارگذاری…</p></div>
   </section>
 
-  <p id="lobbyStatus" class="status"></p>
-
-  <nav class="bottom-nav" aria-label="ناوبری اصلی">
-    <a href="profile.html"><span class="nav-icon">🛒</span>فروشگاه</a>
-    <a href="profile.html"><span class="nav-icon">👤</span>پروفایل</a>
-    <a href="clan.html"><span class="nav-icon">🤝</span>اتحاد</a>
-    <a href="leaderboard.html"><span class="nav-icon">📊</span>رده‌بندی</a>
-  </nav>
+  </div>
+  <p id="lobbyStatus" class="status" role="status"></p>
 
   <footer class="home-footer">
     <a class="home-link" href="index.html">← انتخاب بازی</a>

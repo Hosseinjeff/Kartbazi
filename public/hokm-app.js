@@ -10,13 +10,14 @@ import {
   BOT_NAMES,
   SUIT_FA,
   SUIT_SYMBOL,
-  cardEl,
   faDigits,
-  spreadHandCards,
+  renderPlayerHand,
   sleep,
   trickWhoEl,
   wireCornerControls,
 } from './table-ui.js';
+import { readAppearance } from './table-settings.js';
+import { playTableSound } from './table-audio.js';
 
 const SUITS = ['S', 'H', 'D', 'C'];
 
@@ -25,6 +26,7 @@ function nameFor(player) {
   return BOT_NAMES[player];
 }
 
+let practiceLevel = 'normal';
 let game = new HokmGame();
 let runId = 0;
 let selectedCardId = null; // two-tap play: first tap selects, second tap plays
@@ -155,37 +157,14 @@ function render() {
   // order hearts, spades, diamonds, clubs, ascending inside each group;
   // a visible gap between groups makes the grouping readable. The deal
   // itself stays fully random (engine shuffle — untouched).
-  const handEl = $('hand0');
-  handEl.innerHTML = '';
   const hand = sortHokmHand(s.hands[0]);
   const inPlay = s.phase === 'playing' && game.currentPlayer() === 0;
-  const legal = inPlay ? game.legalPlaysFor(0) : hand;
-  let prevSuit = null;
-  for (const card of hand) {
-    const isLegal = legal.some((c) => cardId(c) === cardId(card));
-    const el = cardEl(card, {
-      selectable: inPlay,
-      legal: isLegal,
-      selected: selectedCardId === cardId(card),
-      markLegal: inPlay && isLegal,
-    });
-    if (prevSuit !== null && card.suit !== prevSuit) {
-      el.classList.add('suit-gap');
-    }
-    prevSuit = card.suit;
-    // Hand fan: slight 3D rotation around the hand's center, staggered deal-in.
-    const idx = hand.indexOf(card);
-    const offset = idx - (hand.length - 1) / 2;
-    el.style.setProperty('--fan', `${(offset * 1.05).toFixed(1)}deg`);
-    el.style.setProperty('--fany', `${Math.min(offset * offset * 0.22, 9).toFixed(1)}px`);
-    if (dealAnim) {
-      el.classList.add('deal-in');
-      el.style.animationDelay = `${idx * 55}ms`;
-    }
-    el.addEventListener('click', () => onHumanCardClick(card, inPlay, isLegal));
-    handEl.appendChild(el);
-  }
-  spreadHandCards(handEl);
+  renderPlayerHand($('hand0'), hand, {
+    legal: inPlay ? game.legalPlaysFor(0) : hand,
+    selected: selectedCardId, discards: [],
+    inPlay, inDiscard: false, deal: dealAnim,
+    onCard: (card, _, playable, legal) => onHumanCardClick(card, playable, legal),
+  });
   // Shuffle deck: visible only on the deal render, shaking like a real
   // shuffle while the cards fly out; hidden during play (like the video).
   const deck = $('deck');
@@ -262,6 +241,7 @@ function onHumanCardClick(card, inPlay, isLegal) {
 }
 
 function showTrickCollect({ plays, winner }) {
+  playTableSound('trick');
   const trickEl = $('trick');
   trickEl.innerHTML = '';
   trickEl.classList.add('collecting', `collect-${winner}`);
@@ -338,7 +318,7 @@ async function advance() {
       }
       await sleep(800);
       if (myRun !== runId) return;
-      const move = hokmBotMove(game, ruler);
+      const move = hokmBotMove(game, ruler, practiceLevel);
       game.chooseTrump(ruler, move.suit);
       dealAnim = true; // the remaining 8 cards fly in
       continue;
@@ -351,7 +331,7 @@ async function advance() {
       }
       await sleep(800);
       if (myRun !== runId) return;
-      const move = hokmBotMove(game, player);
+      const move = hokmBotMove(game, player, practiceLevel);
       // If this completes the trick, remember it for the collect animation.
       const completesTrick = game.currentTrick.length === 3;
       const collectPlays = completesTrick
@@ -374,6 +354,7 @@ async function advance() {
 }
 
 function startMatch() {
+  practiceLevel = readAppearance().difficulty;
   game = new HokmGame();
   selectedCardId = null;
   pendingCollect = null;

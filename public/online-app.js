@@ -14,13 +14,16 @@
 // UI falls back gracefully when a field is absent.
 
 import { cardId, sortHand, teamOf } from '../src/shelem.js';
+import { sortHokmHand } from '../src/hokm.js';
+import { mountAppearance } from './table-settings.js';
+import { playTableSound, wireTableAudio } from './table-audio.js';
 import {
   $,
   SUIT_FA,
   SUIT_SYMBOL,
-  cardEl,
   rankLabel,
-  spreadHandCards,
+  renderPlayerHand,
+  renderBidChoices,
   trickWhoEl,
 } from './table-ui.js';
 import { VoiceChat } from './voice.js';
@@ -131,6 +134,9 @@ let reconnectTimer = null;
 let blockedSeats = new Set(); // seats I blocked (from server state)
 let mutedSeats = new Set(); // host-muted seats (from server state)
 let amHost = false;
+let sessionReplaced = false;
+let clockOffset = 0;
+let awaitingAction = false;
 let armedGift = null; // { id, emoji, fa, price } armed, then tap a player
 let pendingGiftTarget = null; // seat chosen from a plate gift button
 let myMutedPeers = new Set(); // seats I muted for myself (voice.setPeerMuted)
@@ -257,20 +263,23 @@ function sendVoiceSignal(to, kind, data) {
 // Runs after every state while voice is on.
 function syncVoicePeers() {
   if (!voice.active || !state || isSilent()) return;
+  for (const seat of voice.peers.keys()) {
+    const player = state.players[seat];
+    if (!player?.connected || !player.voiceReady || blockedSeats.has(seat)) {
+      voicePeers.delete(seat);
+      voice.removePeer(seat);
+    } else {
+      voice.setPeerMuted(seat, myMutedPeers.has(seat) || mutedSeats.has(seat));
+    }
+  }
+  if (mutedSeats.has(mySeat)) setPtt(false);
   for (const p of state.players) {
-    if (!p || p.isBot || p.seat === mySeat || !p.connected) continue;
+    if (!p?.voiceReady || p.isBot || p.seat === mySeat || !p.connected || blockedSeats.has(p.seat)) continue;
     if (p.seat > mySeat && !voicePeers.has(p.seat)) {
       voicePeers.add(p.seat);
       voice.connectTo(p.seat, sendVoiceSignal).then((ok) => {
         if (!ok) voicePeers.delete(p.seat);
       });
-    }
-  }
-  for (const seat of [...voicePeers]) {
-    const p = state.players[seat];
-    if (!p || p.isBot || !p.connected) {
-      voicePeers.delete(seat);
-      voice.removePeer(seat);
     }
   }
 }
@@ -479,10 +488,16 @@ function render() {
   if (modeBadge) modeBadge.textContent = silent ? 'میز سکوت 🤫' : 'میز ویس‌چت 🎙️';
 
   // Scores.
-  if (s.game === 'shelem') {
+  const myTeam = teamOf(mySeat);
+  const against = 1 - myTeam;
+  if (s.status === 'waiting') {
+    $('scores').textContent = 'مسابقه هنوز شروع نشده است';
+    $('matchInfo').textContent = '';
+    $('trump').textContent = '';
+  } else if (s.game === 'shelem') {
     $('scores').textContent =
-      `تیم شما (شما و هم‌تیمی): ${s.matchScores[0]} امتیاز — تیم حریف: ${s.matchScores[1]} امتیاز`;
-    $('matchInfo').textContent = `دست ${s.handNumber} — هدف مسابقه: ۱۱۵ امتیاز`;
+      `تیم شما: ${faNum(s.matchScores[myTeam])} امتیاز · حریف: ${faNum(s.matchScores[against])}`;
+    $('matchInfo').textContent = `دست ${faNum(s.handNumber)} · هدف ۱۱۵ امتیاز`;
     $('trump').textContent = s.trump
       ? `حکم: ${SUIT_FA[s.trump]} ${SUIT_SYMBOL[s.trump]}`
       : 'حکم هنوز مشخص نشده است';
@@ -492,9 +507,9 @@ function render() {
     }
   } else {
     $('scores').textContent =
-      `تیم شما (شما و هم‌تیمی): ${s.matchPoints[0]} امتیاز — تیم حریف: ${s.matchPoints[1]} امتیاز`;
+      `تیم شما: ${faNum(s.matchPoints[myTeam])} امتیاز · حریف: ${faNum(s.matchPoints[against])}`;
     $('matchInfo').textContent =
-      `دست ${s.roundNumber} — این دست: تیم شما ${s.teamTricks[0]} از ۷ | تیم حریف ${s.teamTricks[1]} از ۷ — هدف مسابقه: ۷ امتیاز`;
+      `دست ${faNum(s.roundNumber)} · دست‌های برده: شما ${faNum(s.teamTricks[myTeam])}، حریف ${faNum(s.teamTricks[against])}`;
     const rulerName = s.ruler === null || s.ruler === undefined ? '—' : nameFor(s.ruler);
     $('trump').textContent = s.trump
       ? `حکم: ${SUIT_FA[s.trump]} ${SUIT_SYMBOL[s.trump]} — حاکم: ${rulerName}`
@@ -592,41 +607,14 @@ function render() {
   renderTrick();
 
   // Human hand.
-  const handEl = $('hand0');
-  handEl.innerHTML = '';
-  const hand = sortHand(s.hand, s.trump);
+  const hand = s.game === 'hokm' ? sortHokmHand(s.hand) : sortHand(s.hand, s.trump);
   const inDiscard = s.phase === 'discard' && s.canDiscard;
   const inPlay = s.phase === 'playing' && s.currentPlayer === mySeat;
-  const legal = inPlay ? s.legalCards : hand;
-  let prevSuit = null;
-  hand.forEach((card, idx) => {
-    const isLegal = legal.some((c) => cardId(c) === cardId(card));
-    const el = cardEl(card, {
-      selectable: inDiscard || inPlay,
-      legal: inDiscard || isLegal,
-      selected:
-        selectedCardId === cardId(card) ||
-        (inDiscard && discardSelection.has(cardId(card))),
-      markLegal: inPlay && isLegal,
-    });
-    // Shelem hand renders GROUPED by suit with a visible gap between
-    // suit groups (sortHand already groups; the gap makes it visible).
-    // Hokm stays fully random — no grouping gap there.
-    if (s.game === 'shelem' && prevSuit !== null && card.suit !== prevSuit) {
-      el.classList.add('suit-gap');
-    }
-    prevSuit = card.suit;
-    const offset = idx - (hand.length - 1) / 2;
-    el.style.setProperty('--fan', `${(offset * 1.05).toFixed(1)}deg`);
-    el.style.setProperty('--fany', `${Math.min(offset * offset * 0.22, 9).toFixed(1)}px`);
-    if (dealAnim) {
-      el.classList.add('deal-in');
-      el.style.animationDelay = `${idx * 55}ms`;
-    }
-    el.addEventListener('click', () => onHumanCardClick(card, inDiscard, inPlay, isLegal));
-    handEl.appendChild(el);
+  renderPlayerHand($('hand0'), hand, {
+    legal: inPlay ? s.legalCards : hand,
+    selected: selectedCardId, discards: discardSelection,
+    inPlay, inDiscard, deal: dealAnim, onCard: onHumanCardClick,
   });
-  spreadHandCards(handEl);
   dealAnim = false;
 
   renderBidPanel();
@@ -712,6 +700,11 @@ function renderWaiting() {
     return;
   }
   overlay.hidden = false;
+  $('waitingCode').textContent = state.code || '—';
+  $('waitingStart').hidden = !amHost;
+  $('waitingNote').textContent = amHost
+    ? 'کد میز را برای دوستان بفرستید. بات‌ها صندلی‌های خالی را پر می‌کنند.'
+    : 'منتظر شروع بازی توسط میزبان باشید.';
   const plates = $('waitingPlates');
   if (plates) {
     plates.innerHTML = '';
@@ -779,6 +772,7 @@ function renderTrick() {
     const key = JSON.stringify(state.lastTrick.plays);
     if (key !== lastTrickKey) {
       lastTrickKey = key;
+      playTableSound('trick');
       const gen = renderGen;
       trickEl.innerHTML = '';
       trickEl.classList.add('collecting', `collect-${displaySeat(state.lastTrick.winner)}`);
@@ -811,21 +805,8 @@ function renderTrick() {
 
 function renderBidPanel() {
   const panel = $('bidPanel');
-  panel.innerHTML = '';
-  if (!(state.phase === 'bidding' && state.bidTurn === mySeat)) return;
-  const passBtn = document.createElement('button');
-  passBtn.type = 'button';
-  passBtn.textContent = 'پاس';
-  passBtn.addEventListener('click', () => sendAction({ type: 'bid', amount: null }));
-  panel.appendChild(passBtn);
-  for (const amount of state.legalBid) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.textContent = amount === 165 ? 'شلم ۱۶۵' : String(amount);
-    if (amount === 165) btn.classList.add('primary');
-    btn.addEventListener('click', () => sendAction({ type: 'bid', amount }));
-    panel.appendChild(btn);
-  }
+  const myBid = state.phase === 'bidding' && state.bidTurn === mySeat;
+  renderBidChoices(panel, myBid ? state.legalBid : null, (amount) => sendAction({ type: 'bid', amount }));
 }
 
 function renderDiscardPanel() {
@@ -888,23 +869,27 @@ function renderOverlay() {
     overlay.classList.add('hidden');
     return;
   }
+  const myTeam = teamOf(mySeat);
+  const opponentTeam = 1 - myTeam;
+  let personName = '';
   let html = '';
   if (s.game === 'shelem' && s.handResult) {
     const r = s.handResult;
-    const bidderName = r.bidder === mySeat ? 'شما' : s.players[r.bidder]?.name;
+    personName = nameFor(r.bidder);
     const yourTeamPoints = teamOf(mySeat) === 0 ? r.handPoints.team0 : r.handPoints.team1;
     const oppPoints = 165 - yourTeamPoints;
     html = `
       <h2>${finished ? 'پایان مسابقه' : 'پایان دست'}</h2>
-      <p>پیشنهاددهنده: ${bidderName} — پیشنهاد ${r.bid}<br>
-      تیم پیشنهاددهنده ${r.bidderPoints} امتیاز گرفت و ${r.made ? 'به پیشنهادش رسید' : 'به پیشنهادش نرسید'}.</p>
-      <p>امتیاز این دست — تیم شما: ${yourTeamPoints} | تیم حریف: ${oppPoints}</p>
-      <p>امتیاز مسابقه — تیم شما: ${s.matchScores[0]} | تیم حریف: ${s.matchScores[1]}</p>`;
+      <p>پیشنهاددهنده: <bdi data-person></bdi> — پیشنهاد ${faNum(r.bid)}<br>
+      تیم پیشنهاددهنده ${faNum(r.bidderPoints)} امتیاز گرفت و ${r.made ? 'به پیشنهادش رسید' : 'به پیشنهادش نرسید'}.</p>
+      <p>امتیاز این دست — تیم شما: ${faNum(yourTeamPoints)} | تیم حریف: ${faNum(oppPoints)}</p>
+      <p>امتیاز مسابقه — تیم شما: ${faNum(s.matchScores[myTeam])} | تیم حریف: ${faNum(s.matchScores[opponentTeam])}</p>`;
     if (finished) {
       html += `<p>${s.matchWinnerTeam === teamOf(mySeat) ? 'تیم شما برندهٔ مسابقه شد!' : 'تیم حریف برندهٔ مسابقه شد.'}</p>`;
     }
   } else if (s.game === 'hokm' && s.roundResult) {
     const r = s.roundResult;
+    personName = nameFor(r.ruler);
     const winnerName = r.winnerTeam === teamOf(mySeat) ? 'تیم شما' : 'تیم حریف';
     const kotText = r.rulerKotted
       ? 'کت حاکم! تیم حاکم ۷-۰ باخت و ۳ امتیاز به تیم برنده رسید.'
@@ -913,17 +898,25 @@ function renderOverlay() {
         : '';
     html = `
       <h2>${finished ? 'پایان مسابقه' : 'پایان دست'}</h2>
-      <p>${winnerName} این دست را برد (${r.tricksTeam0} - ${r.tricksTeam1} دست) و ${r.points} امتیاز گرفت.</p>
+      <p>${winnerName} این دست را برد (تیم شما ${faNum(myTeam === 0 ? r.tricksTeam0 : r.tricksTeam1)}، حریف ${faNum(myTeam === 0 ? r.tricksTeam1 : r.tricksTeam0)}) و ${faNum(r.points)} امتیاز گرفت.</p>
       <p>${kotText}</p>
-      <p>حکم این دست: ${SUIT_FA[r.trump]} ${SUIT_SYMBOL[r.trump]} — حاکم: ${nameFor(r.ruler)}</p>
-      <p>امتیاز مسابقه — تیم شما: ${s.matchPoints[0]} | تیم حریف: ${s.matchPoints[1]}</p>`;
+      <p>حکم این دست: ${SUIT_FA[r.trump]} ${SUIT_SYMBOL[r.trump]} — حاکم: <bdi data-person></bdi></p>
+      <p>امتیاز مسابقه — تیم شما: ${faNum(s.matchPoints[myTeam])} | تیم حریف: ${faNum(s.matchPoints[opponentTeam])}</p>`;
     if (finished) {
       html += `<p>${s.matchWinnerTeam === teamOf(mySeat) ? 'تیم شما برندهٔ مسابقه شد!' : 'تیم حریف برندهٔ مسابقه شد.'}</p>`;
     }
   }
   if (!finished) html += `<p>دست بعد تا <span id="nextIn">…</span> ثانیهٔ دیگر شروع می‌شود.</p>`;
   card.innerHTML = html;
-  if (finished) {
+  const person = card.querySelector('[data-person]');
+  if (person) person.textContent = personName;
+  if (finished && s.entryFee > 0) {
+    const link = document.createElement('a');
+    link.className = 'club-button club-secondary';
+    link.href = `lobby.html?game=${s.game}`;
+    link.textContent = 'میز جدید';
+    card.appendChild(link);
+  } else if (finished && amHost) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.classList.add('primary');
@@ -961,17 +954,18 @@ function onHumanCardClick(card, inDiscard, inPlay, isLegal) {
 // The server sends turnDeadline for the acting seat. The ring around that
 // seat's avatar fills the remaining time, and the status line says what the
 // human has to do. Against bots there is no deadline and no ring.
-const TURN_MS = 30000;
 function updateCountdowns() {
   const statusEl = $('status');
   let text = errorText || baseStatus;
+  const now = performance.now() + clockOffset;
   const myTurn = state && state.currentPlayer === mySeat;
   let secs = null;
   if (state && state.turnDeadline && myTurn) {
-    secs = Math.max(0, Math.ceil((state.turnDeadline - Date.now()) / 1000));
+    secs = Math.max(0, Math.ceil((state.turnDeadline - now) / 1000));
   }
-  if (secs !== null) text = myPrompt() || text;
-  if (statusEl) statusEl.textContent = secs === null ? text : `${text} — ${secs} ثانیه مانده`;
+  if (secs !== null && !errorText) text = myPrompt() || text;
+  const status = secs === null ? text : `${text} — ${faNum(secs)} ثانیه مانده`;
+  if (statusEl && statusEl.textContent !== status) statusEl.textContent = status;
 
   // Ring on the acting seat when a human owes a move (there is a deadline);
   // bots have no deadline, so no ring ever appears for them.
@@ -986,8 +980,8 @@ function updateCountdowns() {
       const ringEl = av.parentElement || av;
       ringEl.classList.toggle('with-ring', own);
       if (own) {
-        const left = Math.max(0, state.turnDeadline - Date.now());
-        ringEl.style.setProperty('--left', String(left / TURN_MS));
+        const left = Math.max(0, state.turnDeadline - now);
+        ringEl.style.setProperty('--left', String(Math.min(1, left / (state.turnDuration || 30000))));
         ringEl.style.setProperty('--ring-dur', `${Math.max(1, Math.ceil(left / 1000))}s`);
       }
     }
@@ -995,7 +989,7 @@ function updateCountdowns() {
 
   const nextIn = document.getElementById('nextIn');
   if (nextIn && state && state.nextHandAt) {
-    nextIn.textContent = String(Math.max(0, Math.ceil((state.nextHandAt - Date.now()) / 1000)));
+    nextIn.textContent = faNum(Math.max(0, Math.ceil((state.nextHandAt - now) / 1000)));
   }
 }
 
@@ -1245,19 +1239,27 @@ function closePlayerActions() {
 
 // -- WebSocket ------------------------------------------------------------------
 function send(obj) {
-  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+  if (sessionReplaced || ws?.readyState !== WebSocket.OPEN) return false;
+  ws.send(JSON.stringify(obj));
+  return true;
 }
 
 function sendAction(action) {
+  if (awaitingAction) return false;
+  if (!send({ type: 'action', action })) {
+    setStatus('ارتباط با میز قطع است؛ در حال اتصال دوباره…');
+    return false;
+  }
+  awaitingAction = true;
   selectedCardId = null;
-  send({ type: 'action', action });
+  return true;
 }
 
 function connect() {
+  let joined = false;
   setStatus('در حال اتصال به میز…');
   ws = new WebSocket(wsUrl());
   ws.addEventListener('open', () => {
-    reconnectAttempts = 0;
     if (token && roomId) {
       ws.send(JSON.stringify({ type: 'rejoin', roomId, token }));
     } else if (joinCode) {
@@ -1276,14 +1278,20 @@ function connect() {
       return;
     }
     if (msg.type === 'joined') {
+      joined = true;
+      $('felt').inert = false;
+      reconnectAttempts = 0;
       mySeat = msg.seat;
       token = msg.token;
       roomId = msg.roomId;
       if (msg.game) game = msg.game;
       localStorage.setItem(`pasur-token-${roomId}`, token);
       setFelt();
+      if (voice.active) send({ type: 'voiceReady', ready: true });
     } else if (msg.type === 'state') {
+      awaitingAction = false;
       state = msg;
+      clockOffset = (msg.serverTime || Date.now()) - performance.now();
       if (mySeat === null) mySeat = msg.seat;
       // The gift catalog may have arrived/changed: re-render the drawer.
       const key = JSON.stringify(msg.gifts || []);
@@ -1315,15 +1323,38 @@ function connect() {
       renderPlayersRow();
       setStatus(msg.blocked ? 'این بازیکن بلاک شد.' : 'بلاک برداشته شد.');
     } else if (msg.type === 'voice') {
-      voice.handleSignal(msg.from, msg.kind, msg.data, sendVoiceSignal);
+      if (!blockedSeats.has(msg.from)) {
+        voice.handleSignal(msg.from, msg.kind, msg.data, sendVoiceSignal).then(() => {
+          voice.setPeerMuted(msg.from, myMutedPeers.has(msg.from) || mutedSeats.has(msg.from));
+        });
+      }
     } else if (msg.type === 'error') {
+      awaitingAction = false;
       errorText = msg.message;
+      if (!joined) $('felt').inert = true;
       updateCountdowns();
+    } else if (msg.type === 'sessionReplaced') {
+      sessionReplaced = true;
+      state = null;
+      errorText = '';
+      $('felt').inert = true;
+      voice.disable();
+      setStatus('این صندلی در زبانهٔ دیگری فعال شد.');
+      ws.close();
     } else if (msg.type === 'left') {
+      if (roomId) localStorage.removeItem(`pasur-token-${roomId}`);
       location.href = 'lobby.html';
     }
   });
   ws.addEventListener('close', () => {
+    if (sessionReplaced) return;
+    state = null;
+    awaitingAction = false;
+    errorText = '';
+    $('felt').inert = true;
+    setPtt(false);
+    for (const id of voice.peers.keys()) voice.removePeer(id);
+    voicePeers.clear();
     // Reconnect with the saved token; the room keeps the seat and a bot
     // plays for us meanwhile.
     reconnectAttempts += 1;
@@ -1341,6 +1372,8 @@ function connect() {
 }
 
 $('leaveBtn').addEventListener('click', () => {
+  if (roomId) localStorage.removeItem(`pasur-token-${roomId}`);
+  voice.disable();
   send({ type: 'leave' });
   setTimeout(() => {
     location.href = 'lobby.html';
@@ -1379,6 +1412,16 @@ $('voiceBtn').addEventListener('click', async () => {
     return;
   }
   const btn = $('voiceBtn');
+  if (voice.active) {
+    setPtt(false);
+    voice.disable();
+    voicePeers.clear();
+    send({ type: 'voiceReady', ready: false });
+    btn.textContent = '🎙️ روشن کردن صدا';
+    $('pttBtn').disabled = true;
+    $('selfMuteBtn').disabled = true;
+    return;
+  }
   btn.disabled = true;
   const ok = await voice.enable();
   btn.disabled = false;
@@ -1386,21 +1429,26 @@ $('voiceBtn').addEventListener('click', async () => {
     setStatus('دسترسی به میکروفون ممکن نشد؛ اجازهٔ مرورگر را بررسی کنید.');
     return;
   }
-  btn.textContent = '🎙️ صدا روشن است';
-  btn.disabled = true; // stays on for this table session
+  if (sessionReplaced) {
+    voice.disable();
+    return;
+  }
+  btn.textContent = '🎙️ خاموش کردن صدا';
   $('pttBtn').disabled = false;
   $('selfMuteBtn').disabled = false;
   $('voiceHint').textContent = 'دکمهٔ «نگه دار» را نگه دار تا حرف بزنی؛ بقیه صدایت را می‌شنوند.';
-  syncVoicePeers();
+  send({ type: 'voiceReady', ready: true });
 });
 
 const pttBtn = $('pttBtn');
 const setPtt = (on) => {
+  on = Boolean(on && voice.active && !selfMuted && !mutedSeats.has(mySeat));
   voice.setTalking(on);
   pttBtn.classList.toggle('talking', on);
   pttBtn.textContent = on ? '🎙️ در حال حرف زدن…' : 'نگه دار تا حرف بزنی';
 };
 pttBtn.addEventListener('pointerdown', (ev) => {
+  if (ev.button !== 0) return;
   ev.preventDefault();
   setPtt(true);
 });
@@ -1408,6 +1456,16 @@ for (const evName of ['pointerup', 'pointercancel', 'pointerleave']) {
   pttBtn.addEventListener(evName, () => setPtt(false));
 }
 pttBtn.addEventListener('contextmenu', (ev) => ev.preventDefault());
+pttBtn.addEventListener('keydown', (event) => {
+  if (event.code === 'Space' || event.code === 'Enter') {
+    event.preventDefault();
+    setPtt(true);
+  }
+});
+pttBtn.addEventListener('keyup', () => setPtt(false));
+pttBtn.addEventListener('blur', () => setPtt(false));
+window.addEventListener('blur', () => setPtt(false));
+window.addEventListener('pagehide', () => voice.disable());
 
 $('selfMuteBtn').addEventListener('click', toggleSelfMute);
 
@@ -1500,38 +1558,12 @@ function closeSocialPanel() {
   if (btn) btn.setAttribute('aria-expanded', 'false');
 }
 
-function readFlag(key) {
-  try {
-    return localStorage.getItem(key) !== 'off';
-  } catch {
-    return true;
-  }
-}
-
-function writeFlag(key, on) {
-  try {
-    localStorage.setItem(key, on ? 'on' : 'off');
-  } catch {
-    // storage blocked; the switch still applies to this session
-  }
-}
-
-function paintMusicButton() {
-  const btn = $('musicBtn');
-  const toggle = $('musicToggle');
-  if (!btn) return;
-  const on = toggle ? toggle.checked : readFlag('pasur-music');
-  btn.textContent = on ? '🎵' : '🔇';
-  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-  btn.setAttribute('aria-label', on ? 'خاموش کردن موسیقی' : 'روشن کردن موسیقی');
-}
-
 function wireCornerControls() {
+  mountAppearance($('appearanceBtn'));
   const musicToggle = $('musicToggle');
   const sfxToggle = $('sfxToggle');
-  if (musicToggle) musicToggle.checked = readFlag('pasur-music');
-  if (sfxToggle) sfxToggle.checked = readFlag('pasur-sfx');
-  paintMusicButton();
+  const musicBtn = $('musicBtn');
+  wireTableAudio(musicBtn, musicToggle, sfxToggle);
 
   const settingsBtn = $('settingsBtn');
   const settingsPanel = $('settingsPanel');
@@ -1545,23 +1577,6 @@ function wireCornerControls() {
   }
   const menuBtn = $('tableMenuBtn');
   if (menuBtn) menuBtn.addEventListener('click', openTableMenu);
-  const musicBtn = $('musicBtn');
-  if (musicBtn && musicToggle) {
-    musicBtn.addEventListener('click', () => {
-      musicToggle.checked = !musicToggle.checked;
-      writeFlag('pasur-music', musicToggle.checked);
-      paintMusicButton();
-    });
-  }
-  if (musicToggle) {
-    musicToggle.addEventListener('change', () => {
-      writeFlag('pasur-music', musicToggle.checked);
-      paintMusicButton();
-    });
-  }
-  if (sfxToggle) {
-    sfxToggle.addEventListener('change', () => writeFlag('pasur-sfx', sfxToggle.checked));
-  }
   document.addEventListener('click', (ev) => {
     const target = ev.target;
     if (!target || typeof target.closest !== 'function') return;
@@ -1644,25 +1659,4 @@ document.addEventListener('keydown', (ev) => {
 
 connect();
 
-// A start button for the table creator: the lobby only seats players;
-// the table starts when any seated player presses شروع (shown while
-// the table is waiting and the human count is > 0).
-const startBtn = document.createElement('button');
-startBtn.type = 'button';
-startBtn.textContent = 'شروع بازی (بات‌ها صندلی‌های خالی را می‌گیرند)';
-startBtn.classList.add('primary');
-startBtn.addEventListener('click', () => send({ type: 'start' }));
-// The button lives under the status line and is shown only while waiting.
-const statusWrap = document.querySelector('.status');
-if (statusWrap) {
-  const wrap = document.createElement('div');
-  wrap.id = 'startWrap';
-  wrap.style.marginTop = '8px';
-  wrap.appendChild(startBtn);
-  statusWrap.after(wrap);
-  const refreshStartBtn = () => {
-    const show = state && state.status === 'waiting' && state.players.some((p) => !p.isBot);
-    wrap.style.display = show ? '' : 'none';
-  };
-  setInterval(refreshStartBtn, 500);
-}
+$('waitingStart').addEventListener('click', () => send({ type: 'start' }));

@@ -8,8 +8,8 @@
 
 import assert from 'node:assert/strict';
 import { Lobby } from '../src/lobby.js';
-import { Room } from '../src/room.js';
-import { cardId } from '../src/shelem.js';
+import { RECONNECT_WINDOW_MS, Room } from '../src/room.js';
+import { cardId, matchWinner } from '../src/shelem.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -71,6 +71,24 @@ function lastState(human) {
 }
 
 const FAST = { turnMs: 10000, botDelayMs: 5, nextHandDelayMs: 30, redealDelayMs: 10 };
+
+assert.equal(matchWinner([115, 115]), null, 'a Shelem tie continues without seat advantage');
+
+{
+  const room = new Room({ id: 'deadline', code: 'ABCDE', game: 'hokm', opts: FAST });
+  const players = Array.from({ length: 4 }, (_, i) => mockHuman(room, `بازیکن ${i}`, { auto: false }));
+  room.start();
+  const first = lastState(players[0]);
+  assert.ok(first.turnDeadline > first.serverTime, 'first state includes the active deadline');
+  assert.equal(first.turnDuration, FAST.turnMs);
+  const inactive = (first.currentPlayer + 1) % 4;
+  room.detach(inactive);
+  assert.equal(lastState(players[first.currentPlayer]).turnDeadline, first.turnDeadline);
+  room.expireDisconnected(Date.now() + RECONNECT_WINDOW_MS);
+  assert.equal(room.rejoin(players[inactive].token, () => {}), null, 'expired reservations cannot reclaim the seat');
+  assert.equal(lastState(players[first.currentPlayer]).turnDeadline, first.turnDeadline);
+  room.destroy();
+}
 
 // --- lobby -------------------------------------------------------------------
 {
