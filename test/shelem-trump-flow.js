@@ -79,7 +79,7 @@ for (let i = 0; i < 4; i++) {
 }
 const discardPanel = byId.get('discardPanel');
 const confirm = await waitFor(
-  () => discardPanel.children.find((c) => (c.textContent || '').includes('تأیید')),
+  () => discardPanel.children.find((c) => (c.textContent || '').includes('زمین')),
   5000, 'discard confirm',
 );
 confirm.click();
