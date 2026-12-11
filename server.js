@@ -73,6 +73,16 @@ export function createGameServer({ port = cfg.port, host = cfg.host, roomOpts = 
         json(200, cfg.publicConfig());
         return;
       }
+      // The project handoff is intentionally public and rendered by handoff.html.
+      if (url.pathname === '/handoff.md' && req.method === 'GET') {
+        const handoff = await readFile(join(ROOT, 'HANDOFF.md'), 'utf8');
+        res.writeHead(200, {
+          'Content-Type': 'text/markdown; charset=utf-8',
+          'Cache-Control': 'no-store',
+        });
+        res.end(handoff);
+        return;
+      }
       // Liveness: the process is up and answering.
       if (url.pathname === '/healthz' && req.method === 'GET') {
         json(200, stats());

@@ -12,6 +12,7 @@ COPY package.json ./
 RUN npm install --omit=dev --ignore-scripts
 
 COPY server.js ./
+COPY HANDOFF.md ./
 COPY src ./src
 COPY public ./public
 

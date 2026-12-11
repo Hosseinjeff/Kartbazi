@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>یادداشت تحویل پروژه | پاسور</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="home handoff-page">
+    <header class="handoff-toolbar">
+      <a class="home-link" href="index.html">بازگشت به بازی</a>
+    </header>
+    <article class="handoff-document" id="handoffContent" aria-live="polite">
+      <p class="handoff-state">در حال بارگذاری یادداشت…</p>
+    </article>
+  </main>
+  <script>
+    const content = document.getElementById('handoffContent');
+
+    function escapeHtml(value) {
+      return value.replace(/[&<>]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[char]);
+    }
+
+    function inlineMarkdown(value) {
+      return escapeHtml(value)
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+    }
+
+    function renderMarkdown(markdown) {
+      const output = [];
+      let paragraph = [];
+      let list = '';
+
+      function flushParagraph() {
+        if (!paragraph.length) return;
+        output.push(`<p>${paragraph.map(inlineMarkdown).join('<br>')}</p>`);
+        paragraph = [];
+      }
+
+      function closeList() {
+        if (!list) return;
+        output.push(`</${list}>`);
+        list = '';
+      }
+
+      for (const line of markdown.split(/\r?\n/)) {
+        const heading = line.match(/^(#{1,3})\s+(.+)$/);
+        const unordered = line.match(/^\s*[-*]\s+(.+)$/);
+        const ordered = line.match(/^\s*\d+\.\s+(.+)$/);
+
+        if (!line.trim()) {
+          flushParagraph();
+          closeList();
+          continue;
+        }
+        if (heading) {
+          flushParagraph();
+          closeList();
+          const level = heading[1].length;
+          output.push(`<h${level}>${inlineMarkdown(heading[2])}</h${level}>`);
+          continue;
+        }
+        if (unordered || ordered) {
+          flushParagraph();
+          const nextList = unordered ? 'ul' : 'ol';
+          if (list !== nextList) {
+            closeList();
+            output.push(`<${nextList}>`);
+            list = nextList;
+          }
+          output.push(`<li>${inlineMarkdown((unordered || ordered)[1])}</li>`);
+          continue;
+        }
+        closeList();
+        paragraph.push(line);
+      }
+      flushParagraph();
+      closeList();
+      return output.join('');
+    }
+
+    fetch('/handoff.md')
+      .then((response) => {
+        if (!response.ok) throw new Error('handoff unavailable');
+        return response.text();
+      })
+      .then((markdown) => { content.innerHTML = renderMarkdown(markdown); })
+      .catch(() => {
+        content.innerHTML = '<p class="handoff-state">یادداشت تحویل در دسترس نیست.</p>';
+      });
+  </script>
+</body>
+</html>

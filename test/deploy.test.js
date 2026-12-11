@@ -74,7 +74,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   assert.ok(Array.isArray(c.iceServers), 'iceServers is an array');
   assert.equal(JSON.stringify(c).includes('TURN_PASSWORD'), false, 'no password field in /api/config');
   assert.equal('livekitUrl' in c, true);
-  console.log('health OK: /healthz + /readyz + /api/config with the right shape');
+
+  const handoffRes = await fetch(`${base}/handoff.md`);
+  assert.equal(handoffRes.status, 200, '/handoff.md 200');
+  assert.match(handoffRes.headers.get('content-type'), /text\/markdown/);
+  assert.match(await handoffRes.text(), /^# یادداشت تحویل/m);
+  const handoffPage = await fetch(`${base}/handoff.html`);
+  assert.equal(handoffPage.status, 200, '/handoff.html 200');
+  assert.match(await handoffPage.text(), /handoff\.md/);
+
+  console.log('health OK: /healthz + /readyz + /api/config + public handoff');
   await close();
 }
 
