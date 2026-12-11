@@ -200,6 +200,28 @@ The profile + shop page is at `/profile.html`.
 | `test/hokm-engine.js` | Hokm engine test: unit checks + full matches with random legal moves |
 | `test/hokm-selfplay.js` | Hokm self-play test: 4 bots, full matches end-to-end |
 | `test/ui-smoke.js` | UI smoke test: imports both drivers in Node with a DOM stub |
+| `android/` | Android app: a thin WebView shell around the same `public/` pages, built by `.github/workflows/android.yml` |
+| `test/android.test.js` | Android checks: permissions, launcher entry, one site address, APK artifact |
+
+## اندروید (APK)
+
+اپ اندروید همین بازی است، نه یک نسخهٔ دوم: یک WebView نازک که همان
+صفحه‌های `public/` را از سایت نشان می‌دهد. پس هر تغییری در بازی، در اپ هم
+هست.
+
+- **گرفتن فایل نصبی:** در گیت‌هاب به تب **Actions** → «Android APK» → آخرین
+  اجرا برو و از بخش **Artifacts** فایل `pasur-shelem-hokm-apk` را دانلود کن
+  (داخلش `pasur-shelem-hokm.apk` است). این فایل امضای debug دارد و برای تست
+  روی گوشی نصب می‌شود؛ برای انتشار در مایکت/بازار باید نسخهٔ release با
+  کلید خودت ساخته شود.
+- **آدرس بازی:** اپ آدرس `BuildConfig.SITE_URL` را باز می‌کند. اگر سرور جابه‌جا
+  شد، یا در Actions دکمهٔ **Run workflow** را بزن و `site_url` را پر کن، یا
+  همان آدرس را از داخل خود اپ (کادر آدرس وقتی سرور جواب نمی‌دهد) عوض کن.
+- **میکروفون میز:** اپ اجازهٔ `RECORD_AUDIO` می‌خواهد و صدای WebView فقط بعد
+  از همان اجازه داده می‌شود؛ لینک‌های سایت‌های دیگر در مرورگر گوشی باز
+  می‌شوند و بازی در اپ می‌ماند.
+- **ساختن دستی روی لپ‌تاپ:** در پوشهٔ `android` دستور
+  `gradle assembleDebug` (نسخهٔ Gradle 8.7 و JDK 17).
 
 ## Tests
 

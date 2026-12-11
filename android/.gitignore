@@ -1,0 +1,7 @@
+# Gradle's own folders and the machine-specific SDK path stay out of git.
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+app/build/

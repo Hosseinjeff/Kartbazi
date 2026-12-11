@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The table's own colours: deep red felt, gold trim, no title bar. -->
+    <style name="Theme.Pasur" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/felt</item>
+        <item name="android:colorBackground">@color/felt</item>
+        <item name="android:statusBarColor">@color/felt_dark</item>
+        <item name="android:navigationBarColor">@color/felt_dark</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:textColorPrimary">@color/cream</item>
+        <item name="android:colorAccent">@color/gold</item>
+    </style>
+</resources>

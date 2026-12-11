@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Two fanned cards with a gold diamond: the game's table in one mark. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-12">
+        <path
+            android:fillColor="#FFFFF8E1"
+            android:pathData="M34,22 H60 A6,6 0 0 1 66,28 V80 A6,6 0 0 1 60,86 H34 A6,6 0 0 1 28,80 V28 A6,6 0 0 1 34,22 Z" />
+    </group>
+
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="10">
+        <path
+            android:fillColor="#FFFFE9A8"
+            android:strokeColor="#FFD4AF37"
+            android:strokeWidth="3"
+            android:pathData="M48,22 H74 A6,6 0 0 1 80,28 V80 A6,6 0 0 1 74,86 H48 A6,6 0 0 1 42,80 V28 A6,6 0 0 1 48,22 Z" />
+    </group>
+
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="10">
+        <path
+            android:fillColor="#FFB3122B"
+            android:pathData="M61,42 L72,54 L61,66 L50,54 Z" />
+    </group>
+</vector>
