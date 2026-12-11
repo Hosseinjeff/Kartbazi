@@ -6,6 +6,7 @@
 // Drives public/app.js in Node with a minimal DOM stub that records click
 // listeners (same approach as test/ui-smoke.js, extended with clicks).
 // Run: node test/shelem-trump-flow.js
+import { readFileSync } from 'node:fs';
 
 class FakeEl {
   constructor(tag = 'div') {
@@ -23,14 +24,16 @@ class FakeEl {
   get innerHTML() { return this._innerHTML; }
   appendChild(c) { this.children.push(c); return c; }
   addEventListener(type, fn) { (this._listeners[type] ||= []).push(fn); }
+  setAttribute() {}
   click() { for (const fn of (this._listeners.click || [])) fn(); }
 }
 
 const byId = new Map();
+const shelemMarkup = readFileSync(new URL('../public/shelem.html', import.meta.url), 'utf8');
+for (const [, id] of shelemMarkup.matchAll(/\bid="([^"]+)"/g)) byId.set(id, new FakeEl());
 globalThis.document = {
   getElementById(id) {
-    if (!byId.has(id)) byId.set(id, new FakeEl());
-    return byId.get(id);
+    return byId.get(id) || null;
   },
   createElement(tag) { return new FakeEl(tag); },
 };

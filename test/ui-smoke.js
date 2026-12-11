@@ -1,7 +1,22 @@
-// UI smoke test: imports the browser drivers in Node with a minimal DOM
-// stub, lets the bot turns run for a few seconds, and fails if any render
-// or driver step throws. It does not simulate human clicks.
+// UI smoke test: imports the browser drivers in Node with a DOM stub
+// populated from the actual game pages, so missing markup IDs fail loudly.
 // Run with: node test/ui-smoke.js
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const pageSources = ['shelem.html', 'hokm.html'].map((name) =>
+  readFileSync(new URL(`../public/${name}`, import.meta.url), 'utf8'),
+);
+for (const html of pageSources) {
+  assert.doesNotMatch(html, /\bid="(?:scores|matchInfo|newMatchBtn|hint)"|انتخاب بازی/);
+  // Corner controls: panel ids exist once and start closed.
+  for (const id of ['tableMenuBtn', 'musicBtn', 'settingsBtn', 'settingsPanel', 'musicToggle']) {
+    const found = html.match(new RegExp(`\\bid="${id}"`, 'g')) || [];
+    assert.equal(found.length, 1, `corner control #${id} must appear exactly once`);
+  }
+  assert.match(html, /id="tableMenu"[^>]*\bhidden\b/, 'menu panel starts closed');
+  assert.match(html, /id="settingsPanel"[^>]*\bhidden\b/, 'settings panel starts closed');
+}
 
 class FakeEl {
   constructor() {
@@ -24,13 +39,19 @@ class FakeEl {
   }
 
   addEventListener() {}
+  setAttribute() {}
 }
 
 const byId = new Map();
+for (const html of pageSources) {
+  for (const [, id] of html.matchAll(/\bid="([^"]+)"/g)) {
+    if (!byId.has(id)) byId.set(id, new FakeEl());
+  }
+}
+
 globalThis.document = {
   getElementById(id) {
-    if (!byId.has(id)) byId.set(id, new FakeEl());
-    return byId.get(id);
+    return byId.get(id) || null;
   },
   createElement() {
     return new FakeEl();
