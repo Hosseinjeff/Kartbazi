@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>رده‌بندی — پاسور، شلم، حکم آنلاین</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kartbazi.css">
 </head>
-<body>
+<body class="club-page secondary-page">
 <div class="embers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <main class="home">
   <header class="home-header">
@@ -14,30 +15,17 @@
     <p class="tagline">برترین بازیکنان بر اساس بردهایشان</p>
   </header>
 
-  <div class="lb-tabs" role="tablist" aria-label="بازهٔ رده‌بندی">
-    <button class="tab-btn" type="button" data-tab="daily" role="tab">روزانه</button>
-    <button class="tab-btn" type="button" data-tab="weekly" role="tab">هفتگی</button>
-    <button class="tab-btn active" type="button" data-tab="all" role="tab" aria-selected="true">کل</button>
-    <button class="tab-btn" type="button" data-tab="vip" role="tab">VIP</button>
-  </div>
-
   <div class="lb-header">
     <span style="text-align: center;">رتبه</span>
     <span>بازیکن</span>
     <span style="text-align: center;">امتیاز</span>
   </div>
-  <div id="lbList"><p style="text-align: center;">در حال بارگذاری…</p></div>
-
-  <div class="my-rank-bar" id="myRankBar">
-    <span>★ رتبه شما ★</span>
-    <span class="my-rank-name" id="myRankName">بازیکن</span>
-    <span id="myRankText">…</span>
-  </div>
+  <div id="lbList" aria-live="polite"><p style="text-align: center;">در حال بارگذاری…</p></div>
 
   <nav class="bottom-nav" aria-label="ناوبری اصلی">
-    <a href="profile.html"><span class="nav-icon">🛒</span>فروشگاه</a>
+    <a href="index.html"><span class="nav-icon" aria-hidden="true">✦</span>خانه</a>
     <a href="profile.html"><span class="nav-icon">👤</span>پروفایل</a>
-    <a href="clan.html"><span class="nav-icon">🤝</span>اتحاد</a>
+    <a href="lobby.html"><span class="nav-icon" aria-hidden="true">♣</span>لابی</a>
     <a href="leaderboard.html" class="active"><span class="nav-icon">📊</span>رده‌بندی</a>
   </nav>
 

@@ -1,282 +1,84 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>پاسور، شلم، حکم آنلاین</title>
-<link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111a17">
+  <meta name="description" content="حکم و شلم را با دوستان یا بات‌ها، دور میز دلخواه خود بازی کنید.">
+  <title>کارت‌بازی — حکم و شلم</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="kartbazi.css">
 </head>
-<body>
-<div class="embers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-<main class="home home-menu">
-  <!-- نوار بالا: آواتار، نام، سطح و تجربه، VIP، سکه و الماس -->
-  <header class="lux-topbar" aria-label="پروفایل شما">
-    <div class="avatar-circle" id="topAvatar">م</div>
-    <div class="topbar-user">
-      <span class="topbar-name" id="topName">بازیکن</span>
-      <span class="topbar-level">
-        <span class="level-star">★</span>
-        <span>سطح <b id="topLevel">۱</b></span>
-        <span class="xp-bar-mini"><i id="topXpFill" style="width: 0%"></i></span>
-        <span id="topXpText">۰/۱۰۰</span>
-      </span>
-    </div>
-    <span class="vip-shield" id="topVip">🛡 اشتراک VIP</span>
-    <span class="topbar-spacer"></span>
-    <span class="pill" title="سکه">
-      <span class="pill-icon">🪙</span><span class="pill-value" id="topCoins">…</span>
-      <button class="pill-plus" id="topCoinsPlus" type="button" aria-label="گرفتن سکه">+</button>
-    </span>
-    <span class="pill" title="الماس">
-      <span class="pill-icon">💎</span><span class="pill-value" id="topDiamonds">…</span>
-      <button class="pill-plus" id="topDiamondsPlus" type="button" aria-label="الماس">+</button>
-    </span>
+<body class="club-page">
+  <header class="club-header">
+    <a class="wordmark" href="index.html" aria-current="page"><span aria-hidden="true">✦</span> کارت‌بازی</a>
+    <nav aria-label="ناوبری اصلی">
+      <a href="lobby.html">میزهای آنلاین</a>
+      <a href="leaderboard.html">رده‌بندی</a>
+    </nav>
+    <a class="club-profile" href="profile.html"><span class="club-avatar" id="clubAvatar" aria-hidden="true">م</span> حساب من</a>
   </header>
 
-  <!-- لوگوی بزرگ با تاج -->
-  <div class="logo-hero">
-    <h1><span class="crown" aria-hidden="true">👑</span>پاسور، شلم، حکم آنلاین</h1>
-  </div>
+  <main class="club-main">
+    <section class="club-hero" aria-labelledby="club-title">
+      <div class="club-intro">
+        <h1 id="club-title">حکم و شلم</h1>
+        <p class="club-lede">با دوستانتان یک میز خصوصی بسازید، یا هر وقت خواستید با بات‌ها بازی کنید.</p>
+        <div class="club-actions">
+          <a class="club-button club-primary" href="lobby.html">رفتن به لابی</a>
+          <a class="club-button club-secondary" href="#practice">بازی با بات‌ها</a>
+        </div>
+      </div>
+      <div class="hero-table" aria-hidden="true">
+        <img src="scenes/tea.webp" width="626" height="626" alt="" fetchpriority="high">
+        <div class="hero-card hero-card-one"><span>A<br>♠</span><strong>♠</strong><span>A<br>♠</span></div>
+        <div class="hero-card hero-card-two"><span>Q<br>♥</span><strong>♥</strong><span>Q<br>♥</span></div>
+      </div>
+    </section>
 
-  <!-- دو دکمهٔ بزرگ -->
-  <section class="big-play" aria-label="شروع بازی">
-    <a class="big-play-btn play-main" href="lobby.html">
-      <span class="big-play-icon">🃏</span>
-      بازی
-    </a>
-    <button class="big-play-btn play-party" id="partyBtn" type="button" aria-expanded="false">
-      <span class="big-play-icon">👥</span>
-      دورهمی (حضوری)
-    </button>
-  </section>
-  <div class="bot-choice" id="botChoice">
-    <a href="shelem.html">♠ شلم با بات‌ها</a>
-    <a href="hokm.html">♥ حکم با بات‌ها</a>
-  </div>
+    <section class="club-section" id="practice" aria-labelledby="practice-title">
+      <div class="club-section-head">
+        <h2 id="practice-title">بازی با بات‌ها</h2>
+        <button type="button" class="club-text-button" id="rulesBtn">راهنمای بازی</button>
+      </div>
+      <div class="practice-grid">
+        <a class="practice-tile" href="hokm.html">
+          <span class="practice-suit" aria-hidden="true">♠</span>
+          <span><strong>حکم</strong><small>حکم را انتخاب کنید و ۷ دست بگیرید.</small></span>
+          <span class="practice-arrow" aria-hidden="true">←</span>
+        </a>
+        <a class="practice-tile practice-shelem" href="shelem.html">
+          <span class="practice-suit" aria-hidden="true">♦</span>
+          <span><strong>شلم</strong><small>پیشنهاد بدهید و به امتیازتان برسید.</small></span>
+          <span class="practice-arrow" aria-hidden="true">←</span>
+        </a>
+      </div>
+    </section>
 
-  <!-- آیکن‌های کناری: تنظیمات سمت راست، تالار افتخار و دعوت سمت چپ -->
-  <section class="side-icons" aria-label="میانبرها">
-    <button class="side-icon-btn" id="settingsBtn" type="button">
-      <span class="side-icon-ring">⚙️</span>تنظیمات
-    </button>
-    <div class="side-stack">
-      <button class="side-icon-btn" id="achBtn" type="button">
-        <span class="side-icon-ring">🏆</span>تالار افتخار
-      </button>
-      <button class="side-icon-btn" id="inviteBtn" type="button">
-        <span class="side-icon-ring">🤝</span><span class="vip-ribbon">VIP رایگان</span>دعوت دوستان
-      </button>
-    </div>
-  </section>
+    <section class="club-section" aria-labelledby="scenes-title">
+      <div class="club-section-head">
+        <h2 id="scenes-title">میز دلخواه شما</h2>
+        <button type="button" class="club-text-button" id="appearanceBtn">انتخاب میز و ورق</button>
+      </div>
+      <div class="scene-gallery" id="sceneGallery"></div>
+    </section>
+  </main>
+  <footer class="club-footer"><a class="wordmark" href="index.html"><span aria-hidden="true">✦</span> کارت‌بازی</a><a href="lobby.html">بازی با دوستان</a></footer>
 
-  <!-- ناوبری پایین -->
-  <nav class="bottom-nav" aria-label="ناوبری اصلی">
-    <a href="profile.html"><span class="nav-icon">🛒</span>فروشگاه</a>
-    <a href="profile.html"><span class="nav-icon">👤</span>پروفایل</a>
-    <a href="clan.html"><span class="nav-icon">🤝</span>اتحاد</a>
-    <a href="leaderboard.html"><span class="nav-icon">📊</span>رده‌بندی</a>
-  </nav>
-</main>
-
-<!-- مودال دستاوردها -->
-<div class="lux-modal" id="achModal" hidden role="dialog" aria-label="تالار افتخار">
-  <div class="modal-card">
-    <button class="modal-close" type="button" data-close="achModal" aria-label="بستن">✕</button>
-    <h2>🏆 تالار افتخار</h2>
-    <div id="achModalList"><p>در حال بارگذاری…</p></div>
-    <p><a class="home-link" href="profile.html">دیدن همهٔ دستاوردها در پروفایل ←</a></p>
-  </div>
-</div>
-
-<!-- مودال دعوت دوستان (فقط اطلاع‌رسانی — بدون پاداش سکه) -->
-<div class="lux-modal" id="inviteModal" hidden role="dialog" aria-label="دعوت دوستان">
-  <div class="modal-card">
-    <button class="modal-close" type="button" data-close="inviteModal" aria-label="بستن">✕</button>
-    <h2>🤝 دعوت دوستان</h2>
-    <p>دوستت را به یک میز خصوصی دعوت کن:</p>
-    <p>۱. از لابی، «ساختن میز» را با گزینهٔ «میز خصوصی» بزن.<br>
-       ۲. کد ۵ حرفی میز را برای دوستت بفرست.<br>
-       ۳. دوستت از بخش «ورود با کد اتاق» وارد می‌شود.</p>
-    <p>شناسهٔ بازیکن شما:</p>
-    <div class="invite-code" id="inviteCode">…</div>
-    <p class="support-note">دعوت دوست پاداش سکه ندارد؛ فقط برای دورهمی و بازی با هم است.</p>
-  </div>
-</div>
-
-<!-- مودال تنظیمات -->
-<div class="lux-modal" id="settingsModal" hidden role="dialog" aria-label="تنظیمات">
-  <div class="modal-card">
-    <button class="modal-close" type="button" data-close="settingsModal" aria-label="بستن">✕</button>
-    <h2>⚙️ تنظیمات</h2>
-    <div class="settings-row">
-      <span>🎵 موزیک</span>
-      <input type="checkbox" id="musicToggle" checked>
-    </div>
-    <div class="settings-row">
-      <span>🔊 افکت‌های صوتی</span>
-      <input type="checkbox" id="sfxToggle" checked>
-    </div>
-    <div class="settings-row">
-      <span>🌐 زبان بازی</span>
-      <span>فارسی</span>
-    </div>
-    <h2 style="margin-top: 18px;">تغییر نام</h2>
-    <input type="text" id="renameInput" maxlength="24" placeholder="نام جدید">
-    <p style="margin-top: 10px;"><button class="primary" id="renameBtn" type="button">ذخیرهٔ نام</button></p>
-    <p id="renameStatus" class="support-note"></p>
-    <p class="support-note">پشتیبانی: اگر مشکلی در بازی دیدی، از صفحهٔ پروفایل نام و شناسه‌ات را برای پشتیبانی بفرست.</p>
-    <p><a class="handoff-entry" href="handoff.html">یادداشت تحویل پروژه</a></p>
-  </div>
-</div>
-
-<script type="module">
-import { wsUrl } from './client-config.js';
-import { $ } from './table-ui.js';
-
-function fa(n) {
-  return Number(n || 0).toLocaleString('fa-IR');
-}
-
-function playerId() {
-  let id = localStorage.getItem('pasur-player-id');
-  if (!id) {
-    id = (window.crypto && crypto.randomUUID)
-      ? crypto.randomUUID()
-      : `guest-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-    localStorage.setItem('pasur-player-id', id);
-  }
-  return id;
-}
-
-const myName = () => (localStorage.getItem('pasur-name') || 'بازیکن').trim() || 'بازیکن';
-
-// --- نوار بالا (مهمان‌امن: اگر سرور در دسترس نبود، حالت پیش‌فرض می‌ماند) ---
-function renderTopbar(profile) {
-  const name = profile ? profile.name : myName();
-  $('topName').textContent = name;
-  $('topAvatar').textContent = (name.trim()[0] || 'ب').toUpperCase();
-  $('topLevel').textContent = fa(profile ? profile.level : 1);
-  if (profile && typeof profile.xpIntoLevel === 'number' && profile.xpPerLevel) {
-    $('topXpFill').style.width = `${Math.round((profile.xpIntoLevel / profile.xpPerLevel) * 100)}%`;
-    $('topXpText').textContent = `${fa(profile.xpIntoLevel)} / ${fa(profile.xpPerLevel)}`;
-  } else {
-    $('topXpFill').style.width = '0%';
-    $('topXpText').textContent = '۰ / ۱۰۰';
-  }
-  $('topCoins').textContent = profile ? fa(profile.coins) : '…';
-  $('topDiamonds').textContent = profile ? fa(profile.diamonds ?? 0) : '…';
-  $('topVip').classList.toggle('active', !!(profile && profile.vip));
-}
-
-renderTopbar(null);
-$('topAvatar').textContent = (myName()[0] || 'ب').toUpperCase();
-$('topName').textContent = myName();
-
-let profile = null;
-let ws = null;
-function connect() {
-  try {
-    ws = new WebSocket(wsUrl());
-  } catch {
-    return;
-  }
-  ws.addEventListener('open', () => {
-    ws.send(JSON.stringify({ type: 'identify', playerId: playerId(), name: myName() }));
-  });
-  ws.addEventListener('message', (ev) => {
-    let msg;
-    try { msg = JSON.parse(ev.data); } catch { return; }
-    if (msg.type === 'profile') {
-      profile = msg.profile;
-      renderTopbar(profile);
-      renderAchModal();
-    }
-  });
-  ws.addEventListener('close', () => { setTimeout(connect, 5000); });
-  ws.addEventListener('error', () => { /* 'close' دنبالش می‌آید */ });
-}
-connect();
-
-// --- دکمه‌های + سکه و الماس → فروشگاه/پروفایل ---
-$('topCoinsPlus').addEventListener('click', () => { location.href = 'profile.html'; });
-$('topDiamondsPlus').addEventListener('click', () => { location.href = 'profile.html'; });
-
-// --- دورهمی: باز/بسته کردن انتخاب بات ---
-$('partyBtn').addEventListener('click', () => {
-  const open = $('botChoice').classList.toggle('open');
-  $('partyBtn').setAttribute('aria-expanded', String(open));
-});
-
-// --- مودال‌ها ---
-function openModal(id) { $(id).hidden = false; }
-function closeModal(id) { $(id).hidden = true; }
-document.querySelectorAll('.modal-close').forEach((btn) => {
-  btn.addEventListener('click', () => closeModal(btn.dataset.close));
-});
-document.querySelectorAll('.lux-modal').forEach((m) => {
-  m.addEventListener('click', (ev) => { if (ev.target === m) m.hidden = true; });
-});
-
-function renderAchModal() {
-  const list = $('achModalList');
-  if (!profile) {
-    list.innerHTML = '<p>برای دیدن دستاوردها باید به سرور وصل شوی؛ اتصال را بررسی کن و دوباره بیا.</p>';
-    return;
-  }
-  list.innerHTML = '';
-  const grid = document.createElement('div');
-  grid.className = 'ach-grid';
-  for (const a of profile.achievements || []) {
-    const el = document.createElement('div');
-    el.className = 'ach' + (a.unlocked ? '' : ' locked');
-    el.innerHTML =
-      `<span class="ach-name">${a.unlocked ? '🏆 ' : '🔒 '}${a.name}</span>` +
-      `<span class="ach-desc">${a.desc}</span>` +
-      `<span class="ach-state">${a.unlocked ? 'باز شد' : 'قفل'}</span>`;
-    grid.appendChild(el);
-  }
-  list.appendChild(grid);
-}
-
-$('achBtn').addEventListener('click', () => { renderAchModal(); openModal('achModal'); });
-$('inviteBtn').addEventListener('click', () => {
-  $('inviteCode').textContent = `P-${playerId().slice(0, 8).toUpperCase()}`;
-  openModal('inviteModal');
-});
-$('settingsBtn').addEventListener('click', () => {
-  $('renameInput').value = myName();
-  $('renameStatus').textContent = '';
-  openModal('settingsModal');
-});
-
-// --- تنظیمات: صدا در localStorage ذخیره می‌شود ---
-const musicToggle = $('musicToggle');
-const sfxToggle = $('sfxToggle');
-musicToggle.checked = localStorage.getItem('pasur-music') !== 'off';
-sfxToggle.checked = localStorage.getItem('pasur-sfx') !== 'off';
-musicToggle.addEventListener('change', () => {
-  localStorage.setItem('pasur-music', musicToggle.checked ? 'on' : 'off');
-});
-sfxToggle.addEventListener('change', () => {
-  localStorage.setItem('pasur-sfx', sfxToggle.checked ? 'on' : 'off');
-});
-
-// --- تغییر نام از تنظیمات ---
-$('renameBtn').addEventListener('click', () => {
-  const name = $('renameInput').value.trim().slice(0, 24);
-  if (!name) {
-    $('renameStatus').textContent = 'نام نمی‌تواند خالی باشد.';
-    return;
-  }
-  localStorage.setItem('pasur-name', name);
-  if (ws && ws.readyState === WebSocket.OPEN) {
-    ws.send(JSON.stringify({ type: 'identify', playerId: playerId(), name }));
-  }
-  $('renameStatus').textContent = 'نام ذخیره شد.';
-  renderTopbar(profile);
-  $('topName').textContent = name;
-  $('topAvatar').textContent = name[0].toUpperCase();
-});
-</script>
+  <dialog class="club-dialog" id="rulesDialog" aria-labelledby="rulesTitle">
+    <form method="dialog" class="dialog-close"><button type="submit" class="icon-button" aria-label="بستن">×</button></form>
+    <h2 id="rulesTitle">راهنمای بازی</h2>
+    <details open>
+      <summary>حکم</summary>
+      <p>چهار نفر، دو تیم. حاکم با دیدن پنج ورق اول خال حکم را انتخاب می‌کند. در هر نوبت، اگر از خال شروع‌شده ورق دارید باید همان خال را بازی کنید. بالاترین ورق حکم، یا در نبود حکم بالاترین ورق از خال شروع‌شده، دست را می‌برد.</p>
+      <p>تیمی که ۷ دست بگیرد، دور را می‌برد. برد معمولی ۱ امتیاز، کت ۲ امتیاز، و کت کردن تیم حاکم ۳ امتیاز دارد. هدف مسابقه ۷ امتیاز است.</p>
+    </details>
+    <details>
+      <summary>شلم</summary>
+      <p>هر بازیکن ۱۲ ورق می‌گیرد. پیشنهادها از ۱۰۰ تا ۱۶۵، با گام ۵ هستند. برندهٔ پیشنهاد چهار ورق زمین را برمی‌دارد، چهار ورق کنار می‌گذارد و با اولین ورق، خال حکم را تعیین می‌کند.</p>
+      <p>آس و ۱۰ هر کدام ۱۰ امتیاز، ورق ۵ پنج امتیاز و هر دست پنج امتیاز دارد. زمین هم یک دست حساب می‌شود. تیم پیشنهاددهنده اگر به تعهدش برسد به اندازهٔ پیشنهاد امتیاز می‌گیرد، وگرنه همان مقدار را از دست می‌دهد. هدف مسابقه ۱۱۵ امتیاز است.</p>
+    </details>
+  </dialog>
+  <script type="module" src="home.js"></script>
 </body>
 </html>

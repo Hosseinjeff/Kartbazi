@@ -1,108 +1,61 @@
-// Leaderboard page — top 20 players by total wins, from the public
-// GET /api/leaderboard endpoint (no auth). Only the «کل» tab has data;
-// روزانه / هفتگی / VIP honestly show «به‌زودی». If the endpoint is not
-// live yet (server still 0.6.0), the page says so instead of faking rows.
-
 import { $ } from './table-ui.js';
 
-function fa(n) {
-  return Number(n || 0).toLocaleString('fa-IR');
+const list = $('lbList');
+const number = (value) => Number(value).toLocaleString('fa-IR');
+
+function notice(text) {
+  const item = document.createElement('p');
+  item.className = 'shop-empty';
+  item.textContent = text;
+  list.replaceChildren(item);
 }
 
-const listEl = $('lbList');
-const myRankNameEl = $('myRankName');
-const myRankTextEl = $('myRankText');
-
-const myName = (localStorage.getItem('pasur-name') || 'بازیکن').trim() || 'بازیکن';
-myRankNameEl.textContent = myName;
-
-let leaders = null; // null = not loaded / endpoint unavailable
-let activeTab = 'all';
-
-function rankMedal(rank) {
-  if (rank === 1) return '🥇';
-  if (rank === 2) return '🥈';
-  if (rank === 3) return '🥉';
-  return fa(rank);
-}
-
-function render() {
-  if (activeTab !== 'all') {
-    listEl.innerHTML = '<p class="shop-empty">به‌زودی — رده‌بندی این بازه هنوز راه‌اندازی نشده است؛ فعلاً فقط «کل» در دسترس است.</p>';
-    myRankTextEl.textContent = '—';
-    return;
-  }
-  if (leaders === null) {
-    listEl.innerHTML = '<p class="shop-empty">رده‌بندی هنوز روی سرور فعال نشده است؛ به‌زودی می‌آید.</p>';
-    myRankTextEl.textContent = '—';
-    return;
-  }
-  listEl.innerHTML = '';
-  if (leaders.length === 0) {
-    listEl.innerHTML = '<p class="shop-empty">هنوز کسی در رده‌بندی نیست — اولین برد را تو بگیر!</p>';
-    myRankTextEl.textContent = 'هنوز رتبه‌ای نداری';
-    return;
-  }
-  let myRank = -1;
-  leaders.forEach((p, i) => {
-    const rank = i + 1;
-    const row = document.createElement('div');
-    const isMe = p.name === myName;
-    if (isMe) myRank = rank;
-    row.className = 'lb-row' + (rank <= 3 ? ' top3' : '') + (isMe ? ' me' : '');
-    const rankEl = document.createElement('span');
-    rankEl.className = 'lb-rank';
-    rankEl.textContent = rankMedal(rank);
-    const playerEl = document.createElement('div');
-    playerEl.className = 'lb-player';
-    const avatar = document.createElement('span');
-    avatar.className = 'avatar-circle small';
-    avatar.textContent = (p.name.trim()[0] || 'ب').toUpperCase();
-    const nameEl = document.createElement('span');
-    nameEl.className = 'lb-name';
-    nameEl.textContent = p.name;
-    const levelEl = document.createElement('span');
-    levelEl.className = 'lb-level';
-    levelEl.textContent = `★ ${fa(p.level ?? 1)}`;
-    playerEl.append(avatar, nameEl, levelEl);
-    const scoreEl = document.createElement('span');
-    scoreEl.className = 'lb-score';
-    scoreEl.innerHTML = `<span class="trophy">🏆</span> ${fa(p.wins)}`;
-    scoreEl.title = `${fa(p.gamesPlayed ?? 0)} بازی`;
-    row.append(rankEl, playerEl, scoreEl);
-    listEl.appendChild(row);
-  });
-  if (myRank > 0) {
-    myRankTextEl.textContent = `رتبهٔ ${fa(myRank)} — ${fa(leaders[myRank - 1].wins)} برد`;
-  } else {
-    myRankTextEl.textContent = 'هنوز در ۲۰ نفر اول نیستی — بازی کن و بالا بیا!';
-  }
-}
-
-document.querySelectorAll('.tab-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.tab-btn').forEach((b) => {
-      b.classList.remove('active');
-      b.removeAttribute('aria-selected');
-    });
-    btn.classList.add('active');
-    btn.setAttribute('aria-selected', 'true');
-    activeTab = btn.dataset.tab;
-    render();
-  });
-});
-
-async function load() {
+async function loadLeaders() {
   try {
-    const res = await fetch('/api/leaderboard');
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    leaders = Array.isArray(data) ? data : (Array.isArray(data.players) ? data.players : []);
+    const response = await fetch('/api/leaderboard', { signal: AbortSignal.timeout(6000) });
+    if (!response.ok) throw new Error('leaderboard unavailable');
+    const leaders = await response.json();
+    if (!leaders.length) {
+      notice('هنوز بازی ثبت‌شده‌ای در جدول نیست.');
+      return;
+    }
+    const rows = leaders.map((player, index) => {
+      const row = document.createElement('div');
+      row.className = 'lb-row' + (index < 3 ? ' top3' : '');
+      const rank = document.createElement('span');
+      rank.className = 'lb-rank';
+      rank.textContent = number(index + 1);
+      const identity = document.createElement('div');
+      identity.className = 'lb-player';
+      const avatar = document.createElement('span');
+      avatar.className = 'avatar-circle small';
+      avatar.textContent = [...player.name.trim()][0] || 'ب';
+      avatar.setAttribute('aria-hidden', 'true');
+      const name = document.createElement('bdi');
+      name.className = 'lb-name';
+      name.textContent = player.name;
+      const level = document.createElement('span');
+      level.className = 'lb-level';
+      level.textContent = `سطح ${number(player.level)}`;
+      identity.append(avatar, name, level);
+      const wins = document.createElement('span');
+      wins.className = 'lb-score';
+      wins.textContent = number(player.wins);
+      row.append(rank, identity, wins);
+      return row;
+    });
+    list.replaceChildren(...rows);
   } catch {
-    leaders = null;
+    notice('دریافت رده‌بندی ممکن نشد. چند لحظهٔ دیگر دوباره امتحان کنید.');
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.textContent = 'تلاش دوباره';
+    retry.addEventListener('click', () => {
+      notice('در حال بارگذاری…');
+      loadLeaders();
+    });
+    list.appendChild(retry);
   }
-  render();
 }
 
-render();
-load();
+loadLeaders();

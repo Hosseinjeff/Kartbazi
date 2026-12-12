@@ -3,7 +3,11 @@
 // (hokm-app.js) so the two tables share one 3D card language.
 // Browser-only: uses document at call time, never at import time.
 
-import { cardId } from '../src/shelem.js';
+import { MAX_BID, cardId } from '../src/shelem.js';
+import { printCard, suitMark } from './playing-cards.js';
+import { collectCards, fanOut, landCard, rememberHand, settleHand } from './table-motion.js';
+import { mountAppearance } from './table-settings.js';
+import { playTableSound, wireTableAudio } from './table-audio.js';
 
 export const SUIT_FA = { S: 'پیک', H: 'دل', D: 'خشت', C: 'گشنیز' };
 export const SUIT_SYMBOL = { S: '♠', H: '♥', D: '♦', C: '♣' };
@@ -13,6 +17,31 @@ const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
 export function faDigits(value) {
   return String(value).replace(/[0-9]/g, (d) => FA_DIGITS[Number(d)]);
 }
+export function paintTally(side, total) {
+  const token = $(side);
+  token.textContent = faDigits(total);
+  const marker = side === 'trickCounterNum' ? $('trickCounter') : token;
+  marker.dataset.zero = String(!total);
+
+  // Show the latest tricks at the edge of the felt. A server notice that
+  // repeats the same score must never restart the arrival animation.
+  const pile = $(side === 'teamThem' ? 'pileThem' : 'pileUs');
+  if (pile.dataset.total === String(total)) return;
+  pile.dataset.total = String(total);
+  pile.innerHTML = '';
+  for (let i = Math.max(1, total - 2); i <= total; i++) {
+    const back = document.createElement('span');
+    back.textContent = faDigits(i);
+    pile.appendChild(back);
+  }
+}
+
+export function paintSuitChoice(button, suit) {
+  button.innerHTML = `<svg aria-hidden="true" viewBox="-12 -12 24 24">${suitMark(suit, 0, 0)}</svg>`;
+  button.setAttribute('aria-label', `حکم ${SUIT_FA[suit]}`);
+  if (RED_SUITS.has(suit)) button.classList.add('red-suit');
+}
+
 export const RED_SUITS = new Set(['H', 'D']);
 export const BOT_NAMES = { 1: 'بات ۱', 2: 'بات ۲ (هم‌تیمی)', 3: 'بات ۳' };
 
@@ -21,7 +50,7 @@ export function rankLabel(rank) {
   if (rank === 13) return 'شاه';
   if (rank === 12) return 'بی‌بی';
   if (rank === 11) return 'سرباز';
-  return String(rank);
+  return faDigits(rank);
 }
 
 export function rankShort(rank) {
@@ -33,7 +62,10 @@ export function rankShort(rank) {
 }
 
 export const $ = (id) => document.getElementById(id);
-export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export function sleep(ms) {
+  const reduceMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  return new Promise((resolve) => setTimeout(resolve, reduceMotion ? Math.min(ms, 180) : ms));
+}
 
 // One playing card with the 3D flip structure (front face + patterned
 // back face inside one inner). Options:
@@ -42,27 +74,22 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 //   selected   — the card is lifted/selected (two-tap play)
 //   markLegal  — outline legal cards with gold (only while playing)
 export function cardEl(card, { selectable = false, legal = true, selected = false, markLegal = false } = {}) {
-  const el = document.createElement('div');
+  const el = document.createElement(selectable ? 'button' : 'div');
   el.className = 'card' + (RED_SUITS.has(card.suit) ? ' red' : '');
   if (card.rank === 14) el.classList.add('ace');
   if (card.rank >= 11 && card.rank <= 13) el.classList.add('face');
   if (!legal) el.classList.add('disabled');
   if (selected) el.classList.add('selected');
   if (markLegal && legal) el.classList.add('legal');
-  void selectable; // clickability is wired by the caller, not by the card
-  const isFace = card.rank >= 11 && card.rank <= 13;
-  const center = isFace
-    ? `<span class="face-medallion">${rankShort(card.rank)}</span><span class="pip">${SUIT_SYMBOL[card.suit]}</span>`
-    : `<span class="pip">${SUIT_SYMBOL[card.suit]}</span>`;
+  el.setAttribute?.('aria-label', `${rankLabel(card.rank)} ${SUIT_FA[card.suit]}`);
+  if (selectable) {
+    el.type = 'button';
+    el.disabled = !legal;
+    el.setAttribute?.('aria-pressed', String(selected));
+  }
   el.innerHTML =
-    `<div class="card-inner">` +
-    `<div class="card-face card-front">` +
-    `<span class="corner tl">${rankShort(card.rank)}<span class="suit">${SUIT_SYMBOL[card.suit]}</span></span>` +
-    `<span class="card-center">${center}<span class="fa-label">${rankLabel(card.rank)} ${SUIT_FA[card.suit]}</span></span>` +
-    `<span class="corner br">${rankShort(card.rank)}<span class="suit">${SUIT_SYMBOL[card.suit]}</span></span>` +
-    `</div>` +
-    `<div class="card-face card-back-face"></div>` +
-    `</div>`;
+    `<span class="paper" aria-hidden="true">${printCard(card, rankShort(card.rank))}</span>` +
+    '<span class="reverse" aria-hidden="true"></span>';
   el.dataset.card = cardId(card);
   return el;
 }
@@ -84,24 +111,10 @@ export function wireCornerControls({ onNewMatch } = {}) {
   const musicToggle = $('musicToggle');
   const sfxToggle = $('sfxToggle');
 
-  const readFlag = (key) => {
-    try {
-      return localStorage.getItem(key) !== 'off';
-    } catch {
-      return true;
-    }
-  };
-  const writeFlag = (key, on) => {
-    try {
-      localStorage.setItem(key, on ? 'on' : 'off');
-    } catch {
-      // storage can be blocked; the switch still works for this session
-    }
-  };
-
   if (typeof document.addEventListener !== 'function' || !menuBtn) return;
 
   if (!menu) return;
+  mountAppearance($('appearanceBtn'), { practice: true });
 
   const closeMenu = () => {
     menu.hidden = true;
@@ -136,34 +149,7 @@ export function wireCornerControls({ onNewMatch } = {}) {
   const home = $('menuHome');
   if (home) home.addEventListener('click', closeMenu);
 
-  if (musicToggle) musicToggle.checked = readFlag('pasur-music');
-  if (sfxToggle) sfxToggle.checked = readFlag('pasur-sfx');
-
-  const paintMusic = () => {
-    if (!musicBtn) return;
-    const on = musicToggle ? musicToggle.checked : readFlag('pasur-music');
-    musicBtn.textContent = on ? '🎵' : '🔇';
-    musicBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    musicBtn.setAttribute('aria-label', on ? 'خاموش کردن موسیقی' : 'روشن کردن موسیقی');
-  };
-  paintMusic();
-
-  if (musicToggle) {
-    musicToggle.addEventListener('change', () => {
-      writeFlag('pasur-music', musicToggle.checked);
-      paintMusic();
-    });
-  }
-  if (sfxToggle) {
-    sfxToggle.addEventListener('change', () => writeFlag('pasur-sfx', sfxToggle.checked));
-  }
-  if (musicBtn && musicToggle) {
-    musicBtn.addEventListener('click', () => {
-      musicToggle.checked = !musicToggle.checked;
-      writeFlag('pasur-music', musicToggle.checked);
-      paintMusic();
-    });
-  }
+  wireTableAudio(musicBtn, musicToggle, sfxToggle);
 
   document.addEventListener('click', (ev) => {
     const target = ev.target;
@@ -181,57 +167,111 @@ export function wireCornerControls({ onNewMatch } = {}) {
   });
 }
 
-// Spread the human's cards across the available hand width without hiding
-// the rank corner. Suit breaks are preserved as small extra gaps.
-const spreadHands = new WeakSet();
-export function spreadHandCards(handEl) {
-  const cards = Array.from(handEl.children || []);
-  if (cards.length < 2) return;
-
-  if (!spreadHands.has(handEl) && typeof window !== 'undefined') {
-    spreadHands.add(handEl);
-    let resizeFrame = 0;
-    window.addEventListener('resize', () => {
-      if (resizeFrame) window.cancelAnimationFrame(resizeFrame);
-      resizeFrame = window.requestAnimationFrame(() => {
-        resizeFrame = 0;
-        spreadHandCards(handEl);
-      });
-    }, { passive: true });
-  }
-
-  const viewportWidth = typeof window === 'undefined' ? 360 : window.innerWidth;
-  const fallbackCardWidth = viewportWidth <= 640
-    ? 52
-    : Math.min(72, Math.max(52, viewportWidth * 0.068));
-  const cardWidth = cards[0].offsetWidth || fallbackCardWidth;
-  const handWidth = handEl.clientWidth || Math.max(240, viewportWidth - 24);
-  const gapSize = 6;
-  const suitGapCount = cards.slice(1).filter((card) =>
-    Boolean(card.classList && card.classList.contains && card.classList.contains('suit-gap')),
-  ).length;
-  const step = Math.max(15, (handWidth - 8 - cardWidth - suitGapCount * gapSize) / (cards.length - 1));
-
-  cards.forEach((card, index) => {
-    const suitGap = card.classList && card.classList.contains && card.classList.contains('suit-gap')
-      ? gapSize
-      : 0;
-    card.style.marginInlineStart = index === 0
-      ? '0px'
-      : `${(step + suitGap - cardWidth).toFixed(2)}px`;
+// Preserve landed cards across repeated renders, focus changes and network
+// notices. Seat direction is always relative to the viewer.
+export function paintTrick(plays, nameFor, display = seat => seat, winner = null) {
+  const trick = $('trick');
+  const current = Array.from(trick.children);
+  const samePrefix = current.length <= plays.length && current.every((who, i) =>
+    who.dataset.card === cardId(plays[i].card) && who.dataset.seat === String(display(plays[i].player)));
+  if (!samePrefix) trick.innerHTML = '';
+  trick.classList.toggle('collecting', winner !== null);
+  plays.forEach((play, index) => {
+    if (samePrefix && index < current.length) return;
+    const seat = display(play.player);
+    const id = cardId(play.card);
+    const who = document.createElement('div');
+    who.className = 'played';
+    who.dataset.card = id;
+    who.dataset.seat = String(seat);
+    who.setAttribute('aria-label', nameFor(play.player));
+    who.setAttribute('role', 'group');
+    who.appendChild(cardEl(play.card));
+    trick.appendChild(who);
+    if (index === plays.length - 1) landCard(who, seat, id);
   });
+  if (winner !== null) collectCards(trick, display(winner));
 }
 
-// One played card in the middle of the table, with the player's name
-// under it. `label` is the display name ('شما' or a bot name). The
-// wrapper carries from-<seat> so the arrive animation can glide the card
-// in from that seat's side of the table (like the video).
-export function trickWhoEl(play, label) {
-  const who = document.createElement('div');
-  who.className = 'trick-who from-' + play.player;
-  who.appendChild(cardEl(play.card));
-  const name = document.createElement('div');
-  name.textContent = label;
-  who.appendChild(name);
-  return who;
+// Keep the same buttons when a server notice changes without a new hand.
+const shownHands = new WeakMap();
+export function renderPlayerHand(handEl, cards, {
+  legal, selected, discards, inPlay, inDiscard, deal, onCard,
+}) {
+  const legalIds = new Set(legal.map(cardId));
+  const signature = JSON.stringify([cards.map(cardId), [...legalIds], selected, [...discards], inPlay, inDiscard]);
+  if (!deal && shownHands.get(handEl) === signature) return;
+  shownHands.set(handEl, signature);
+  if (!deal) rememberHand(handEl);
+
+  const active = document.activeElement;
+  const focusedCard = active?.parentElement === handEl ? active.dataset.card : null;
+  handEl.innerHTML = '';
+  let nextFocus = null;
+  cards.forEach((card) => {
+    const id = cardId(card);
+    const isLegal = inDiscard || legalIds.has(id);
+    const element = cardEl(card, {
+      selectable: inPlay || inDiscard,
+      legal: isLegal,
+      selected: selected === id || (inDiscard && discards.has(id)),
+      markLegal: inPlay && isLegal,
+    });
+    if (inDiscard || inPlay) {
+      element.addEventListener('click', () => {
+        if (isLegal) playTableSound('card');
+        if (inPlay && selected === id) rememberHand(handEl);
+        onCard(card, inDiscard, inPlay, isLegal);
+      });
+    }
+    handEl.appendChild(element);
+    if (focusedCard === id && !element.disabled) nextFocus = element;
+  });
+  fanOut(handEl, true);
+  if (!deal) settleHand(handEl);
+  nextFocus?.focus?.({ preventScroll: true });
+
+  const hint = $('handHint');
+  if (hint) {
+    hint.textContent = inDiscard
+      ? 'چهار ورق را برای زمین انتخاب کنید.'
+      : inPlay
+        ? selected ? 'برای بازی دوباره همین ورق را بزنید' : 'یک ورق را انتخاب کنید'
+        : '';
+  }
+}
+
+const bidOptions = new WeakMap();
+export function renderBidChoices(panel, amounts, onBid) {
+  const signature = amounts?.join(',');
+  if (bidOptions.has(panel) && bidOptions.get(panel) === signature) return;
+  bidOptions.set(panel, signature);
+  panel.innerHTML = '';
+  if (!amounts) return;
+
+  const button = (label, action) => {
+    const element = document.createElement('button');
+    element.type = 'button';
+    element.textContent = label;
+    element.addEventListener('click', action);
+    panel.appendChild(element);
+    return element;
+  };
+  button('پاس', () => onBid(null));
+  const ordinary = amounts.filter((amount) => amount < MAX_BID);
+  if (ordinary.length) {
+    const select = document.createElement('select');
+    select.setAttribute('aria-label', 'مقدار پیشنهاد');
+    for (const amount of ordinary) {
+      const option = document.createElement('option');
+      option.value = amount;
+      option.textContent = faDigits(amount);
+      select.appendChild(option);
+    }
+    panel.appendChild(select);
+    button('ثبت', () => onBid(Number(select.value)));
+  }
+  if (amounts.includes(MAX_BID)) {
+    button(`شلم ${faDigits(MAX_BID)}`, () => onBid(MAX_BID)).classList.add('primary');
+  }
 }

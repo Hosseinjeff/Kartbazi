@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 100 142">
+  <defs>
+    <pattern id="diaper" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M3 0L6 3L3 6L0 3Z" stroke="#f8ffff" stroke-width=".65" opacity=".46" fill="none"/><circle cx="3" cy="3" r=".73" fill="#c6d8ff"/></pattern>
+    <pattern id="edge" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M3 0L6 3L3 6L0 3Z" fill="#fff"/><circle cx="3" cy="3" r="1" fill="#193058"/></pattern>
+    <g id="bud" fill="none" stroke="#fff" stroke-width=".94"><path d="M0 0Q-5-7 0-13Q5-7 0 0ZM0-11V-19M-3-15L0-20L3-15L0-8Z"/><circle r="1.7" cy="-14" fill="#fff"/></g>
+    <g id="rose">
+      <use xlink:href="#bud"/><use xlink:href="#bud" transform="rotate(45)"/><use xlink:href="#bud" transform="rotate(90)"/><use xlink:href="#bud" transform="rotate(135)"/>
+      <use xlink:href="#bud" transform="rotate(180)"/><use xlink:href="#bud" transform="rotate(225)"/><use xlink:href="#bud" transform="rotate(270)"/><use xlink:href="#bud" transform="rotate(315)"/>
+      <circle r="9" stroke="#fff" fill="none" stroke-width=".7"/>
+    </g>
+  </defs>
+  <rect x="2" y="2" width="96" height="138" fill="url(#diaper)" stroke="#fff" stroke-width=".94"/>
+  <rect x="7" y="7" width="86" height="128" fill="none" stroke="url(#edge)" stroke-width="7"/>
+  <rect x="11" y="11" width="78" height="120" fill="none" stroke="#fff" stroke-width="1.2"/>
+  <rect x="13" y="13" width="74" height="116" rx="8" fill="none" stroke="#fff" stroke-width=".55"/>
+  <use xlink:href="#rose" transform="translate(50 71)"/><use xlink:href="#rose" transform="translate(50 71) rotate(22.5) scale(.71)"/>
+  <use xlink:href="#rose" transform="translate(20 20) scale(.48)"/><use xlink:href="#rose" transform="translate(80 20) scale(.48)"/>
+  <use xlink:href="#rose" transform="translate(20 122) scale(.48)"/><use xlink:href="#rose" transform="translate(80 122) scale(.48)"/>
+</svg>

@@ -5,9 +5,11 @@
 // This file is transport only — it knows nothing about rooms or games.
 
 import { createHash } from 'node:crypto';
+import { isUtf8 } from 'node:buffer';
 
 const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const MAX_PAYLOAD = 1024 * 1024; // 1 MB per message
+const MAX_FRAGMENTS = 4096;
 
 export function websocketAcceptValue(key) {
   return createHash('sha1').update(key + GUID).digest('base64');
@@ -40,10 +42,12 @@ export class WsConnection {
     this.buffer = Buffer.alloc(0);
     this.fragments = []; // payload pieces of a fragmented message
     this.fragmentOpcode = null;
+    this.fragmentBytes = 0;
+    this.awaitingPong = false;
     this.closed = false; // transport dead: never write again
     this.closeEmitted = false; // the 'close' event fires exactly once
     this.handlers = { message: [], close: [], error: [] };
-    socket.on('data', (chunk) => this.#onData(chunk));
+    socket.on('data', (chunk) => this.receive(chunk));
     socket.on('close', () => this.#onClose());
     socket.on('error', (err) => this.#emit('error', err));
   }
@@ -59,13 +63,17 @@ export class WsConnection {
         fn(value);
       } catch (err) {
         // A handler throwing must not kill the socket.
-        this.#emit('error', err);
+        if (event !== 'error') this.#emit('error', err);
       }
     }
   }
 
   send(text) {
     if (this.closed) return false;
+    if (this.socket.writableLength > 2 * MAX_PAYLOAD) {
+      this.socket.destroy();
+      return false;
+    }
     try {
       this.socket.write(encodeFrame(String(text), 0x1));
       return true;
@@ -76,7 +84,12 @@ export class WsConnection {
 
   ping() {
     if (this.closed) return false;
+    if (this.awaitingPong) {
+      this.socket.destroy();
+      return false;
+    }
     try {
+      this.awaitingPong = true;
       this.socket.write(encodeFrame('', 0x9));
       return true;
     } catch {
@@ -113,7 +126,8 @@ export class WsConnection {
     this.#emit('close');
   }
 
-  #onData(chunk) {
+  receive(chunk) {
+    if (this.closed) return;
     this.buffer = Buffer.concat([this.buffer, chunk]);
     for (;;) {
       const frame = this.#parseFrame();
@@ -123,7 +137,10 @@ export class WsConnection {
         this.close(1002, 'protocol error');
         return;
       }
-      this.#handleFrame(frame);
+      if (this.#handleFrame(frame) === false) {
+        this.close(1002, 'protocol error');
+        return;
+      }
       if (this.closed) return;
     }
   }
@@ -135,8 +152,10 @@ export class WsConnection {
     if (b.length < 2) return null;
     const fin = (b[0] & 0x80) !== 0;
     const opcode = b[0] & 0x0f;
+    if ((b[0] & 0x70) !== 0) return false; // no extensions negotiated
     const masked = (b[1] & 0x80) !== 0;
     let len = b[1] & 0x7f;
+    if (opcode >= 0x8 && (!fin || len > 125)) return false;
     let offset = 2;
     if (len === 126) {
       if (b.length < 4) return null;
@@ -163,8 +182,13 @@ export class WsConnection {
 
   #handleFrame({ fin, opcode, payload }) {
     if (opcode === 0x8) {
-      // Close: echo it back if we have not closed yet, then close.
-      if (!this.closed) this.close(1000);
+      if (payload.length === 1) return false;
+      const code = payload.length ? payload.readUInt16BE() : 1000;
+      const registered = code >= 1000 && code <= 1014 && ![1004, 1005, 1006].includes(code);
+      if (!registered && (code < 3000 || code > 4999)) return false;
+      const reason = payload.subarray(2);
+      if (!isUtf8(reason)) this.close(1007, 'invalid UTF-8');
+      else this.close(code, reason.toString());
       return;
     }
     if (opcode === 0x9) {
@@ -178,7 +202,10 @@ export class WsConnection {
       }
       return;
     }
-    if (opcode === 0xa) return; // pong: nothing to do
+    if (opcode === 0xa) {
+      this.awaitingPong = false;
+      return;
+    }
     if (opcode !== 0x0 && opcode !== 0x1 && opcode !== 0x2) return false;
     if (opcode === 0x2) {
       // Binary frames are not part of the app protocol.
@@ -189,22 +216,34 @@ export class WsConnection {
     if (opcode === 0x1) {
       if (this.fragmentOpcode !== null) return false; // new message mid-fragment
       if (fin) {
-        this.#emit('message', payload.toString('utf8'));
+        this.#emitText(payload);
       } else {
         this.fragments = [payload];
         this.fragmentOpcode = 0x1;
+        this.fragmentBytes = payload.length;
       }
       return;
     }
     // Continuation.
     if (this.fragmentOpcode === null) return false;
+    this.fragmentBytes += payload.length;
+    if (this.fragmentBytes > MAX_PAYLOAD || this.fragments.length >= MAX_FRAGMENTS) {
+      this.close(1009, 'message too large');
+      return;
+    }
     this.fragments.push(payload);
     if (fin) {
       const full = Buffer.concat(this.fragments);
       this.fragments = [];
       this.fragmentOpcode = null;
-      this.#emit('message', full.toString('utf8'));
+      this.fragmentBytes = 0;
+      this.#emitText(full);
     }
+  }
+
+  #emitText(payload) {
+    if (!isUtf8(payload)) this.close(1007, 'invalid UTF-8');
+    else this.#emit('message', payload.toString('utf8'));
   }
 }
 
@@ -230,7 +269,10 @@ export function attachWebSocket(httpServer, onConnection, { path = null } = {}) 
     const key = req.headers['sec-websocket-key'];
     const upgrade = String(req.headers.upgrade || '').toLowerCase();
     const connection = String(req.headers.connection || '').toLowerCase();
-    if (upgrade !== 'websocket' || !connection.includes('upgrade') || !key) {
+    if (req.method !== 'GET' || upgrade !== 'websocket'
+      || !connection.split(',').some((value) => value.trim() === 'upgrade')
+      || req.headers['sec-websocket-version'] !== '13'
+      || typeof key !== 'string' || !/^[A-Za-z0-9+/]{22}==$/.test(key)) {
       socket.write('HTTP/1.1 400 Bad Request\r\n\r\n');
       socket.destroy();
       return;
@@ -243,9 +285,9 @@ export function attachWebSocket(httpServer, onConnection, { path = null } = {}) 
         `Sec-WebSocket-Accept: ${accept}\r\n\r\n`,
     );
     const conn = new WsConnection(socket);
-    if (head && head.length > 0) conn.buffer = Buffer.concat([conn.buffer, head]);
     try {
       onConnection(conn, req);
+      if (head?.length > 0) conn.receive(head);
     } catch (err) {
       conn.close(1011, 'server error');
     }

@@ -14,11 +14,11 @@
 // - The turn timer (30 s) auto-plays by bot; bots act after a short
 //   human-like pause so the table does not feel instant.
 
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
 import { ShelemGame, cardId, teamOf } from './shelem.js';
 import { HokmGame } from './hokm.js';
 import { botMove, BOT_LEVELS, LEVEL_FA } from './bot.js';
-import { easyHokmMove, hokmBotMove } from './hokmBot.js';
+import { hokmBotMove } from './hokmBot.js';
 import { RAKE_RATE, levelFor } from './accounts.js';
 import {
   CHAT_MAX_LEN,
@@ -45,7 +45,7 @@ export const ROOM_MODES = ['silent', 'voice'];
 const MODE_FA = { silent: 'سکوت', voice: 'ویس‌چت' };
 
 function randomToken() {
-  return randomBytes(8).toString('hex');
+  return randomBytes(24).toString('base64url');
 }
 
 function randomCode() {
@@ -53,13 +53,17 @@ function randomCode() {
   const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   let code = '';
   for (let i = 0; i < 5; i++) {
-    code += letters[Math.floor(Math.random() * letters.length)];
+    code += letters[randomInt(letters.length)];
   }
   return code;
 }
 
 function botDelayMs() {
   return BOT_DELAY_MIN_MS + Math.random() * (BOT_DELAY_MAX_MS - BOT_DELAY_MIN_MS);
+}
+
+function shuffleRandom() {
+  return randomInt(2 ** 32) / 2 ** 32;
 }
 
 export class Room {
@@ -86,9 +90,10 @@ export class Room {
       token: null,
       send: null,
       connected: false,
+      voiceReady: false,
       disconnectedAt: null,
       playerId: null,
-      paid: false,
+      paidPlayerId: null,
       blocked: new Set(), // seats whose chat/voice this viewer has blocked
     }));
     this.hostSeat = null; // the room creator; only the host can mute a seat
@@ -133,7 +138,10 @@ export class Room {
   // found, so a failed join never takes coins). A fee table needs a
   // player id and an accounts store; free tables work without either.
   addHuman(name, send, playerId = null) {
-    if (this.status === 'finished') throw new Error('this table is finished');
+    if (this.status !== 'waiting') throw new Error('this table already started');
+    if (playerId && this.seats.some((s) => s.playerId === playerId)) {
+      throw new Error('account already at this table');
+    }
     const seat = this.seats.find((s) => s.isBot);
     if (!seat) throw new Error('this table is full');
     if (this.entryFee > 0) {
@@ -147,8 +155,9 @@ export class Room {
     seat.send = send;
     seat.connected = true;
     seat.disconnectedAt = null;
+    seat.voiceReady = false;
     seat.playerId = playerId;
-    seat.paid = this.entryFee > 0;
+    seat.paidPlayerId = this.entryFee > 0 ? playerId : null;
     seat.blocked = new Set(); // a fresh seat starts with no blocks
     if (this.hostSeat === null) this.hostSeat = seat.seat; // creator is host
     this.broadcast();
@@ -157,12 +166,15 @@ export class Room {
 
   // A disconnected player returns with their token and takes the seat back.
   rejoin(token, send) {
+    this.expireDisconnected();
     const seat = this.seats.find((s) => !s.isBot && s.token === token);
     if (!seat) return null;
+    const previousSend = seat.send;
     seat.send = send;
     seat.connected = true;
     seat.disconnectedAt = null;
-    this.broadcast();
+    seat.voiceReady = false;
+    if (previousSend && previousSend !== send) previousSend({ type: 'sessionReplaced' });
     this.#drive(); // their turn may be waiting on the bot
     return { seat: seat.seat, token: seat.token };
   }
@@ -172,10 +184,18 @@ export class Room {
     if (!seat || seat.isBot) return;
     seat.send = null;
     seat.connected = false;
+    seat.voiceReady = false;
     seat.disconnectedAt = Date.now();
     this.lastNotice = `${seat.name} از بازی خارج شد؛ بات به‌جای او بازی می‌کند.`;
-    this.broadcast();
     this.#drive(); // the bot steps in for this seat's turns
+  }
+
+  expireDisconnected(now = Date.now()) {
+    for (const seat of this.seats) {
+      if (seat.disconnectedAt !== null && now - seat.disconnectedAt >= RECONNECT_WINDOW_MS) {
+        this.leave(seat.seat);
+      }
+    }
   }
 
   // A deliberate leave: the seat becomes a bot for good. Leaving
@@ -184,21 +204,19 @@ export class Room {
   leave(seatIndex) {
     const seat = this.seats[seatIndex];
     if (!seat || seat.isBot) return;
-    if (seat.paid && this.status === 'waiting' && this.accounts && seat.playerId) {
-      try {
-        this.accounts.credit(seat.playerId, this.entryFee);
-      } catch {
-        // A refund failure must not block leaving the table.
-      }
+    if (seat.paidPlayerId && this.status === 'waiting') {
+      this.accounts.credit(seat.paidPlayerId, this.entryFee);
+      seat.paidPlayerId = null;
     }
+    const leavingName = seat.name;
     seat.isBot = true;
     seat.name = BOT_NAMES[seatIndex];
     seat.token = null;
     seat.send = null;
     seat.connected = false;
+    seat.voiceReady = false;
     seat.disconnectedAt = null;
     seat.playerId = null;
-    seat.paid = false;
     seat.blocked = new Set();
     // A bot seat can hold no blocks and no mute; a leaving host passes
     // the host role to the lowest remaining human seat.
@@ -208,9 +226,15 @@ export class Room {
       const next = this.seats.find((s) => !s.isBot);
       this.hostSeat = next ? next.seat : null;
     }
-    this.lastNotice = `${seat.name} میز را ترک کرد و بات جایش را گرفت.`;
-    this.broadcast();
+    this.lastNotice = `${leavingName} میز را ترک کرد و بات جایش را گرفت.`;
     this.#drive();
+  }
+
+  setVoiceReady(seatIndex, ready) {
+    const seat = this.seats[seatIndex];
+    if (this.mode === 'silent' || !seat?.connected || seat.isBot || seat.voiceReady === ready) return;
+    seat.voiceReady = ready;
+    this.broadcast();
   }
 
   // -- table social: chat, gifts, voice signalling, moderation -----------
@@ -434,50 +458,24 @@ export class Room {
   start() {
     if (this.status !== 'waiting') throw new Error('this table already started');
     if (this.humanCount() === 0) throw new Error('no human at this table yet');
-    this.engine = this.game === 'shelem' ? new ShelemGame() : new HokmGame();
+    this.engine = this.game === 'shelem'
+      ? new ShelemGame({ rng: shuffleRandom })
+      : new HokmGame({ rng: shuffleRandom });
     this.status = 'playing';
     if (this.game === 'shelem') this.engine.startHand();
     else this.engine.startRound();
     this.lastTrick = null;
     this.nextHandAt = null;
-    this.broadcast();
     this.#drive();
   }
 
   rematch() {
     if (this.status !== 'finished') throw new Error('the match is not over yet');
-    // A rematch is a new match with a new pot: every seated human pays
-    // the entry fee again. A human who cannot pay drops to a bot seat
-    // (with a notice) instead of blocking the table.
-    if (this.entryFee > 0 && this.accounts) {
-      for (const seat of this.seats) {
-        if (seat.isBot || !seat.playerId) continue;
-        try {
-          this.accounts.charge(seat.playerId, this.entryFee);
-          seat.paid = true;
-        } catch {
-          const oldName = seat.name;
-          seat.paid = false;
-          seat.playerId = null;
-          seat.isBot = true;
-          seat.name = BOT_NAMES[seat.seat];
-          seat.token = null;
-          seat.send = null;
-          seat.connected = false;
-          seat.disconnectedAt = null;
-          this.lastNotice = `${oldName} سکهٔ کافی برای بازی دوباره نداشت؛ بات جایش را گرفت.`;
-        }
-      }
-    }
-    this.engine = this.game === 'shelem' ? new ShelemGame() : new HokmGame();
-    this.status = 'playing';
+    if (this.entryFee > 0) throw new Error('paid rematch needs a new table');
+    if (this.onMatchEnd && !this.settled) throw new Error('match settlement pending');
     this.settled = false;
-    if (this.game === 'shelem') this.engine.startHand();
-    else this.engine.startRound();
-    this.lastTrick = null;
-    this.nextHandAt = null;
-    this.broadcast();
-    this.#drive();
+    this.status = 'waiting';
+    this.start();
   }
 
   // One validated move from the human in `seatIndex`. Throws on anything
@@ -540,13 +538,18 @@ export class Room {
   // After any move: clear the turn timer, broadcast, and drive on.
   #afterMove() {
     this.#clearTimer('turn');
-    this.broadcast();
+    this.#clearTimer('bot');
+    this.#clearTimer('botRetry');
     this.#drive();
   }
 
   // -- driver: who acts next? -------------------------------------------------
   #drive() {
-    if (this.destroyed || !this.engine || this.status !== 'playing') return;
+    if (this.destroyed) return;
+    if (!this.engine || this.status !== 'playing') {
+      this.broadcast();
+      return;
+    }
     const g = this.engine;
 
     // The kitty is not a decision: the bidder takes it at once.
@@ -557,7 +560,6 @@ export class Room {
       } catch {
         return; // another drive already took it
       }
-      this.broadcast();
       this.#drive();
       return;
     }
@@ -568,25 +570,24 @@ export class Room {
         if (this.status !== 'playing') return;
         g.startHand();
         this.lastTrick = null;
-        this.broadcast();
         this.#drive();
       });
+      this.broadcast();
       return;
     }
 
     if (g.phase === 'handDone' || g.phase === 'roundDone') {
       this.#clearTimer('turn');
-      this.nextHandAt = Date.now() + this.opts.nextHandDelayMs;
-      this.broadcast();
+      this.nextHandAt ??= Date.now() + this.opts.nextHandDelayMs;
       this.#later('nextHand', this.opts.nextHandDelayMs, () => {
         if (this.status !== 'playing') return;
         this.nextHandAt = null;
         this.lastTrick = null;
         if (this.game === 'shelem') g.startHand();
         else g.startRound();
-        this.broadcast();
         this.#drive();
       });
+      this.broadcast();
       return;
     }
 
@@ -594,15 +595,7 @@ export class Room {
       this.#clearTimer('turn');
       this.status = 'finished';
       this.nextHandAt = null;
-      // Pay the pot out exactly once, then tell the players.
-      if (!this.settled && this.onMatchEnd) {
-        this.settled = true;
-        try {
-          this.onMatchEnd(this);
-        } catch {
-          // Settlement must never break the result screen.
-        }
-      }
+      this.#settleMatch();
       this.broadcast();
       return;
     }
@@ -618,21 +611,37 @@ export class Room {
         ? (this.opts.botDelayMs ?? botDelayMs())
         : this.opts.disconnectedBotDelayMs;
       this.#later('bot', delay, () => this.#botAct(actor));
+      this.broadcast();
       return;
     }
     // A connected human's turn: arm the timer (auto-play on timeout).
     // Clear any timer armed by an earlier drive first, so joining or
     // rejoining mid-turn cannot stack timers.
-    this.#clearTimer('turn');
-    this.turnDeadline = Date.now() + this.opts.turnMs;
-    this.#later('turn', this.opts.turnMs, () => {
-      if (this.destroyed || !this.engine || this.status !== 'playing') return;
-      if (this.#actingPlayer() !== actor) return; // turn already moved on
-      const s = this.seats[actor];
-      if (s.isBot || !s.connected) return; // bot path handles it
-      this.lastNotice = `وقت ${s.name} تمام شد؛ بات به‌جای او بازی کرد.`;
-      this.#botAct(actor);
-    });
+    this.#clearTimer('bot');
+    this.#clearTimer('botRetry');
+    if (this.turnDeadline === null) {
+      this.turnDeadline = Date.now() + this.opts.turnMs;
+      this.#later('turn', this.opts.turnMs, () => {
+        if (this.destroyed || !this.engine || this.status !== 'playing') return;
+        if (this.#actingPlayer() !== actor) return;
+        const s = this.seats[actor];
+        if (s.isBot || !s.connected) return;
+        this.lastNotice = `وقت ${s.name} تمام شد؛ بات به‌جای او بازی کرد.`;
+        this.#botAct(actor);
+      });
+    }
+    this.broadcast();
+  }
+
+  #settleMatch() {
+    if (this.settled || !this.onMatchEnd) return;
+    try {
+      this.onMatchEnd(this);
+      this.settled = true;
+    } catch (error) {
+      console.error('Match settlement will retry:', error.message);
+      this.#later('settle', 3000, () => this.#settleMatch());
+    }
   }
 
   // The player who must act now, or null when nobody must.
@@ -671,9 +680,7 @@ export class Room {
       } else {
         // Hokm: the easy level picks at random among the legal options;
         // normal and hard use the heuristics from hokmBot.
-        const move = this.botLevel === 'easy'
-          ? easyHokmMove(g, player)
-          : hokmBotMove(g, player);
+        const move = hokmBotMove(g, player, this.botLevel);
         if (move.type === 'trump') g.chooseTrump(player, move.suit);
         else if (move.type === 'play') {
           const completes = g.currentTrick.length === 3;
@@ -750,6 +757,7 @@ export class Room {
         name: s.isBot ? `${s.name} · ${LEVEL_FA[this.botLevel]}` : s.name,
         isBot: s.isBot,
         connected: s.isBot ? true : s.connected,
+        voiceReady: s.voiceReady,
         isYou: s.seat === forSeat,
         coins,
         level,
@@ -765,7 +773,7 @@ export class Room {
     }
     // Pot math (same as settlement): pot = paid seats × entry fee,
     // rake = floor(pot × 10%), payout = pot − rake.
-    const pot = this.seats.filter((s) => s.paid).length * this.entryFee;
+    const pot = this.seats.filter((s) => s.paidPlayerId).length * this.entryFee;
     const rake = Math.floor(pot * RAKE_RATE);
     const payout = pot - rake;
     const base = {
@@ -798,6 +806,8 @@ export class Room {
       trump: snap ? snap.trump : null,
       currentPlayer: this.engine ? this.#actingPlayer() : null,
       turnDeadline: this.turnDeadline,
+      turnDuration: this.opts.turnMs,
+      serverTime: Date.now(),
       nextHandAt: this.nextHandAt,
       notice: notice || null,
       legalBid: [],
@@ -908,6 +918,7 @@ export class Room {
 
   // -- timers ------------------------------------------------------------------
   #later(kind, ms, fn) {
+    if ([...this.timers].some((entry) => entry.kind === kind)) return;
     const entry = { kind, timer: null };
     entry.timer = setTimeout(() => {
       this.timers.delete(entry);
@@ -934,9 +945,10 @@ export class Room {
     // A room removed before the match starts refunds every paid seat.
     if (this.status === 'waiting' && this.accounts) {
       for (const seat of this.seats) {
-        if (!seat.isBot && seat.paid && seat.playerId) {
+        if (seat.paidPlayerId) {
           try {
-            this.accounts.credit(seat.playerId, this.entryFee);
+            this.accounts.credit(seat.paidPlayerId, this.entryFee);
+            seat.paidPlayerId = null;
           } catch {
             // ignore
           }

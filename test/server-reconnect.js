@@ -83,18 +83,30 @@ const errMsg = await impostor.waitFor((m) => m.type === 'error', 5000, 'wrong to
 assert.ok(errMsg.message.length > 0, 'an error message is returned');
 impostor.close();
 
+// A refreshed tab can reclaim the seat before the old socket has closed.
+const replacement = new TestClient(wsUrl);
+await replacement.open();
+replacement.send({ type: 'rejoin', roomId: joinedA.roomId, token: joinedA.token });
+await replacement.waitFor((m) => m.type === 'joined', 5000, 'replacement client joined');
+await a2.waitFor((m) => m.type === 'sessionReplaced', 5000, 'older tab notified');
+a2.close();
+assert.equal(
+  (await replacement.waitForState((s) => s.players[0].connected, 5000, 'replacement seat active')).seat,
+  0,
+);
+
 // --- leave hands the seat to a bot ----------------------------------------------
-attachAutoPlayer(a2, 0);
+attachAutoPlayer(replacement, 0);
 b.send({ type: 'leave' });
 await b.waitFor((m) => m.type === 'left', 5000, 'leave acknowledged');
-await a2.waitForState(
-  (s) => s.players[1] && s.players[1].isBot === true,
+await replacement.waitForState(
+  (s) => s.players[0].connected && s.players[1]?.isBot === true,
   5000,
   'left seat became a bot',
 );
 console.log('reconnect e2e: leave turned the seat into a bot');
 
-a2.close();
+replacement.close();
 b.close();
 await close();
 console.log('Server reconnect OK: drop + bot substitution + token rejoin + leave.');

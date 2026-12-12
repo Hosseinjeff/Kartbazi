@@ -60,6 +60,11 @@ const ERROR_FA = {
   'only the ruler picks the trump': 'فقط حاکم حکم را انتخاب می‌کند.',
   'this table is full': 'این میز پر است.',
   'this table already started': 'این میز شروع شده است.',
+  'only the host can start the match': 'فقط میزبان می‌تواند بازی را شروع کند.',
+  'paid rematch needs a new table': 'برای مسابقهٔ بعد با ورودی، میز جدیدی بسازید.',
+  'match settlement pending': 'ثبت نتیجه در جریان است. کمی بعد دوباره امتحان کنید.',
+  'account already at this table': 'این حساب از قبل سر میز صندلی دارد.',
+  'room not found': 'این میز یا صندلی دیگر در دسترس نیست.',
   'the game has not started yet': 'بازی هنوز شروع نشده است.',
   'the game is not in progress': 'بازی در جریان نیست.',
   'the match is not over yet': 'مسابقه هنوز تمام نشده است.',
@@ -100,6 +105,8 @@ export function handleConnection(lobby, conn, accounts = null) {
   const send = (msg) => {
     if (!state.closed) conn.send(JSON.stringify(msg));
   };
+  const seatSend = (msg) => send(msg);
+  const ownsSeat = () => state.room?.seats[state.seat]?.send === seatSend;
 
   const sendProfile = (coinsNotice = null) => {
     if (!accounts || !state.playerId) return;
@@ -120,7 +127,6 @@ export function handleConnection(lobby, conn, accounts = null) {
   };
 
   const joinRoom = (room, name) => {
-    const seatSend = (msg) => send(msg);
     const { seat, token } = room.addHuman(name, seatSend, state.playerId);
     state.room = room;
     state.seat = seat;
@@ -133,7 +139,7 @@ export function handleConnection(lobby, conn, accounts = null) {
   };
 
   const detach = () => {
-    if (state.room && state.seat !== null) {
+    if (ownsSeat()) {
       state.room.detach(state.seat);
     }
     state.room = null;
@@ -151,6 +157,11 @@ export function handleConnection(lobby, conn, accounts = null) {
     }
     if (!msg || typeof msg.type !== 'string') {
       send({ type: 'error', message: 'پیام نامعتبر.' });
+      return;
+    }
+    if (state.room && !ownsSeat()) {
+      send({ type: 'sessionReplaced' });
+      conn.close();
       return;
     }
     try {
@@ -224,7 +235,12 @@ export function handleConnection(lobby, conn, accounts = null) {
             mode: msg.mode === 'silent' ? 'silent' : 'voice',
             botLevel: msg.botLevel,
           });
-          joinRoom(room, String(msg.name || 'بازیکن').slice(0, 24));
+          try {
+            joinRoom(room, String(msg.name || 'بازیکن').slice(0, 24));
+          } catch (error) {
+            lobby.remove(room.id);
+            throw error;
+          }
           break;
         }
         case 'join': {
@@ -245,7 +261,6 @@ export function handleConnection(lobby, conn, accounts = null) {
           if (state.room) throw new Error('you are already at a table');
           const room = lobby.get(String(msg.roomId || ''));
           if (!room) throw new Error('room not found');
-          const seatSend = (m) => send(m);
           const found = room.rejoin(String(msg.token || ''), seatSend);
           if (!found) throw new Error('room not found');
           state.room = room;
@@ -261,11 +276,13 @@ export function handleConnection(lobby, conn, accounts = null) {
         }
         case 'start': {
           if (!state.room) throw new Error('you are not at a table');
+          if (state.seat !== state.room.hostSeat) throw new Error('only the host can start the match');
           state.room.start();
           break;
         }
         case 'rematch': {
           if (!state.room) throw new Error('you are not at a table');
+          if (state.seat !== state.room.hostSeat) throw new Error('only the host can start the match');
           state.room.rematch();
           break;
         }
@@ -320,6 +337,11 @@ export function handleConnection(lobby, conn, accounts = null) {
         case 'hostMute': {
           if (!state.room || state.seat === null) throw new Error('you are not at a table');
           state.room.hostMute(state.seat, Number(msg.target), Boolean(msg.muted));
+          break;
+        }
+        case 'voiceReady': {
+          if (!state.room || state.seat === null) break;
+          state.room.setVoiceReady(state.seat, msg.ready === true);
           break;
         }
         case 'voice': {

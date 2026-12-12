@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 204 90">
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#f8ce62"/><stop offset=".23" stop-color="#fff5a9"/><stop offset=".5" stop-color="#c78723"/><stop offset=".77" stop-color="#ffe678"/><stop offset="1" stop-color="#a76420"/></linearGradient>
+    <linearGradient id="ruby" x2="0" y2="1"><stop stop-color="#d12d30"/><stop offset=".17" stop-color="#9c0b21"/><stop offset=".7" stop-color="#680011"/><stop offset="1" stop-color="#330310"/></linearGradient>
+    <path id="wing" d="M50 71C10 72 33 51 9 42Q28 43 29 59Q27 46 12 35C-1 24 17 14 12 1C13 20 43 21 29 44Q31 32 16 24C31 42 39 42 34 57Q42 26 58 47L45 73Q20 78 7 66Q16 68 13 61Q7 56 1 57Q17 50 21 64Q25 72 35 71Q22 68 21 55Q26 66 40 68Z"/>
+  </defs>
+  <g fill="url(#gold)" stroke="#54220c" stroke-width=".7"><use href="#wing"/><use href="#wing" transform="translate(204 0) scale(-1 1)"/></g>
+  <path d="M39 54Q31 84 94 81L102 88L110 81Q174 84 165 54" fill="#650516" stroke="#ac6c28" stroke-width="1.8"/>
+  <rect x="34" y="12" width="136" height="62" rx="28" fill="url(#ruby)" stroke="url(#gold)" stroke-width="2.1"/>
+  <rect x="38" y="16" width="128" height="54" rx="24" fill="none" stroke="#fcaa65" stroke-opacity=".43"/>
+  <path d="M95 77L102 82L109 77L102 79Z" fill="#ffda62"/>
+</svg>

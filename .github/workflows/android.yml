@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       site_url:
-        description: 'Site address the app opens (empty keeps the built-in one)'
+        description: 'Kartbazi server address (empty opens the server setup screen)'
         required: false
 
 jobs:
@@ -40,10 +40,12 @@ jobs:
       - name: Build the debug APK
         working-directory: android
         shell: bash
+        env:
+          KARTBAZI_SITE_URL: ${{ inputs.site_url }}
         run: |
           ARGS=()
-          if [ -n "${{ inputs.site_url }}" ]; then
-            ARGS+=("-PpasurSiteUrl=${{ inputs.site_url }}")
+          if [ -n "$KARTBAZI_SITE_URL" ]; then
+            ARGS+=("-PpasurSiteUrl=$KARTBAZI_SITE_URL")
           fi
           gradle assembleDebug --no-daemon "${ARGS[@]}"
 

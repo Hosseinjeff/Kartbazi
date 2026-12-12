@@ -8,7 +8,7 @@ plugins {
 // address box when the page cannot be reached) and is kept there.
 val pasurSiteUrl: String = (project.findProperty("pasurSiteUrl") as String?)?.trim()
     ?.takeIf { it.isNotEmpty() }
-    ?: "https://pasur-shelem-hokm-online-un67--preview.freemilk.app"
+    ?: ""
 
 android {
     namespace = "ir.mryamani.pasur"
@@ -20,7 +20,9 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"
-        buildConfigField("String", "SITE_URL", "\"$pasurSiteUrl\"")
+        val escapedSiteUrl = pasurSiteUrl.replace("\\", "\\\\").replace("\"", "\\\"")
+            .replace("\r", "\\r").replace("\n", "\\n")
+        buildConfigField("String", "SITE_URL", "\"$escapedSiteUrl\"")
     }
 
     buildFeatures {

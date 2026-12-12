@@ -57,6 +57,7 @@ export class VoiceChat {
     this.talking = false; // push-to-talk held
     this.selfMuted = false;
     this.peers = new Map(); // peerId -> { pc, audioEl, analyser, level, speaking, pendingCandidates }
+    this.audioContext = null;
     this._speakTimer = null;
   }
 
@@ -87,11 +88,8 @@ export class VoiceChat {
     // background noise by accident.
     for (const track of this.localStream.getAudioTracks()) track.enabled = false;
     try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const source = ctx.createMediaStreamSource(this.localStream);
-      this.localAnalyser = ctx.createAnalyser();
-      this.localAnalyser.fftSize = 512;
-      source.connect(this.localAnalyser);
+      this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      this.localAnalyser = this._attachMeter(this.localStream);
     } catch {
       this.localAnalyser = null; // level meter is best-effort
     }
@@ -113,6 +111,9 @@ export class VoiceChat {
       this.localStream = null;
     }
     this.localAnalyser = null;
+    this.audioContext?.close().catch(() => {});
+    this.audioContext = null;
+    this.onSpeaking('me', false);
   }
 
   // Push-to-talk: hold to speak. The mic track is enabled only while
@@ -129,7 +130,9 @@ export class VoiceChat {
 
   setPeerMuted(peerId, muted) {
     const peer = this.peers.get(peerId);
-    if (peer && peer.audioEl) peer.audioEl.muted = Boolean(muted);
+    if (!peer) return;
+    peer.muted = Boolean(muted);
+    if (peer.audioEl) peer.audioEl.muted = peer.muted;
   }
 
   _applyMic() {
@@ -143,7 +146,7 @@ export class VoiceChat {
     let peer = this.peers.get(peerId);
     if (peer) return peer;
     const pc = new RTCPeerConnection({ iceServers: this.iceServers });
-    peer = { pc, audioEl: null, analyser: null, level: 0, speaking: false, pendingCandidates: [] };
+    peer = { pc, audioEl: null, analyser: null, muted: false, speaking: false, pendingCandidates: [] };
     if (this.localStream) {
       for (const track of this.localStream.getTracks()) pc.addTrack(track, this.localStream);
     }
@@ -154,19 +157,17 @@ export class VoiceChat {
     };
     pc.ontrack = (ev) => {
       const stream = ev.streams[0];
-      const audioEl = document.createElement('audio');
+      if (!stream) return;
+      const audioEl = peer.audioEl || document.createElement('audio');
       audioEl.autoplay = true;
       audioEl.playsInline = true;
       audioEl.srcObject = stream;
-      document.body.appendChild(audioEl);
+      audioEl.muted = peer.muted;
+      if (!peer.audioEl) document.body.appendChild(audioEl);
       peer.audioEl = audioEl;
       try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const source = ctx.createMediaStreamSource(stream);
-        const analyser = ctx.createAnalyser();
-        analyser.fftSize = 512;
-        source.connect(analyser);
-        peer.analyser = analyser;
+        peer.analyser?.source.disconnect();
+        peer.analyser = this._attachMeter(stream);
       } catch {
         peer.analyser = null;
       }
@@ -222,7 +223,7 @@ export class VoiceChat {
         if (peer.pc.remoteDescription) {
           await peer.pc.addIceCandidate(new RTCIceCandidate(data)).catch(() => {});
         } else {
-          peer.pendingCandidates.push(data);
+          if (peer.pendingCandidates.length < 64) peer.pendingCandidates.push(data);
         }
       } else {
         return false;
@@ -236,23 +237,33 @@ export class VoiceChat {
   removePeer(peerId) {
     const peer = this.peers.get(peerId);
     if (!peer) return;
+    this.peers.delete(peerId);
     try {
       peer.pc.close();
     } catch {
       // ignore
     }
     if (peer.audioEl) peer.audioEl.remove();
+    peer.analyser?.source.disconnect();
     if (peer.speaking) {
       peer.speaking = false;
       this.onSpeaking(peerId, false);
     }
-    this.peers.delete(peerId);
   }
 
   // -- speaking indicator -------------------------------------------------------
-  _levelOf(analyser) {
-    if (!analyser) return 0;
-    const data = new Uint8Array(analyser.frequencyBinCount);
+  _attachMeter(stream) {
+    if (!this.audioContext) return null;
+    const source = this.audioContext.createMediaStreamSource(stream);
+    const analyser = this.audioContext.createAnalyser();
+    analyser.fftSize = 512;
+    source.connect(analyser);
+    return { source, analyser, data: new Uint8Array(analyser.fftSize) };
+  }
+
+  _levelOf(meter) {
+    if (!meter) return 0;
+    const { analyser, data } = meter;
     analyser.getByteTimeDomainData(data);
     let sum = 0;
     for (let i = 0; i < data.length; i++) {

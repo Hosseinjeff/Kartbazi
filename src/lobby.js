@@ -5,30 +5,25 @@
 // reports matchDone, the entry-fee pot is paid out and every seated
 // human gets a fresh profile (coins, stats, achievements).
 
+import { randomBytes } from 'node:crypto';
 import { Room, randomCode } from './room.js';
 import { ENTRY_FEES } from './accounts.js';
 import { teamOf as engineTeamOf } from './shelem.js';
 
-function randomId() {
-  const chars = 'abcdef0123456789';
-  let id = '';
-  for (let i = 0; i < 8; i++) id += chars[Math.floor(Math.random() * chars.length)];
-  return id;
-}
-
 export class Lobby {
   constructor({ roomOpts = {}, accounts = null } = {}) {
     this.rooms = new Map(); // id -> Room
+    this.codes = new Map();
     this.roomOpts = roomOpts;
     this.accounts = accounts;
   }
 
   create({ game, isPrivate, entryFee = 0, mode = 'voice', botLevel = 'normal' }) {
-    const id = randomId();
+    const id = randomBytes(12).toString('hex');
     // Private rooms get a 5-letter invite code; public rooms get one too
     // (harmless — the code is only shown to players inside the room).
     let code = randomCode();
-    while ([...this.rooms.values()].some((r) => r.code === code)) {
+    while (this.codes.has(code)) {
       code = randomCode();
     }
     const fee = ENTRY_FEES.includes(Number(entryFee)) ? Number(entryFee) : 0;
@@ -47,6 +42,7 @@ export class Lobby {
       },
     });
     this.rooms.set(id, room);
+    this.codes.set(code, room);
     return room;
   }
 
@@ -55,11 +51,7 @@ export class Lobby {
   }
 
   getByCode(code) {
-    const needle = String(code || '').toUpperCase().trim();
-    for (const room of this.rooms.values()) {
-      if (room.code === needle) return room;
-    }
-    return null;
+    return this.codes.get(String(code || '').trim().toUpperCase()) || null;
   }
 
   // Pay out the pot and refresh every seated human's profile. Called
@@ -69,9 +61,9 @@ export class Lobby {
     const winnerTeam = room.matchWinnerTeam();
     if (winnerTeam === null) return null;
     const seats = room.seats.map((s) => ({
-      playerId: s.playerId,
+      playerId: s.playerId || s.paidPlayerId,
       team: engineTeamOf(s.seat),
-      paid: s.paid,
+      paid: Boolean(s.paidPlayerId),
       stillHuman: !s.isBot,
     }));
     const result = this.accounts.settleMatch({
@@ -118,6 +110,7 @@ export class Lobby {
     if (!room) return;
     room.destroy();
     this.rooms.delete(id);
+    this.codes.delete(room.code);
   }
 
   // Drop rooms with no humans that have sat idle for a while, so a
@@ -125,6 +118,7 @@ export class Lobby {
   prune({ idleMs = 10 * 60 * 1000 } = {}) {
     const now = Date.now();
     for (const [id, room] of [...this.rooms.entries()]) {
+      room.expireDisconnected(now);
       if (room.humanCount() === 0 && now - room.createdAt > idleMs) {
         this.remove(id);
       }
