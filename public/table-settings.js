@@ -59,6 +59,18 @@ export function mountAppearance(opener, { practice = false } = {}) {
   const values = readAppearance();
   const inputs = new Map();
   const board = document.getElementById('felt');
+  const scores = document.getElementById('scoreSheet');
+  if (scores) {
+    document.addEventListener('click', event => {
+      if (scores.open && !scores.contains(event.target)) scores.open = false;
+    });
+    document.addEventListener('keydown', event => {
+      if (scores.open && event.key === 'Escape') {
+        scores.open = false;
+        scores.querySelector('summary').focus();
+      }
+    });
+  }
   const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   let scene;
   let replay;
@@ -92,7 +104,7 @@ export function mountAppearance(opener, { practice = false } = {}) {
   function paint() {
     const { surface, face, back } = values;
     if (document.body) {
-      Object.assign(document.body.dataset, { surface, face, cardBack: back });
+      Object.assign(document.body.dataset, { surface, face, cardBack: back, motion: values.motion });
     }
     for (const [field, group] of inputs) {
       for (const input of group) input.checked = input.value === values[field];

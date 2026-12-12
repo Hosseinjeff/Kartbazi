@@ -15,6 +15,7 @@
 
 import { cardId, sortHand, teamOf } from '../src/shelem.js';
 import { sortHokmHand } from '../src/hokm.js';
+import { dealPackets, fillBacks, finishDeal } from './table-motion.js';
 import { mountAppearance } from './table-settings.js';
 import { playTableSound, wireTableAudio } from './table-audio.js';
 import {
@@ -24,7 +25,9 @@ import {
   rankLabel,
   renderPlayerHand,
   renderBidChoices,
-  trickWhoEl,
+  paintTrick,
+  paintSuitChoice,
+  paintTally,
 } from './table-ui.js';
 import { VoiceChat } from './voice.js';
 import { wsUrl, loadClientConfig } from './client-config.js';
@@ -109,7 +112,7 @@ const AVATAR_EMOJI = {
   'avatar-tiger': '🐯',
 };
 
-const SUITS = ['S', 'H', 'D', 'C'];
+const SUITS = ['D', 'C', 'S', 'H'];
 const params = new URLSearchParams(location.search);
 let game = params.get('game') === 'hokm' ? 'hokm' : 'shelem';
 let roomId = params.get('room') || '';
@@ -144,7 +147,7 @@ let meSpeaking = false;
 const voicePeers = new Set(); // seats with an active/pending peer connection
 let prevStatus = null; // for the waiting -> playing countdown
 let countdownRunning = false;
-let trumpPickPending = false; // I just picked a trump: flash the suit
+let lastPhase = null;
 let trumpPickVisible = false;
 let giftTab = 'کلاسیک';
 let chatTab = 'عمومی';
@@ -517,8 +520,12 @@ function render() {
 
   // Deal animation: only for the render right after a new hand/round.
   const handNo = s.game === 'shelem' ? s.handNumber : s.roundNumber;
-  if (lastHandNo !== null && handNo !== lastHandNo) dealAnim = true;
+  const firstDeal = prevStatus === 'waiting' && s.status === 'playing';
+  const afterPick = lastPhase === 'trumpPick' && s.phase === 'playing';
+  dealAnim = firstDeal || afterPick || (lastHandNo != null && handNo !== lastHandNo);
   lastHandNo = handNo;
+  lastPhase = s.phase;
+  if (s.currentTrick?.length || s.lastTrick || s.status !== 'playing') finishDeal();
 
   // Turn glow on the active seat.
   const activePlayer =
@@ -532,24 +539,14 @@ function render() {
   for (let d = 0; d < 4; d++) {
     const seat = seatOfDisplay(d);
     const p = s.players ? s.players[seat] : null;
-    const backs = $('cards' + d);
-    if (backs) {
-      backs.innerHTML = '';
-      const count = d === 0 ? 0 : s.handCounts[seat]; // my cards are in the hand, not backs
-      for (let i = 0; i < count; i++) {
-        const b = document.createElement('div');
-        b.className = 'card-back';
-        const back = s.cosmetics && s.cosmetics.back;
-        if (back && back !== 'back-classic') b.classList.add(back);
-        if (dealAnim) {
-          b.classList.add('deal-in');
-          b.style.animationDelay = `${i * 45}ms`;
-        }
-        backs.appendChild(b);
-      }
-    }
+    if (d) fillBacks($('cards' + d), s.handCounts[seat]);
+    $('seat' + d).classList.toggle('ruler', s.game === 'hokm' && s.ruler === seat);
+    $('seat' + d).classList.toggle('bot', Boolean(p?.isBot));
     const nameEl = $('seatName' + d);
-    if (nameEl) nameEl.textContent = nameFor(seat);
+    if (nameEl) {
+      nameEl.textContent = p?.isBot ? p.name.split(' · ')[0] : nameFor(seat).replace(/ 👑 حاکم$/, '');
+      nameEl.title = nameFor(seat);
+    }
     const infoEl = $('info' + d);
     if (infoEl) infoEl.textContent = `دست‌های برده: ${s.tricksWon[seat]}`;
     // Plate avatar / coins / level (defensive: server may not send them yet).
@@ -591,16 +588,10 @@ function render() {
   updateGiftBalances();
   updateStickerVip();
 
-  // Trump flash: right after I pick, the giant suit flashes center-screen.
-  if (trumpPickPending && s.trump) {
-    trumpPickPending = false;
-    const flash = $('trumpFlash');
-    if (flash) {
-      flash.textContent = SUIT_SYMBOL[s.trump];
-      flash.hidden = false;
-      setTimeout(() => { flash.hidden = true; }, 950);
-    }
-  }
+  $('felt').dataset.phase = s.phase;
+  $('felt').dataset.turn = activePlayer == null ? '' : displaySeat(activePlayer);
+  $('trumpBadge').dataset.suit = s.trump || '';
+  paintTally('teamThem', (s.tricksWon[seatOfDisplay(1)] || 0) + (s.tricksWon[seatOfDisplay(3)] || 0));
 
   // Current trick / collect animation.
   renderTrick();
@@ -614,13 +605,16 @@ function render() {
     selected: selectedCardId, discards: discardSelection,
     inPlay, inDiscard, deal: dealAnim, onCard: onHumanCardClick,
   });
+  if (dealAnim && !firstDeal && !countdownRunning && !s.currentTrick.length && !s.lastTrick) {
+    dealPackets(1, afterPick ? s.trump : null, true);
+  }
   dealAnim = false;
 
   renderBidPanel();
   renderDiscardPanel();
   renderTrumpPanel();
   renderOverlay();
-  setStatus(s.statusText || '');
+  setStatus((s.statusText || '').replace(/ حکم: ([SHCD])\.$/, (_, suit) => ` حکم ${SUIT_FA[suit]}.`));
   errorText = null; // a fresh state clears the last error
 
   // Waiting -> playing: run the 3-2-1 countdown once, then deal.
@@ -676,7 +670,7 @@ function renderTrickCounter() {
   const partner = (mySeat + 2) % 4;
   const mine = (state.tricksWon[mySeat] || 0) + (state.tricksWon[partner] || 0);
   counter.hidden = false;
-  $('trickCounterNum').textContent = faNum(mine);
+  paintTally('trickCounterNum', mine);
 }
 
 function renderWaiting() {
@@ -708,7 +702,8 @@ function renderWaiting() {
       plate.appendChild(av);
       const name = document.createElement('div');
       name.className = 'waiting-name';
-      name.textContent = p ? nameFor(seat) : 'در انتظار…';
+      name.textContent = p?.isBot ? p.name.split(' · ')[0] : p ? nameFor(seat) : 'در انتظار…';
+      name.title = nameFor(seat);
       plate.appendChild(name);
       const meta = document.createElement('div');
       meta.className = 'waiting-meta';
@@ -738,6 +733,9 @@ function runCountdown() {
     if (i >= steps.length) {
       overlay.hidden = true;
       countdownRunning = false;
+      if (state.status === 'playing' && !state.currentTrick.length && !state.lastTrick) {
+        dealPackets(1, state.game === 'hokm' ? state.trump : null, true);
+      }
       return;
     }
     num.textContent = steps[i];
@@ -761,33 +759,20 @@ function renderTrick() {
       lastTrickKey = key;
       playTableSound('trick');
       const gen = renderGen;
-      trickEl.innerHTML = '';
-      trickEl.classList.add('collecting', `collect-${displaySeat(state.lastTrick.winner)}`);
-      for (const play of state.lastTrick.plays) {
-        const who = trickWhoEl(play, nameFor(play.player));
-        who.classList.add(`trick-who--${displaySeat(play.player)}`);
-        trickEl.appendChild(who);
-      }
+      paintTrick(state.lastTrick.plays, nameFor, displaySeat, state.lastTrick.winner);
       const seatEl = $('seat' + displaySeat(state.lastTrick.winner));
       seatEl.classList.add('trick-won');
       setTimeout(() => seatEl.classList.remove('trick-won'), 950);
       setTimeout(() => {
         // Only clear if no newer state has rendered since.
         if (gen === renderGen) {
-          trickEl.classList.remove('collecting', 'collect-0', 'collect-1', 'collect-2', 'collect-3');
-          trickEl.innerHTML = '';
+          paintTrick([], nameFor);
         }
       }, 950);
     }
     return;
   }
-  trickEl.classList.remove('collecting', 'collect-0', 'collect-1', 'collect-2', 'collect-3');
-  trickEl.innerHTML = '';
-  for (const play of state.currentTrick) {
-    const who = trickWhoEl(play, nameFor(play.player));
-    who.classList.add(`trick-who--${displaySeat(play.player)}`);
-    trickEl.appendChild(who);
-  }
+  paintTrick(state.currentTrick, nameFor, displaySeat);
 }
 
 function renderBidPanel() {
@@ -835,11 +820,8 @@ function renderTrumpPanel() {
   for (const suit of SUITS) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.setAttribute('aria-label', `حکم ${SUIT_FA[suit]}`);
-    btn.textContent = SUIT_SYMBOL[suit];
-    if (suit === 'H' || suit === 'D') btn.classList.add('red-suit');
+    paintSuitChoice(btn, suit);
     btn.addEventListener('click', () => {
-      trumpPickPending = true;
       sendAction({ type: 'trump', suit });
     });
     bar.appendChild(btn);
@@ -988,11 +970,11 @@ function updateCountdowns() {
 function myPrompt() {
   if (!state) return null;
   if (state.legalBid && state.legalBid.length > 0) {
-    return 'نوبت شماست: پیشنهاد بدهید یا پاس بدهید';
+    return 'پیشنهاد بدهید یا پاس بدهید';
   }
-  if (state.canPickTrump) return 'نوبت شماست: حکم را انتخاب کنید';
-  if (state.canDiscard) return 'نوبت شماست: چهار ورق را زمین بگذارید';
-  return 'نوبت شماست: یک ورق بازی کنید';
+  if (state.canPickTrump) return 'نوبت انتخاب حکم شماست';
+  if (state.canDiscard) return 'چهار ورق را برای زمین انتخاب کنید';
+  return selectedCardId ? 'همین ورق را دوباره بزنید' : 'نوبت شماست!';
 }
 setInterval(updateCountdowns, 1000);
 

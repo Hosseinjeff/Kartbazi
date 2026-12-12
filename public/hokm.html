@@ -6,25 +6,30 @@
   <title>حکم — کارت‌بازی</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="kartbazi.css">
+<link rel="stylesheet" href="play-table.css">
 </head>
 <body class="game-page">
-<main class="table table-game">
+<main id="arena" class="table table-game">
   <div class="table-menu" id="tableMenu" hidden>
     <a href="index.html" id="menuHome">🏠 بازگشت به خانه</a>
     <button id="menuNewMatch" type="button">🔄 مسابقهٔ جدید</button>
   </div>
 
   <div class="table-topline">
-    <a class="table-brand" href="index.html">✦ <span>حکم</span></a>
-    <div class="prize-mini" id="prizeMini">
-      <div class="match-summary" id="matchSummary"></div>
-      <div class="prize-row"><span id="prizeRow1"></span></div>
-      <div class="prize-row"><span id="prizeRow2"></span></div>
-    </div>
-    <span class="corner-round" id="roundInfo" aria-label="شمارهٔ دست و امتیاز هدف"></span>
+    <details id="scoreSheet"><summary aria-label="امتیاز و مشخصات میز" title="امتیاز و مشخصات میز"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="10" width="4.5" height="11" rx="1"/><rect x="10" y="3" width="4.5" height="18" rx="1"/><rect x="17" y="7" width="4.5" height="14" rx="1"/></svg></summary>
+      <div class="score-paper">
+        <a class="table-brand" href="index.html">✦ <span>حکم</span></a>
+        <div class="prize-mini" id="prizeMini">
+          <div class="match-summary" id="matchSummary"></div>
+          <div class="prize-row"><span id="prizeRow1"></span></div>
+          <div class="prize-row"><span id="prizeRow2"></span></div>
+        </div>
+        <span class="corner-round" id="roundInfo" aria-label="شمارهٔ دست و امتیاز هدف"></span>
+      </div>
+    </details>
     <div class="corner-cluster" id="cornerRail">
       <button class="corner-icon" id="musicBtn" type="button" aria-label="خاموش کردن موسیقی" aria-pressed="true">🎵</button>
-      <button class="corner-icon" id="settingsBtn" type="button" aria-label="تنظیمات" aria-controls="settingsPanel" aria-expanded="false">⚙️</button>
+      <button class="corner-icon" id="settingsBtn" type="button" aria-label="تنظیمات" aria-controls="settingsPanel" aria-expanded="false">⚙</button>
     </div>
     <button class="table-menu-btn" id="tableMenuBtn" type="button" aria-label="منوی میز" aria-controls="tableMenu" aria-expanded="false">☰</button>
   </div>
@@ -36,6 +41,11 @@
   </div>
 
   <section class="felt felt-game" id="felt">
+    <div class="inlay" aria-hidden="true"><span>کارت‌بازی</span></div>
+    <div class="won-pile" id="pileUs" aria-hidden="true"></div>
+    <div class="won-pile" id="pileThem" aria-hidden="true"></div>
+    <div id="teamThem" class="tally" title="دست‌های حریف" aria-label="دست‌های حریف"></div>
+    <div id="teamUs" class="tally" title="دست‌های تیم شما" aria-label="دست‌های تیم شما"></div>
     <div class="trump-capsule" id="trumpBadge" aria-label="حکم">
       <span class="trump-label">حکم</span>
       <span class="trump-badge-suit" id="trumpBadgeSuit">؟</span>
@@ -48,7 +58,7 @@
           <span class="turn-dot"></span>
         </div>
         <div class="plate-lines">
-          <div class="seat-name" id="seatName2">بات ۲ 🤝</div>
+          <div class="seat-name" id="seatName2">بات ۲</div>
           <div class="plate-meta"><span class="plate-tricks" id="tricks2"></span></div>
         </div>
         <button class="plate-gift" id="plateGift2" type="button" title="هدیه">🎁</button>
@@ -71,7 +81,7 @@
     </div>
 
     <div class="center">
-      <div class="deck" id="deck" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="deck" id="deck" hidden aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="trick" id="trick"></div>
     </div>
 
@@ -103,7 +113,7 @@
     </div>
     <div id="status" class="practice-status" role="status"></div>
     <div class="action-bar">
-      <div class="trump-panel" id="trumpPanel"></div>
+      <div class="trump-panel" id="trumpPanel" role="group" aria-label="حکم را انتخاب کنید"></div>
     </div>
     <p class="hand-hint" id="handHint"></p>
     <div class="hand" id="hand0" role="group" aria-label="ورق‌های شما" aria-describedby="handHint"></div>

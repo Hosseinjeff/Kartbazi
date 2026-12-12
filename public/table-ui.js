@@ -4,6 +4,8 @@
 // Browser-only: uses document at call time, never at import time.
 
 import { MAX_BID, cardId } from '../src/shelem.js';
+import { printCard, suitMark } from './playing-cards.js';
+import { collectCards, fanOut, landCard, rememberHand, settleHand } from './table-motion.js';
 import { mountAppearance } from './table-settings.js';
 import { playTableSound, wireTableAudio } from './table-audio.js';
 
@@ -15,6 +17,31 @@ const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
 export function faDigits(value) {
   return String(value).replace(/[0-9]/g, (d) => FA_DIGITS[Number(d)]);
 }
+export function paintTally(side, total) {
+  const token = $(side);
+  token.textContent = faDigits(total);
+  const marker = side === 'trickCounterNum' ? $('trickCounter') : token;
+  marker.dataset.zero = String(!total);
+
+  // Show the latest tricks at the edge of the felt. A server notice that
+  // repeats the same score must never restart the arrival animation.
+  const pile = $(side === 'teamThem' ? 'pileThem' : 'pileUs');
+  if (pile.dataset.total === String(total)) return;
+  pile.dataset.total = String(total);
+  pile.innerHTML = '';
+  for (let i = Math.max(1, total - 2); i <= total; i++) {
+    const back = document.createElement('span');
+    back.textContent = faDigits(i);
+    pile.appendChild(back);
+  }
+}
+
+export function paintSuitChoice(button, suit) {
+  button.innerHTML = `<svg aria-hidden="true" viewBox="-12 -12 24 24">${suitMark(suit, 0, 0)}</svg>`;
+  button.setAttribute('aria-label', `حکم ${SUIT_FA[suit]}`);
+  if (RED_SUITS.has(suit)) button.classList.add('red-suit');
+}
+
 export const RED_SUITS = new Set(['H', 'D']);
 export const BOT_NAMES = { 1: 'بات ۱', 2: 'بات ۲ (هم‌تیمی)', 3: 'بات ۳' };
 
@@ -60,19 +87,9 @@ export function cardEl(card, { selectable = false, legal = true, selected = fals
     el.disabled = !legal;
     el.setAttribute?.('aria-pressed', String(selected));
   }
-  const isFace = card.rank >= 11 && card.rank <= 13;
-  const center = isFace
-    ? `<span class="face-medallion">${rankShort(card.rank)}</span><span class="pip">${SUIT_SYMBOL[card.suit]}</span>`
-    : `<span class="pip">${SUIT_SYMBOL[card.suit]}</span>`;
   el.innerHTML =
-    `<span class="card-inner" aria-hidden="true">` +
-    `<span class="card-face card-front">` +
-    `<span class="corner tl">${rankShort(card.rank)}<span class="suit">${SUIT_SYMBOL[card.suit]}</span></span>` +
-    `<span class="card-center">${center}<span class="fa-label">${rankLabel(card.rank)} ${SUIT_FA[card.suit]}</span></span>` +
-    `<span class="corner br">${rankShort(card.rank)}<span class="suit">${SUIT_SYMBOL[card.suit]}</span></span>` +
-    `</span>` +
-    `<span class="card-face card-back-face"></span>` +
-    `</span>`;
+    `<span class="paper" aria-hidden="true">${printCard(card, rankShort(card.rank))}</span>` +
+    '<span class="reverse" aria-hidden="true"></span>';
   el.dataset.card = cardId(card);
   return el;
 }
@@ -150,61 +167,30 @@ export function wireCornerControls({ onNewMatch } = {}) {
   });
 }
 
-// Spread the human's cards across the available hand width without hiding
-// the rank corner. Suit breaks are preserved as small extra gaps.
-const spreadHands = new WeakSet();
-export function spreadHandCards(handEl) {
-  const cards = Array.from(handEl.children || []);
-  if (cards.length < 2) return;
-
-  if (!spreadHands.has(handEl) && typeof window !== 'undefined') {
-    spreadHands.add(handEl);
-    let resizeFrame = 0;
-    window.addEventListener('resize', () => {
-      if (resizeFrame) window.cancelAnimationFrame(resizeFrame);
-      resizeFrame = window.requestAnimationFrame(() => {
-        resizeFrame = 0;
-        spreadHandCards(handEl);
-      });
-    }, { passive: true });
-  }
-
-  const viewportWidth = typeof window === 'undefined' ? 360 : window.innerWidth;
-  const fallbackCardWidth = viewportWidth <= 640
-    ? 52
-    : Math.min(72, Math.max(52, viewportWidth * 0.068));
-  const cardWidth = cards[0].offsetWidth || fallbackCardWidth;
-  const handWidth = handEl.clientWidth || Math.max(240, viewportWidth - 24);
-  const gapSize = 6;
-  const suitGapCount = cards.slice(1).filter((card) =>
-    Boolean(card.classList && card.classList.contains && card.classList.contains('suit-gap')),
-  ).length;
-  const step = Math.min(cardWidth + 3, Math.max(13,
-    (handWidth - 12 - cardWidth - suitGapCount * gapSize) / (cards.length - 1),
-  ));
-
-  cards.forEach((card, index) => {
-    const suitGap = card.classList && card.classList.contains && card.classList.contains('suit-gap')
-      ? gapSize
-      : 0;
-    card.style.marginInlineStart = index === 0
-      ? '0px'
-      : `${(step + suitGap - cardWidth).toFixed(2)}px`;
+// Preserve landed cards across repeated renders, focus changes and network
+// notices. Seat direction is always relative to the viewer.
+export function paintTrick(plays, nameFor, display = seat => seat, winner = null) {
+  const trick = $('trick');
+  const current = Array.from(trick.children);
+  const samePrefix = current.length <= plays.length && current.every((who, i) =>
+    who.dataset.card === cardId(plays[i].card) && who.dataset.seat === String(display(plays[i].player)));
+  if (!samePrefix) trick.innerHTML = '';
+  trick.classList.toggle('collecting', winner !== null);
+  plays.forEach((play, index) => {
+    if (samePrefix && index < current.length) return;
+    const seat = display(play.player);
+    const id = cardId(play.card);
+    const who = document.createElement('div');
+    who.className = 'played';
+    who.dataset.card = id;
+    who.dataset.seat = String(seat);
+    who.setAttribute('aria-label', nameFor(play.player));
+    who.setAttribute('role', 'group');
+    who.appendChild(cardEl(play.card));
+    trick.appendChild(who);
+    if (index === plays.length - 1) landCard(who, seat, id);
   });
-}
-
-// One played card in the middle of the table, with the player's name
-// under it. `label` is the display name ('شما' or a bot name). The
-// wrapper carries from-<seat> so the arrive animation can glide the card
-// in from that seat's side of the table (like the video).
-export function trickWhoEl(play, label) {
-  const who = document.createElement('div');
-  who.className = 'trick-who from-' + play.player;
-  who.appendChild(cardEl(play.card));
-  const name = document.createElement('div');
-  name.textContent = label;
-  who.appendChild(name);
-  return who;
+  if (winner !== null) collectCards(trick, display(winner));
 }
 
 // Keep the same buttons when a server notice changes without a new hand.
@@ -216,15 +202,13 @@ export function renderPlayerHand(handEl, cards, {
   const signature = JSON.stringify([cards.map(cardId), [...legalIds], selected, [...discards], inPlay, inDiscard]);
   if (!deal && shownHands.get(handEl) === signature) return;
   shownHands.set(handEl, signature);
-  handEl.dataset.packed = String(cards.length > 8);
-  handEl.style.setProperty('--hand-columns', Math.max(1, Math.ceil(cards.length / 2)));
+  if (!deal) rememberHand(handEl);
 
   const active = document.activeElement;
   const focusedCard = active?.parentElement === handEl ? active.dataset.card : null;
   handEl.innerHTML = '';
-  let previousSuit = null;
   let nextFocus = null;
-  cards.forEach((card, index) => {
+  cards.forEach((card) => {
     const id = cardId(card);
     const isLegal = inDiscard || legalIds.has(id);
     const element = cardEl(card, {
@@ -233,30 +217,26 @@ export function renderPlayerHand(handEl, cards, {
       selected: selected === id || (inDiscard && discards.has(id)),
       markLegal: inPlay && isLegal,
     });
-    if (previousSuit && previousSuit !== card.suit) element.classList.add('suit-gap');
-    previousSuit = card.suit;
-    if (deal) {
-      element.classList.add('deal-in');
-      element.style.animationDelay = `${index * 35}ms`;
-    }
     if (inDiscard || inPlay) {
       element.addEventListener('click', () => {
         if (isLegal) playTableSound('card');
+        if (inPlay && selected === id) rememberHand(handEl);
         onCard(card, inDiscard, inPlay, isLegal);
       });
     }
     handEl.appendChild(element);
     if (focusedCard === id && !element.disabled) nextFocus = element;
   });
-  spreadHandCards(handEl);
+  fanOut(handEl, true);
+  if (!deal) settleHand(handEl);
   nextFocus?.focus?.({ preventScroll: true });
 
   const hint = $('handHint');
   if (hint) {
     hint.textContent = inDiscard
-      ? 'چهار ورق را انتخاب کنید و «زمین» را بزنید.'
+      ? 'چهار ورق را برای زمین انتخاب کنید.'
       : inPlay
-        ? selected ? 'برای بازی، دوباره همان ورق را بزنید.' : 'یک ورق مجاز را انتخاب کنید.'
+        ? selected ? 'برای بازی دوباره همین ورق را بزنید' : 'یک ورق را انتخاب کنید'
         : '';
   }
 }

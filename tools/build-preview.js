@@ -35,9 +35,9 @@ function renameWord(src, from, to) {
   return src.replace(new RegExp(`\\b${from}\\b`, 'g'), to);
 }
 
-const css = ['public/style.css', 'public/kartbazi.css'].map(read).join('\n')
-  .replace(/url\((['"]?)(scenes\/[a-z]+\.webp|fonts\/Vazirmatn-wght\.woff2)\1\)/g, (_, quote, path) => {
-    const mime = path.endsWith('.webp') ? 'image/webp' : 'font/woff2';
+const css = ['public/style.css', 'public/kartbazi.css', 'public/play-table.css'].map(read).join('\n')
+  .replace(/url\((['"]?)(scenes\/[a-z]+\.webp|table-art\/[a-z-]+\.svg|fonts\/Vazirmatn-wght\.woff2)\1\)/g, (_, quote, path) => {
+    const mime = path.endsWith('.svg') ? 'image/svg+xml' : path.endsWith('.webp') ? 'image/webp' : 'font/woff2';
     const encoded = readFileSync(join(root, 'public', path)).toString('base64');
     return `url("data:${mime};base64,${encoded}")`;
   });
@@ -55,7 +55,8 @@ function buildDoc(templatePath, bundleFiles) {
   }
   let html = read(templatePath);
   html = html.replace('<link rel="stylesheet" href="style.css">', '<style>/* game stylesheet */</style>')
-    .replace('<link rel="stylesheet" href="kartbazi.css">', '');
+    .replace('<link rel="stylesheet" href="kartbazi.css">', '')
+    .replace('<link rel="stylesheet" href="play-table.css">', '');
   html = html.replace(
     /<script type="module" src="[^"]+"><\/script>/,
     `<script>\n${bundle}\n</script>`,
@@ -81,6 +82,8 @@ const shelemDoc = buildDoc('public/shelem.html', [
   ['src/bot.js'],
   ['public/table-settings.js'],
   ['public/table-audio.js'],
+  ['public/playing-cards.js'],
+  ['public/table-motion.js'],
   ['public/table-ui.js'],
   ['public/app.js'],
 ]);
@@ -93,6 +96,8 @@ const hokmDoc = buildDoc('public/hokm.html', [
   ['src/hokmBot.js'],
   ['public/table-settings.js'],
   ['public/table-audio.js'],
+  ['public/playing-cards.js'],
+  ['public/table-motion.js'],
   ['public/table-ui.js'],
   // hokm-app.js declares its own top-level SUITS for the trump-pick
   // buttons; shelem.js already declares SUITS in this bundle.

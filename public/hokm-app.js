@@ -1,7 +1,7 @@
 // Hokm table vs bots — browser UI (Persian, RTL).
 // Imports the same dependency-free engine and bots as the Node tests.
 // Mirrors app.js (Shelem): two-tap card play, trick-collect animation,
-// round/match result overlay. Blue felt distinguishes Hokm from Shelem.
+// round/match result overlay.
 import { HokmGame, sortHokmHand } from '../src/hokm.js';
 import { cardId, teamOf, trickWinner } from '../src/shelem.js';
 import { hokmBotMove } from '../src/hokmBot.js';
@@ -13,13 +13,16 @@ import {
   faDigits,
   renderPlayerHand,
   sleep,
-  trickWhoEl,
+  paintTrick,
+  paintSuitChoice,
+  paintTally,
   wireCornerControls,
 } from './table-ui.js';
+import { dealPackets, fillBacks, waitingForDeal } from './table-motion.js';
 import { readAppearance } from './table-settings.js';
 import { playTableSound } from './table-audio.js';
 
-const SUITS = ['S', 'H', 'D', 'C'];
+const SUITS = ['D', 'C', 'S', 'H'];
 
 function nameFor(player) {
   if (player === 0) return 'شما';
@@ -35,7 +38,6 @@ let pendingCollect = null; // completed trick waiting for its collect animation
 let statusTimer = null; // clears a transient banner message
 let giftWired = false; // plate gift buttons are wired once
 let menuWired = false; // hamburger menu is wired once
-let prevTrump = null; // tracks trump so the badge can flash when it is set
 
 function setStatus(text, sticky = false) {
   const el = $('status');
@@ -96,42 +98,24 @@ function render() {
   // Trump badge on the felt's left edge: suit symbol, or ؟ until chosen.
   $('trumpBadgeSuit').textContent = s.trump ? SUIT_SYMBOL[s.trump] : '؟';
   $('trumpBadge').classList.toggle('has-trump', s.trump !== null);
-  // Trump flash: the moment trump is set, the badge pops gold (like the
-  // video's ruler moment) — once per hand, not on every render.
-  if (s.trump && prevTrump === null) {
-    const badge = $('trumpBadge');
-    badge.classList.remove('trump-flash');
-    void badge.offsetWidth; // restart the animation
-    badge.classList.add('trump-flash');
-    setTimeout(() => badge.classList.remove('trump-flash'), 1200);
-  }
-  prevTrump = s.trump;
+  $('trumpBadge').dataset.suit = s.trump || '';
   $('prizeRow1').textContent =
     `دست‌ها · شما ${faDigits(s.teamTricks[0])}، حریف ${faDigits(s.teamTricks[1])}`;
   $('prizeRow2').textContent = `حاکم · ${rulerName}`;
 
   // Ruler crown on the ruler's seat name (icon only, no sentence).
   for (const p of [0, 1, 2, 3]) {
-    const base = p === 0 ? 'شما' : p === 2 ? 'بات ۲ 🤝' : BOT_NAMES[p];
-    $('seatName' + p).textContent = p === s.ruler ? `${base} 👑` : base;
+    const base = p === 0 ? 'شما' : p === 2 ? 'بات ۲' : BOT_NAMES[p];
+    $('seatName' + p).textContent = base;
+    $('seat' + p).classList.toggle('ruler', p === s.ruler);
   }
 
   // Bot seats: card backs + tricks-won chip.
   for (const p of [1, 2, 3]) {
-    const backs = $('cards' + p);
-    backs.innerHTML = '';
-    for (let i = 0; i < s.hands[p].length; i++) {
-      const b = document.createElement('div');
-      b.className = 'card-back';
-      if (dealAnim) {
-        b.classList.add('deal-in');
-        b.style.animationDelay = `${i * 45}ms`;
-      }
-      backs.appendChild(b);
-    }
-    $('tricks' + p).textContent = `🂠 ${faDigits(s.tricksWon[p])}`;
+    fillBacks($('cards' + p), s.hands[p].length);
+    $('tricks' + p).textContent = `${faDigits(s.tricksWon[p])} دست`;
   }
-  $('tricks0').textContent = `🂠 ${faDigits(s.tricksWon[0])}`;
+  $('tricks0').textContent = `${faDigits(s.tricksWon[0])} دست`;
 
   // Turn indicator glow on the active seat.
   const activePlayer =
@@ -142,18 +126,12 @@ function render() {
     $('seat' + p).classList.toggle('active-turn', p === activePlayer);
   }
 
-  // Current trick in the middle.
-  const trickEl = $('trick');
-  trickEl.classList.remove('collecting', 'collect-0', 'collect-1', 'collect-2', 'collect-3');
-  trickEl.innerHTML = '';
-  for (const play of s.currentTrick) {
-    trickEl.appendChild(trickWhoEl(play, nameFor(play.player)));
-  }
+  if (!pendingCollect) paintTrick(s.currentTrick, nameFor);
+  $('felt').dataset.phase = s.phase;
+  $('felt').dataset.turn = activePlayer ?? '';
+  paintTally('teamUs', s.tricksWon[0] + s.tricksWon[2]);
+  paintTally('teamThem', s.tricksWon[1] + s.tricksWon[3]);
 
-  // Human hand. Sorted exactly like the video: suit groups in the fixed
-  // order hearts, spades, diamonds, clubs, ascending inside each group;
-  // a visible gap between groups makes the grouping readable. The deal
-  // itself stays fully random (engine shuffle — untouched).
   const hand = sortHokmHand(s.hands[0]);
   const inPlay = s.phase === 'playing' && game.currentPlayer() === 0;
   renderPlayerHand($('hand0'), hand, {
@@ -162,15 +140,7 @@ function render() {
     inPlay, inDiscard: false, deal: dealAnim,
     onCard: (card, _, playable, legal) => onHumanCardClick(card, playable, legal),
   });
-  // Shuffle deck: visible only on the deal render, shaking like a real
-  // shuffle while the cards fly out; hidden during play (like the video).
-  const deck = $('deck');
-  if (deck) {
-    deck.hidden = !dealAnim;
-    deck.classList.toggle('shuffling', dealAnim);
-  }
-  // The deal animation belongs to this one render only; later renders
-  // (bot plays) must not replay it.
+  if (dealAnim) dealPackets(s.trump ? 2 : 1, s.trump);
   dealAnim = false;
 
   renderTrumpPanel();
@@ -184,9 +154,7 @@ function renderTrumpPanel() {
   for (const suit of SUITS) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.textContent = `${SUIT_SYMBOL[suit]}`;
-    btn.setAttribute('aria-label', `حکم ${SUIT_FA[suit]}`);
-    if (suit === 'H' || suit === 'D') btn.classList.add('red-suit');
+    paintSuitChoice(btn, suit);
     btn.addEventListener('click', () => {
       try {
         game.chooseTrump(0, suit);
@@ -239,12 +207,10 @@ function onHumanCardClick(card, inPlay, isLegal) {
 
 function showTrickCollect({ plays, winner }) {
   playTableSound('trick');
-  const trickEl = $('trick');
-  trickEl.innerHTML = '';
-  trickEl.classList.add('collecting', `collect-${winner}`);
-  for (const play of plays) {
-    trickEl.appendChild(trickWhoEl(play, nameFor(play.player)));
-  }
+  $('hand0').inert = true;
+  const last = plays.at(-1).player;
+  if (last !== 0) fillBacks($('cards' + last), game.hands[last].length);
+  paintTrick(plays, nameFor, undefined, winner);
   // Brief green flash on the winning seat.
   const seat = $('seat' + winner);
   seat.classList.add('trick-won');
@@ -306,9 +272,13 @@ async function advance() {
       showTrickCollect(pc);
       await sleep(950);
       if (myRun !== runId) return;
-      $('trick').classList.remove('collecting', 'collect-0', 'collect-1', 'collect-2', 'collect-3');
+      $('hand0').inert = false;
     }
     render();
+    if (waitingForDeal()) {
+      await waitingForDeal();
+      if (myRun !== runId) return;
+    }
     if (game.phase === 'trumpPick') {
       const ruler = game.ruler;
       if (ruler === 0) {
@@ -355,11 +325,11 @@ async function advance() {
 }
 
 function startMatch() {
+  $('hand0').inert = false;
   practiceLevel = readAppearance().difficulty;
   game = new HokmGame();
   selectedCardId = null;
   pendingCollect = null;
-  prevTrump = null;
   game.startRound();
   dealAnim = true;
   render();
