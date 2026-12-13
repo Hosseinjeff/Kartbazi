@@ -176,7 +176,10 @@ body[data-surface="felt"] #arena #felt:is(.felt-blue,.felt-emerald,.felt-crimson
   box-shadow: 0 1px 0 #465067,0 3px 0 #fff,0 4px 0 #465067,0 6px 0 #eee,0 8px 10px #0009;
 }
 #arena #deck i { display: none; }
-#arena .air { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+#arena .air { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
+#arena #felt.dealing:not(.unfold) .seat .plate {opacity:0;pointer-events:none}
+#arena #felt.dealing.unfold .seat .plate {transition:opacity .19s ease-out}
+#arena #felt:has(#trumpPanel:not(:empty)) .tally {visibility:hidden}
 #arena .packet { box-shadow: 0 1px #4e5168,0 3px #fff,0 6px 9px #0007; }
 #arena .suit-flight { z-index: 5; width: calc(var(--p) * 1.7); color: #130f16; box-shadow: none; filter: drop-shadow(0 5px 10px #18070399); }
 #felt:has(#trumpBadge:is([data-suit="D"],[data-suit="H"])) .suit-flight { color: #c00b23; }
@@ -349,8 +352,8 @@ body[data-surface="felt"] #arena #felt:is(.felt-blue,.felt-emerald,.felt-crimson
 }
 #arena #felt #trumpPanel:not(:empty) {
   overflow: visible;
-  display: grid; grid-template-columns: repeat(2, 1fr); gap: min(3.2cqw,2cqh) min(8cqw,5.1cqh);
-  width: min(79cqw, 48cqh); padding: 2cqh min(6cqw,4cqh) 3cqh;
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: min(3.2cqw,2cqh) min(5.2cqw,4cqh);
+  box-sizing:border-box; width:min(63cqw,45cqh); padding:1.5cqh min(3cqw,2.5cqh) 2.2cqh;
   background: radial-gradient(ellipse at 50% 25%,#720715,#38020c 85%) padding-box, var(--gilt) border-box;
 }
 #arena #trumpPanel:not(:empty)::before {
@@ -371,11 +374,11 @@ body[data-surface="felt"] #arena #felt:is(.felt-blue,.felt-emerald,.felt-crimson
 #arena #felt #trumpPanel button {
   display: grid; place-items: center; grid-template: 1fr / 1fr; overflow: visible;
   background: none; box-shadow: none; border: 0; outline: none; color: #171219; padding: 0;
-  width: 100%; height: min(25cqw,13cqh); transition: transform .18s ease;
+  width: 100%; height: min(22cqw,11.4cqh); transition: transform .18s ease;
 }
 #arena #felt #trumpPanel button.red-suit { color: #ce0527; }
 #arena #felt #trumpPanel button svg {
-  width: min(22cqw,11cqh); pointer-events: none;
+  width: min(18cqw,9.7cqh); pointer-events: none;
   filter: drop-shadow(0 3px 4px #250411); stroke: #f0bf61; stroke-width: .36;
 }
 #arena #felt #trumpPanel button:focus-visible { outline: 2px solid #fff2ce; outline-offset: -2px; }
