@@ -77,7 +77,7 @@ body {
   white-space: nowrap;
 }
 .plate-meta .plate-level { color: #ffd54a; }
-.plate-meta .plate-coins::before { content: "🪙 "; }
+.plate-meta .plate-coins::before { content: ""; }
 
 /* دکمهٔ میکروفون روی بشقاب (فقط میز ویس‌چت) */
 .plate-mic {

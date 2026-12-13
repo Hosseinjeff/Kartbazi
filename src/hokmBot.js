@@ -7,6 +7,7 @@
 // legal options the engine reports.
 
 import { choosePlay } from './bot.js';
+import { lookAheadHokm } from './hokmSearch.js';
 import { SUITS, cardsEqual } from './shelem.js';
 
 // Strength of one suit in a 5-card hand: length matters most, then high
@@ -74,25 +75,26 @@ export function easyHokmMove(game, player) {
   return { type: 'none' };
 }
 
+function hokmPolicy(turn) {
+  return turn.trickPlays.length === 0
+    ? chooseLead(turn.legal, turn.trump)
+    : choosePlay({ ...turn, scoreCard: () => 0 });
+}
+
 // Convenience wrapper used by the self-play test and the UI: given a game,
 // return the bot's move for `player` (trump suit, or a card), depending
 // on the phase.
-export function hokmBotMove(game, player) {
+export function hokmBotMove(game, player, level = 'normal') {
+  if (level === 'easy') return easyHokmMove(game, player);
   if (game.phase === 'trumpPick' && player === game.ruler) {
     return { type: 'trump', suit: chooseTrump(game.hands[player]) };
   }
   if (game.phase === 'playing') {
     const legal = game.legalPlaysFor(player);
-    // Leading a trick: open with the strongest suit (see chooseLead).
-    const card = game.currentTrick.length === 0
-      ? chooseLead(legal, game.trump)
-      : choosePlay({
-        hand: game.hands[player],
-        legal,
-        trickPlays: game.currentTrick,
-        trump: game.trump,
-        player,
-      });
+    const baseline = hokmPolicy({
+      hand: game.hands[player], legal, trickPlays: game.currentTrick, trump: game.trump, player,
+    });
+    const card = level === 'hard' ? lookAheadHokm(game, player, legal, baseline, hokmPolicy) : baseline;
     if (!legal.some((c) => cardsEqual(c, card))) {
       throw new Error('bot chose an illegal card');
     }

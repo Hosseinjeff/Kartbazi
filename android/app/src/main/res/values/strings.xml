@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">پاسور، شلم، حکم</string>
+    <string name="app_name">کارت‌بازی</string>
     <string name="offline_title">به سرور بازی نرسیدیم</string>
-    <string name="offline_hint">اینترنت را چک کن یا آدرس سرور بازی را این‌جا بگذار. برای میز تمرینی نیازی به سرور نیست و بعد از وصل شدن باز می‌شود.</string>
+    <string name="offline_hint">نشانی سرور کارت‌بازی را وارد کنید. برای بازی بدون اینترنت، نسخهٔ تمرینی را باز کنید.</string>
     <string name="address_hint">https://آدرس-سرور-بازی</string>
+    <string name="address_invalid">نشانی معتبر سرور را وارد کنید.</string>
     <string name="retry">تلاش دوباره</string>
     <string name="use_default">آدرس پیش‌فرض</string>
     <string name="mic_denied">بدون اجازهٔ میکروفون، صدای میز کار نمی‌کند؛ از تنظیمات گوشی اجازه بده.</string>

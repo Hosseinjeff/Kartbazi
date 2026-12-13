@@ -1,3 +1,6 @@
+import { wireTableArt, celebrate, icon } from './icons.js';
+import { giftIcon } from './gift-art.js';
+import { GIFTS as giftsCatalog, STICKERS_VIP } from '../src/social.js';
 // Online table — browser driver for a server room (Shelem or Hokm).
 // The server owns the game: this file only renders the censored state it
 // receives and sends the human's actions back over the WebSocket.
@@ -14,14 +17,20 @@
 // UI falls back gracefully when a field is absent.
 
 import { cardId, sortHand, teamOf } from '../src/shelem.js';
+import { sortHokmHand } from '../src/hokm.js';
+import { dealPackets, fillBacks, finishDeal } from './table-motion.js';
+import { mountAppearance } from './table-settings.js';
+import { playTableSound, wireTableAudio } from './table-audio.js';
 import {
   $,
   SUIT_FA,
   SUIT_SYMBOL,
-  cardEl,
   rankLabel,
-  spreadHandCards,
-  trickWhoEl,
+  renderPlayerHand,
+  renderBidChoices,
+  paintTrick,
+  paintSuitChoice,
+  paintTally,
 } from './table-ui.js';
 import { VoiceChat } from './voice.js';
 import { wsUrl, loadClientConfig } from './client-config.js';
@@ -31,58 +40,7 @@ import { wsUrl, loadClientConfig } from './client-config.js';
 // 2 s cap so a slow server never stalls the page.
 const clientConfig = await loadClientConfig();
 
-// Free gifts — mirrors the server list in src/social.js (keep in sync).
-const GIFTS = [
-  { id: 'flower', emoji: '🌹', fa: 'گل' },
-  { id: 'trophy', emoji: '🏆', fa: 'جام' },
-  { id: 'clap', emoji: '👏', fa: 'تشویق' },
-  { id: 'heart', emoji: '❤️', fa: 'قلب' },
-  { id: 'crown', emoji: '👑', fa: 'تاج' },
-];
-
-// Priced کلاسیک gifts — exact 18-item list from the rebuild contract.
-// Used only until the server sends its own gift catalog (state.gifts);
-// once the catalog arrives, the server list wins (its ids are the ones
-// the server accepts).
-const CLASSIC_PRICED = [
-  { id: 'football', emoji: '⚽', fa: 'توپ فوتبال', price: 50 },
-  { id: 'amfootball', emoji: '🏈', fa: 'توپ فوتبال آمریکایی', price: 75 },
-  { id: 'redcar', emoji: '🚗', fa: 'ماشین قرمز', price: 100 },
-  { id: 'headphones', emoji: '🎧', fa: 'هدفون', price: 150 },
-  { id: 'tree', emoji: '🎄', fa: 'درخت کریسمس', price: 200 },
-  { id: 'butterfly', emoji: '🦋', fa: 'پروانه', price: 300 },
-  { id: 'fish', emoji: '🐟', fa: 'ماهی', price: 350 },
-  { id: 'saturn', emoji: '🪐', fa: 'زحل', price: 600 },
-  { id: 'rocket', emoji: '🚀', fa: 'موشک', price: 850 },
-  { id: 'skateboard', emoji: '🛹', fa: 'اسکیت‌بورد', price: 1100 },
-  { id: 'rose', emoji: '🌹', fa: 'رز', price: 1500 },
-  { id: 'parrot', emoji: '🦜', fa: 'طوطی', price: 1900 },
-  { id: 'extinguisher', emoji: '🧯', fa: 'کپسول آتش‌نشانی', price: 2400 },
-  { id: 'cash', emoji: '💵', fa: 'دسته پول', price: 2900 },
-  { id: 'trophy-gold', emoji: '🏆', fa: 'جام طلایی', price: 3500 },
-  { id: 'medal', emoji: '🎖', fa: 'مدال', price: 4100 },
-  { id: 'hookah', emoji: '💨', fa: 'قلیان', price: 5000 },
-  { id: 'ashtray', emoji: '🚬', fa: 'زیرسیگاری', price: 6000 },
-];
-
-// Fallback خوراکی / اشیاء items (same rule: server catalog wins).
-const FOOD_FALLBACK = [
-  { id: 'cake', emoji: '🎂', fa: 'کیک', price: 500 },
-  { id: 'pizza', emoji: '🍕', fa: 'پیتزا', price: 300 },
-  { id: 'coffee', emoji: '☕', fa: 'قهوه', price: 200 },
-  { id: 'icecream', emoji: '🍦', fa: 'بستنی', price: 250 },
-  { id: 'burger', emoji: '🍔', fa: 'برگر', price: 400 },
-  { id: 'chocolate', emoji: '🍫', fa: 'شکلات', price: 150 },
-];
-const OBJECT_FALLBACK = [
-  { id: 'car', emoji: '🚗', fa: 'ماشین', price: 2000 },
-  { id: 'watch', emoji: '⌚', fa: 'ساعت', price: 1500 },
-  { id: 'phone', emoji: '📱', fa: 'گوشی', price: 2500 },
-  { id: 'ring', emoji: '💍', fa: 'انگشتر', price: 3000 },
-  { id: 'guitar', emoji: '🎸', fa: 'گیتار', price: 1800 },
-  { id: 'crown-gold', emoji: '👑', fa: 'تاج طلایی', price: 1000 },
-];
-
+const GIFTS = giftsCatalog.filter(g=>!g.price);
 // Quick-chat phrases (بستهٔ چت). The عمومی tab is the exact list from
 // the reference video; the other tabs are our own short phrases.
 const CHAT_PACK = {
@@ -92,21 +50,10 @@ const CHAT_PACK = {
   'حکم بازها': ['حکم بده', 'حکم خوب بده', 'حکمت چیه؟', 'خشت بده', 'پیک بده', 'دل بده'],
 };
 
-const STICKERS_FREE = ['😀', '😂', '😎', '😍', '😢', '😡', '👍', '🎉', '👏', '🙏', '😴', '🤔'];
-const STICKERS_VIP = ['👑', '💎', '🔥', '🌟', '🦁', '🚀', '🎩', '💰'];
+const STICKERS_FREE = ['flower','heart','clap','butterfly','coffee','icecream','football','fish','book','cake','parrot','pizza'];
 
-const AVATAR_EMOJI = {
-  'avatar-classic': '👤',
-  'avatar-king': '🤴',
-  'avatar-queen': '👸',
-  'avatar-lion': '🦁',
-  'avatar-eagle': '🦅',
-  'avatar-fox': '🦊',
-  'avatar-panda': '🐼',
-  'avatar-tiger': '🐯',
-};
-
-const SUITS = ['S', 'H', 'D', 'C'];
+const stickerName=id=>giftsCatalog.find(g=>g.id===id)?.fa||'هدیه';
+const SUITS = ['D', 'C', 'S', 'H'];
 const params = new URLSearchParams(location.search);
 let game = params.get('game') === 'hokm' ? 'hokm' : 'shelem';
 let roomId = params.get('room') || '';
@@ -131,6 +78,9 @@ let reconnectTimer = null;
 let blockedSeats = new Set(); // seats I blocked (from server state)
 let mutedSeats = new Set(); // host-muted seats (from server state)
 let amHost = false;
+let sessionReplaced = false;
+let clockOffset = 0;
+let awaitingAction = false;
 let armedGift = null; // { id, emoji, fa, price } armed, then tap a player
 let pendingGiftTarget = null; // seat chosen from a plate gift button
 let myMutedPeers = new Set(); // seats I muted for myself (voice.setPeerMuted)
@@ -138,9 +88,8 @@ let meSpeaking = false;
 const voicePeers = new Set(); // seats with an active/pending peer connection
 let prevStatus = null; // for the waiting -> playing countdown
 let countdownRunning = false;
-let trumpPickPending = false; // I just picked a trump: flash the suit
+let lastPhase = null;
 let trumpPickVisible = false;
-let turnBannerOn = false;
 let giftTab = 'کلاسیک';
 let chatTab = 'عمومی';
 let giftCatalogKey = '';
@@ -174,60 +123,8 @@ function vipStickersUntil() {
   }
 }
 
-function avatarFor(player, fallbackName) {
-  if (!player) return '؟';
-  const avatarId = state && state.cosmetics && state.cosmetics.avatar;
-  if (player.seat === mySeat && avatarId && AVATAR_EMOJI[avatarId]) {
-    return AVATAR_EMOJI[avatarId];
-  }
-  if (player.avatar && AVATAR_EMOJI[player.avatar]) return AVATAR_EMOJI[player.avatar];
-  const name = (fallbackName || player.name || '').trim();
-  return name ? name.charAt(0) : '؟';
-}
-
-// Gift catalog: the server's list (state.gifts) wins when present; the
-// local contract lists are the fallback until Agent A lands.
-function serverGiftCatalog() {
-  if (state && Array.isArray(state.gifts) && state.gifts.length > 0) return state.gifts;
-  return null;
-}
-
-function giftItemsForTab(tab) {
-  const catalog = serverGiftCatalog();
-  if (catalog) {
-    // Server tabs are عمومی / خوراکی / اشیاء; عمومی maps to کلاسیک here.
-    const want = tab === 'کلاسیک' ? ['کلاسیک', 'عمومی'] : [tab];
-    return catalog
-      .filter((g) => want.includes(g.tab))
-      .map((g) => ({
-        id: g.id,
-        emoji: g.emoji || '🎁',
-        fa: g.fa || g.id,
-        price: typeof g.price === 'number' ? g.price : 0,
-      }));
-  }
-  if (tab === 'کلاسیک') {
-    return [
-      ...GIFTS.map((g) => ({ id: g.id, emoji: g.emoji, fa: g.fa, price: 0 })),
-      ...CLASSIC_PRICED,
-    ];
-  }
-  if (tab === 'خوراکی') return FOOD_FALLBACK;
-  return OBJECT_FALLBACK;
-}
-
-function giftEmojiFor(id) {
-  const catalog = serverGiftCatalog();
-  if (catalog) {
-    const hit = catalog.find((g) => g.id === id);
-    if (hit) return hit.emoji || '🎁';
-  }
-  const free = GIFTS.find((g) => g.id === id);
-  if (free) return free.emoji;
-  const priced = CLASSIC_PRICED.find((g) => g.id === id)
-    || FOOD_FALLBACK.find((g) => g.id === id)
-    || OBJECT_FALLBACK.find((g) => g.id === id);
-  return priced ? priced.emoji : '🎁';
+function giftItemsForTab(tab){
+  return (state?.gifts?.length?state.gifts:giftsCatalog).filter(g=>g.tab===tab);
 }
 
 const voice = new VoiceChat({
@@ -257,20 +154,23 @@ function sendVoiceSignal(to, kind, data) {
 // Runs after every state while voice is on.
 function syncVoicePeers() {
   if (!voice.active || !state || isSilent()) return;
+  for (const seat of voice.peers.keys()) {
+    const player = state.players[seat];
+    if (!player?.connected || !player.voiceReady || blockedSeats.has(seat)) {
+      voicePeers.delete(seat);
+      voice.removePeer(seat);
+    } else {
+      voice.setPeerMuted(seat, myMutedPeers.has(seat) || mutedSeats.has(seat));
+    }
+  }
+  if (mutedSeats.has(mySeat)) setPtt(false);
   for (const p of state.players) {
-    if (!p || p.isBot || p.seat === mySeat || !p.connected) continue;
+    if (!p?.voiceReady || p.isBot || p.seat === mySeat || !p.connected || blockedSeats.has(p.seat)) continue;
     if (p.seat > mySeat && !voicePeers.has(p.seat)) {
       voicePeers.add(p.seat);
       voice.connectTo(p.seat, sendVoiceSignal).then((ok) => {
         if (!ok) voicePeers.delete(p.seat);
       });
-    }
-  }
-  for (const seat of [...voicePeers]) {
-    const p = state.players[seat];
-    if (!p || p.isBot || !p.connected) {
-      voicePeers.delete(seat);
-      voice.removePeer(seat);
     }
   }
 }
@@ -279,14 +179,17 @@ function chatLineEl(entry) {
   const line = document.createElement('div');
   line.className = 'chat-msg' + (entry.seat === mySeat ? ' mine' : '');
   const name = document.createElement('b');
-  name.textContent = entry.seat === mySeat ? 'شما' : entry.name;
+  name.textContent = entry.seat === mySeat ? 'شما' : faNum(entry.name);
   line.appendChild(name);
-  line.appendChild(document.createTextNode(`: ${entry.text}`));
+  const sticker = /^\[نشان ([a-z-]+)\]$/.exec(entry.text)?.[1];
+  if(sticker && [...STICKERS_FREE,...STICKERS_VIP].includes(sticker)){
+    const tag=document.createElement('span');tag.innerHTML=giftIcon(sticker);tag.title=stickerName(sticker);line.appendChild(tag);
+  }else line.appendChild(document.createTextNode(' · '+faNum(entry.text)));
   if (entry.seat !== undefined && entry.seat !== null && entry.seat !== mySeat) {
     const reportBtn = document.createElement('button');
     reportBtn.type = 'button';
     reportBtn.className = 'chat-report';
-    reportBtn.textContent = '🚩 گزارش';
+    reportBtn.textContent = 'گزارش';
     reportBtn.title = 'گزارش این بازیکن';
     reportBtn.addEventListener('click', () => {
       send({ type: 'report', target: entry.seat, reason: 'گزارش از چت میز' });
@@ -311,15 +214,15 @@ function appendChat(node) {
   log.scrollTop = log.scrollHeight;
 }
 
-function showGift(toSeat, emoji, fromName) {
+function showGift(toSeat, giftID, fromName) {
   const seatEl = $('seat' + displaySeat(toSeat));
   if (!seatEl) return;
   const float = document.createElement('span');
   float.className = 'gift-float';
-  float.textContent = emoji;
+  float.innerHTML = giftIcon(giftID);
   seatEl.appendChild(float);
   setTimeout(() => float.remove(), 2000);
-  appendChat(systemLineEl(`${fromName} به ${nameFor(toSeat)} هدیه داد ${emoji}`));
+  appendChat(systemLineEl(`${fromName} به ${nameFor(toSeat)} هدیه داد · ${stickerName(giftID)}`));
 }
 
 function sendGiftTo(seat, gift) {
@@ -370,7 +273,7 @@ function renderPlayersRow() {
     if (!p || p.isBot || p.seat === mySeat) continue;
     const chip = document.createElement('span');
     chip.className = 'player-chip';
-    chip.textContent = p.name + (mutedSeats.has(p.seat) ? ' 🔇' : '');
+    chip.textContent = faNum(p.name) + (mutedSeats.has(p.seat) ? ' (بی‌صدا)' : '');
     chip.title = armedGift ? 'بزن تا هدیه را بفرستی' : p.name;
     chip.addEventListener('click', () => {
       if (!armedGift) return;
@@ -390,7 +293,7 @@ function renderPlayersRow() {
       const muteBtn = document.createElement('button');
       muteBtn.type = 'button';
       muteBtn.className = 'mini';
-      muteBtn.textContent = mutedSeats.has(p.seat) ? '🔊 رفع بی‌صدا' : '🔇 بی‌صدا';
+      muteBtn.textContent = mutedSeats.has(p.seat) ? 'رفع بی‌صدا' : 'بی‌صدا';
       muteBtn.addEventListener('click', () => {
         send({ type: 'hostMute', target: p.seat, muted: !mutedSeats.has(p.seat) });
       });
@@ -424,15 +327,15 @@ function nameFor(seat) {
   if (!state) return '';
   const p = state.players[seat];
   if (!p) return '';
-  let name = p.name;
+  let name = faNum(p.name);
   if (seat === mySeat) name = 'شما';
   else if (teamOf(seat) === teamOf(mySeat)) name += ' — هم‌تیمی';
   if (!p.isBot && !p.connected) name += ' (قطع شده)';
-  if (state.game === 'hokm' && state.ruler === seat) name += ' 👑 حاکم';
+  if (state.game === 'hokm' && state.ruler === seat) name += ' حاکم';
   return name;
 }
 
-const FELT_CLASSES = ['felt-blue', 'felt-emerald', 'felt-crimson', 'felt-midnight', 'felt-gold'];
+const FELT_CLASSES = ['felt-royal','felt-diamond','felt-blue', 'felt-emerald', 'felt-crimson', 'felt-midnight', 'felt-gold'];
 
 function setFelt() {
   const felt = $('felt');
@@ -476,25 +379,31 @@ function render() {
   document.body.classList.toggle('mode-silent', silent);
   document.body.classList.toggle('mode-voice', !silent);
   const modeBadge = $('modeBadge');
-  if (modeBadge) modeBadge.textContent = silent ? 'میز سکوت 🤫' : 'میز ویس‌چت 🎙️';
+  if (modeBadge) modeBadge.textContent = silent ? 'میز سکوت' : 'میز ویس‌چت ';
 
   // Scores.
-  if (s.game === 'shelem') {
+  const myTeam = teamOf(mySeat);
+  const against = 1 - myTeam;
+  if (s.status === 'waiting') {
+    $('scores').textContent = 'مسابقه هنوز شروع نشده است';
+    $('matchInfo').textContent = '';
+    $('trump').textContent = '';
+  } else if (s.game === 'shelem') {
     $('scores').textContent =
-      `تیم شما (شما و هم‌تیمی): ${s.matchScores[0]} امتیاز — تیم حریف: ${s.matchScores[1]} امتیاز`;
-    $('matchInfo').textContent = `دست ${s.handNumber} — هدف مسابقه: ۱۱۵ امتیاز`;
+      `تیم شما: ${faNum(s.matchScores[myTeam])} امتیاز · حریف: ${faNum(s.matchScores[against])}`;
+    $('matchInfo').textContent = `دست ${faNum(s.handNumber)} · هدف ۱۱۵ امتیاز`;
     $('trump').textContent = s.trump
       ? `حکم: ${SUIT_FA[s.trump]} ${SUIT_SYMBOL[s.trump]}`
       : 'حکم هنوز مشخص نشده است';
     if (s.currentBid !== null && s.currentBid !== undefined) {
       const bidderName = s.highestBidder === mySeat ? 'شما' : s.players[s.highestBidder]?.name;
-      $('trump').textContent += ` — بالاترین پیشنهاد: ${s.currentBid} (${bidderName})`;
+      $('trump').textContent += ` · بالاترین پیشنهاد: ${faNum(s.currentBid)} (${bidderName})`;
     }
   } else {
     $('scores').textContent =
-      `تیم شما (شما و هم‌تیمی): ${s.matchPoints[0]} امتیاز — تیم حریف: ${s.matchPoints[1]} امتیاز`;
+      `تیم شما: ${faNum(s.matchPoints[myTeam])} امتیاز · حریف: ${faNum(s.matchPoints[against])}`;
     $('matchInfo').textContent =
-      `دست ${s.roundNumber} — این دست: تیم شما ${s.teamTricks[0]} از ۷ | تیم حریف ${s.teamTricks[1]} از ۷ — هدف مسابقه: ۷ امتیاز`;
+      `دست ${faNum(s.roundNumber)} · دست‌های برده: شما ${faNum(s.teamTricks[myTeam])}، حریف ${faNum(s.teamTricks[against])}`;
     const rulerName = s.ruler === null || s.ruler === undefined ? '—' : nameFor(s.ruler);
     $('trump').textContent = s.trump
       ? `حکم: ${SUIT_FA[s.trump]} ${SUIT_SYMBOL[s.trump]} — حاکم: ${rulerName}`
@@ -503,8 +412,12 @@ function render() {
 
   // Deal animation: only for the render right after a new hand/round.
   const handNo = s.game === 'shelem' ? s.handNumber : s.roundNumber;
-  if (lastHandNo !== null && handNo !== lastHandNo) dealAnim = true;
+  const firstDeal = prevStatus === 'waiting' && s.status === 'playing';
+  const afterPick = lastPhase === 'trumpPick' && s.phase === 'playing';
+  dealAnim = firstDeal || afterPick || (lastHandNo != null && handNo !== lastHandNo);
   lastHandNo = handNo;
+  lastPhase = s.phase;
+  if (s.currentTrick?.length || s.lastTrick || s.status !== 'playing') finishDeal();
 
   // Turn glow on the active seat.
   const activePlayer =
@@ -518,33 +431,22 @@ function render() {
   for (let d = 0; d < 4; d++) {
     const seat = seatOfDisplay(d);
     const p = s.players ? s.players[seat] : null;
-    const backs = $('cards' + d);
-    if (backs) {
-      backs.innerHTML = '';
-      const count = d === 0 ? 0 : s.handCounts[seat]; // my cards are in the hand, not backs
-      for (let i = 0; i < count; i++) {
-        const b = document.createElement('div');
-        b.className = 'card-back';
-        const back = s.cosmetics && s.cosmetics.back;
-        if (back && back !== 'back-classic') b.classList.add(back);
-        if (dealAnim) {
-          b.classList.add('deal-in');
-          b.style.animationDelay = `${i * 45}ms`;
-        }
-        backs.appendChild(b);
-      }
-    }
+    if (d) fillBacks($('cards' + d), s.handCounts[seat]);
+    $('seat' + d).classList.toggle('ruler', s.game === 'hokm' && s.ruler === seat);
+    $('seat' + d).classList.toggle('bot', Boolean(p?.isBot));
     const nameEl = $('seatName' + d);
-    if (nameEl) nameEl.textContent = nameFor(seat);
+    if (nameEl) {
+      nameEl.textContent = p?.isBot ? p.name.split(' · ')[0] : nameFor(seat).replace(/ حاکم$/, '');
+      nameEl.title = nameFor(seat);
+    }
     const infoEl = $('info' + d);
     if (infoEl) infoEl.textContent = `دست‌های برده: ${s.tricksWon[seat]}`;
     // Plate avatar / coins / level (defensive: server may not send them yet).
     const avatarEl = $('avatar' + d);
     if (avatarEl) {
       avatarEl.innerHTML = '';
-      const span = document.createElement('span');
-      span.textContent = avatarFor(p, nameFor(seat));
-      avatarEl.appendChild(span);
+      avatarEl.dataset.look=p?.avatar||'avatar-classic';
+      avatarEl.classList.toggle('vip',!!p?.vip);
       const equippedAvatar = seat === mySeat && s.cosmetics && s.cosmetics.avatar
         && s.cosmetics.avatar !== 'avatar-classic';
       avatarEl.classList.toggle('avatar-equipped', Boolean(equippedAvatar));
@@ -559,7 +461,7 @@ function render() {
     }
     const levelEl = $('level' + d);
     if (levelEl) {
-      levelEl.textContent = p && typeof p.level === 'number' ? `★ ${faNum(p.level)}` : '';
+      levelEl.textContent = p && typeof p.level === 'number' ? `سطح ${faNum(p.level)}` : '';
     }
     const micBtn = $('mic' + d);
     if (micBtn) micBtn.classList.toggle('peer-muted', myMutedPeers.has(seat));
@@ -577,63 +479,33 @@ function render() {
   updateGiftBalances();
   updateStickerVip();
 
-  // Trump flash: right after I pick, the giant suit flashes center-screen.
-  if (trumpPickPending && s.trump) {
-    trumpPickPending = false;
-    const flash = $('trumpFlash');
-    if (flash) {
-      flash.textContent = SUIT_SYMBOL[s.trump];
-      flash.hidden = false;
-      setTimeout(() => { flash.hidden = true; }, 950);
-    }
-  }
+  $('felt').dataset.phase = s.phase;
+  $('felt').dataset.turn = activePlayer == null ? '' : displaySeat(activePlayer);
+  $('trumpBadge').dataset.suit = s.trump || '';
+  paintTally('teamThem', (s.tricksWon[seatOfDisplay(1)] || 0) + (s.tricksWon[seatOfDisplay(3)] || 0));
 
   // Current trick / collect animation.
   renderTrick();
 
   // Human hand.
-  const handEl = $('hand0');
-  handEl.innerHTML = '';
-  const hand = sortHand(s.hand, s.trump);
+  const hand = s.game === 'hokm' ? sortHokmHand(s.hand) : sortHand(s.hand, s.trump);
   const inDiscard = s.phase === 'discard' && s.canDiscard;
   const inPlay = s.phase === 'playing' && s.currentPlayer === mySeat;
-  const legal = inPlay ? s.legalCards : hand;
-  let prevSuit = null;
-  hand.forEach((card, idx) => {
-    const isLegal = legal.some((c) => cardId(c) === cardId(card));
-    const el = cardEl(card, {
-      selectable: inDiscard || inPlay,
-      legal: inDiscard || isLegal,
-      selected:
-        selectedCardId === cardId(card) ||
-        (inDiscard && discardSelection.has(cardId(card))),
-      markLegal: inPlay && isLegal,
-    });
-    // Shelem hand renders GROUPED by suit with a visible gap between
-    // suit groups (sortHand already groups; the gap makes it visible).
-    // Hokm stays fully random — no grouping gap there.
-    if (s.game === 'shelem' && prevSuit !== null && card.suit !== prevSuit) {
-      el.classList.add('suit-gap');
-    }
-    prevSuit = card.suit;
-    const offset = idx - (hand.length - 1) / 2;
-    el.style.setProperty('--fan', `${(offset * 1.05).toFixed(1)}deg`);
-    el.style.setProperty('--fany', `${Math.min(offset * offset * 0.22, 9).toFixed(1)}px`);
-    if (dealAnim) {
-      el.classList.add('deal-in');
-      el.style.animationDelay = `${idx * 55}ms`;
-    }
-    el.addEventListener('click', () => onHumanCardClick(card, inDiscard, inPlay, isLegal));
-    handEl.appendChild(el);
+  renderPlayerHand($('hand0'), hand, {
+    legal: inPlay ? s.legalCards : hand,
+    selected: selectedCardId, discards: discardSelection,
+    inPlay, inDiscard, deal: dealAnim, onCard: onHumanCardClick,
   });
-  spreadHandCards(handEl);
+  if (dealAnim && !firstDeal && !countdownRunning && !s.currentTrick.length && !s.lastTrick) {
+    dealPackets(1, afterPick ? s.trump : null, true);
+  }
   dealAnim = false;
 
   renderBidPanel();
   renderDiscardPanel();
   renderTrumpPanel();
   renderOverlay();
-  setStatus(s.statusText || '');
+  setStatus((s.statusText || '').replace(/ حکم: ([SHCD])\.$/, (_, suit) => ` حکم ${SUIT_FA[suit]}.`));
   errorText = null; // a fresh state clears the last error
 
   // Waiting -> playing: run the 3-2-1 countdown once, then deal.
@@ -648,6 +520,7 @@ function renderTrumpBadge() {
   if (!badge) return;
   if (state.trump) {
     badge.hidden = false;
+    badge.setAttribute('aria-label', `حکم ${SUIT_FA[state.trump]}`);
     const suitEl = $('trumpBadgeSuit');
     if (suitEl) suitEl.textContent = SUIT_SYMBOL[state.trump];
   } else {
@@ -675,20 +548,7 @@ function renderPrize() {
 
 function renderTurnBanner(activePlayer) {
   const banner = $('turnBanner');
-  if (!banner) return;
-  const myTurn = activePlayer === mySeat
-    && (state.phase === 'playing' || state.phase === 'bidding' || state.phase === 'trumpPick');
-  if (myTurn && !turnBannerOn) {
-    turnBannerOn = true;
-    banner.hidden = false;
-    banner.classList.remove('show');
-    void banner.offsetWidth; // restart the fade animation
-    banner.classList.add('show');
-  } else if (!myTurn && turnBannerOn) {
-    turnBannerOn = false;
-    banner.hidden = true;
-    banner.classList.remove('show');
-  }
+  if (banner) banner.hidden = activePlayer !== mySeat;
 }
 
 function renderTrickCounter() {
@@ -701,7 +561,7 @@ function renderTrickCounter() {
   const partner = (mySeat + 2) % 4;
   const mine = (state.tricksWon[mySeat] || 0) + (state.tricksWon[partner] || 0);
   counter.hidden = false;
-  $('trickCounterNum').textContent = faNum(mine);
+  paintTally('trickCounterNum', mine);
 }
 
 function renderWaiting() {
@@ -712,6 +572,11 @@ function renderWaiting() {
     return;
   }
   overlay.hidden = false;
+  $('waitingCode').textContent = state.code || '—';
+  $('waitingStart').hidden = !amHost;
+  $('waitingNote').textContent = amHost
+    ? 'کد میز را برای دوستان بفرستید. بات‌ها صندلی‌های خالی را پر می‌کنند.'
+    : 'منتظر شروع بازی توسط میزبان باشید.';
   const plates = $('waitingPlates');
   if (plates) {
     plates.innerHTML = '';
@@ -722,13 +587,13 @@ function renderWaiting() {
       plate.className = 'waiting-plate' + (p ? '' : ' empty');
       const av = document.createElement('div');
       av.className = 'plate-avatar';
-      const avSpan = document.createElement('span');
-      avSpan.textContent = p ? avatarFor(p, nameFor(seat)) : '؟';
-      av.appendChild(avSpan);
+      if(p){av.dataset.look=p.avatar||'avatar-classic';av.dataset.seat=d}
+      else av.textContent='؟';
       plate.appendChild(av);
       const name = document.createElement('div');
       name.className = 'waiting-name';
-      name.textContent = p ? nameFor(seat) : 'در انتظار…';
+      name.textContent = p?.isBot ? p.name.split(' · ')[0] : p ? nameFor(seat) : 'در انتظار…';
+      name.title = nameFor(seat);
       plate.appendChild(name);
       const meta = document.createElement('div');
       meta.className = 'waiting-meta';
@@ -736,8 +601,14 @@ function renderWaiting() {
       if (coins === null && p && p.isBot && typeof state.entryFee === 'number') {
         coins = state.entryFee;
       }
-      const level = p && typeof p.level === 'number' ? `★ ${faNum(p.level)}` : '';
-      meta.textContent = p ? `${level}${level && coins !== null ? ' • ' : ''}${coins !== null ? `🪙 ${faNum(coins)}` : ''}` : '';
+      const level = p && typeof p.level === 'number' ? `سطح ${faNum(p.level)}` : '';
+      meta.textContent = p?.isBot ? p.name.split(' · ')[1] || level : level;
+      if (p && coins !== null && !p.isBot) {
+        const wallet = document.createElement('span');
+        wallet.className = 'waiting-coin';
+        wallet.textContent = faNum(coins);
+        meta.appendChild(wallet);
+      }
       plate.appendChild(meta);
       plates.appendChild(plate);
     }
@@ -758,6 +629,9 @@ function runCountdown() {
     if (i >= steps.length) {
       overlay.hidden = true;
       countdownRunning = false;
+      if (state.status === 'playing' && !state.currentTrick.length && !state.lastTrick) {
+        dealPackets(1, state.game === 'hokm' ? state.trump : null, true);
+      }
       return;
     }
     num.textContent = steps[i];
@@ -779,53 +653,28 @@ function renderTrick() {
     const key = JSON.stringify(state.lastTrick.plays);
     if (key !== lastTrickKey) {
       lastTrickKey = key;
+      playTableSound('trick');
       const gen = renderGen;
-      trickEl.innerHTML = '';
-      trickEl.classList.add('collecting', `collect-${displaySeat(state.lastTrick.winner)}`);
-      for (const play of state.lastTrick.plays) {
-        const who = trickWhoEl(play, nameFor(play.player));
-        who.classList.add(`trick-who--${displaySeat(play.player)}`);
-        trickEl.appendChild(who);
-      }
+      paintTrick(state.lastTrick.plays, nameFor, displaySeat, state.lastTrick.winner);
       const seatEl = $('seat' + displaySeat(state.lastTrick.winner));
       seatEl.classList.add('trick-won');
       setTimeout(() => seatEl.classList.remove('trick-won'), 950);
       setTimeout(() => {
         // Only clear if no newer state has rendered since.
         if (gen === renderGen) {
-          trickEl.classList.remove('collecting', 'collect-0', 'collect-1', 'collect-2', 'collect-3');
-          trickEl.innerHTML = '';
+          paintTrick([], nameFor);
         }
       }, 950);
     }
     return;
   }
-  trickEl.classList.remove('collecting', 'collect-0', 'collect-1', 'collect-2', 'collect-3');
-  trickEl.innerHTML = '';
-  for (const play of state.currentTrick) {
-    const who = trickWhoEl(play, nameFor(play.player));
-    who.classList.add(`trick-who--${displaySeat(play.player)}`);
-    trickEl.appendChild(who);
-  }
+  paintTrick(state.currentTrick, nameFor, displaySeat);
 }
 
 function renderBidPanel() {
   const panel = $('bidPanel');
-  panel.innerHTML = '';
-  if (!(state.phase === 'bidding' && state.bidTurn === mySeat)) return;
-  const passBtn = document.createElement('button');
-  passBtn.type = 'button';
-  passBtn.textContent = 'پاس';
-  passBtn.addEventListener('click', () => sendAction({ type: 'bid', amount: null }));
-  panel.appendChild(passBtn);
-  for (const amount of state.legalBid) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.textContent = amount === 165 ? 'شلم ۱۶۵' : String(amount);
-    if (amount === 165) btn.classList.add('primary');
-    btn.addEventListener('click', () => sendAction({ type: 'bid', amount }));
-    panel.appendChild(btn);
-  }
+  const myBid = state.phase === 'bidding' && state.bidTurn === mySeat;
+  renderBidChoices(panel, myBid ? state.legalBid : null, (amount) => sendAction({ type: 'bid', amount }));
 }
 
 function renderDiscardPanel() {
@@ -867,11 +716,8 @@ function renderTrumpPanel() {
   for (const suit of SUITS) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.setAttribute('aria-label', `حکم ${SUIT_FA[suit]}`);
-    btn.textContent = SUIT_SYMBOL[suit];
-    if (suit === 'H' || suit === 'D') btn.classList.add('red-suit');
+    paintSuitChoice(btn, suit);
     btn.addEventListener('click', () => {
-      trumpPickPending = true;
       sendAction({ type: 'trump', suit });
     });
     bar.appendChild(btn);
@@ -888,23 +734,27 @@ function renderOverlay() {
     overlay.classList.add('hidden');
     return;
   }
+  const myTeam = teamOf(mySeat);
+  const opponentTeam = 1 - myTeam;
+  let personName = '';
   let html = '';
   if (s.game === 'shelem' && s.handResult) {
     const r = s.handResult;
-    const bidderName = r.bidder === mySeat ? 'شما' : s.players[r.bidder]?.name;
+    personName = nameFor(r.bidder);
     const yourTeamPoints = teamOf(mySeat) === 0 ? r.handPoints.team0 : r.handPoints.team1;
     const oppPoints = 165 - yourTeamPoints;
     html = `
       <h2>${finished ? 'پایان مسابقه' : 'پایان دست'}</h2>
-      <p>پیشنهاددهنده: ${bidderName} — پیشنهاد ${r.bid}<br>
-      تیم پیشنهاددهنده ${r.bidderPoints} امتیاز گرفت و ${r.made ? 'به پیشنهادش رسید' : 'به پیشنهادش نرسید'}.</p>
-      <p>امتیاز این دست — تیم شما: ${yourTeamPoints} | تیم حریف: ${oppPoints}</p>
-      <p>امتیاز مسابقه — تیم شما: ${s.matchScores[0]} | تیم حریف: ${s.matchScores[1]}</p>`;
+      <p>پیشنهاددهنده: <bdi data-person></bdi> — پیشنهاد ${faNum(r.bid)}<br>
+      تیم پیشنهاددهنده ${faNum(r.bidderPoints)} امتیاز گرفت و ${r.made ? 'به پیشنهادش رسید' : 'به پیشنهادش نرسید'}.</p>
+      <p>امتیاز این دست — تیم شما: ${faNum(yourTeamPoints)} | تیم حریف: ${faNum(oppPoints)}</p>
+      <p>امتیاز مسابقه — تیم شما: ${faNum(s.matchScores[myTeam])} | تیم حریف: ${faNum(s.matchScores[opponentTeam])}</p>`;
     if (finished) {
       html += `<p>${s.matchWinnerTeam === teamOf(mySeat) ? 'تیم شما برندهٔ مسابقه شد!' : 'تیم حریف برندهٔ مسابقه شد.'}</p>`;
     }
   } else if (s.game === 'hokm' && s.roundResult) {
     const r = s.roundResult;
+    personName = nameFor(r.ruler);
     const winnerName = r.winnerTeam === teamOf(mySeat) ? 'تیم شما' : 'تیم حریف';
     const kotText = r.rulerKotted
       ? 'کت حاکم! تیم حاکم ۷-۰ باخت و ۳ امتیاز به تیم برنده رسید.'
@@ -913,17 +763,28 @@ function renderOverlay() {
         : '';
     html = `
       <h2>${finished ? 'پایان مسابقه' : 'پایان دست'}</h2>
-      <p>${winnerName} این دست را برد (${r.tricksTeam0} - ${r.tricksTeam1} دست) و ${r.points} امتیاز گرفت.</p>
+      <p>${winnerName} این دست را برد (تیم شما ${faNum(myTeam === 0 ? r.tricksTeam0 : r.tricksTeam1)}، حریف ${faNum(myTeam === 0 ? r.tricksTeam1 : r.tricksTeam0)}) و ${faNum(r.points)} امتیاز گرفت.</p>
       <p>${kotText}</p>
-      <p>حکم این دست: ${SUIT_FA[r.trump]} ${SUIT_SYMBOL[r.trump]} — حاکم: ${nameFor(r.ruler)}</p>
-      <p>امتیاز مسابقه — تیم شما: ${s.matchPoints[0]} | تیم حریف: ${s.matchPoints[1]}</p>`;
+      <p>حکم این دست: ${SUIT_FA[r.trump]} ${SUIT_SYMBOL[r.trump]} — حاکم: <bdi data-person></bdi></p>
+      <p>امتیاز مسابقه — تیم شما: ${faNum(s.matchPoints[myTeam])} | تیم حریف: ${faNum(s.matchPoints[opponentTeam])}</p>`;
     if (finished) {
       html += `<p>${s.matchWinnerTeam === teamOf(mySeat) ? 'تیم شما برندهٔ مسابقه شد!' : 'تیم حریف برندهٔ مسابقه شد.'}</p>`;
     }
   }
   if (!finished) html += `<p>دست بعد تا <span id="nextIn">…</span> ثانیهٔ دیگر شروع می‌شود.</p>`;
+  if(overlay.classList.contains('hidden')&&finished&&s.matchWinnerTeam===myTeam){
+    celebrate(true);playTableSound('win');
+  }
   card.innerHTML = html;
-  if (finished) {
+  const person = card.querySelector('[data-person]');
+  if (person) person.textContent = personName;
+  if (finished && s.entryFee > 0) {
+    const link = document.createElement('a');
+    link.className = 'club-button club-secondary';
+    link.href = `lobby.html?game=${s.game}`;
+    link.textContent = 'میز جدید';
+    card.appendChild(link);
+  } else if (finished && amHost) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.classList.add('primary');
@@ -961,17 +822,20 @@ function onHumanCardClick(card, inDiscard, inPlay, isLegal) {
 // The server sends turnDeadline for the acting seat. The ring around that
 // seat's avatar fills the remaining time, and the status line says what the
 // human has to do. Against bots there is no deadline and no ring.
-const TURN_MS = 30000;
 function updateCountdowns() {
-  const statusEl = $('status');
+  const statusEl = $('statusMessage');
+  const timerEl = $('statusTimer');
   let text = errorText || baseStatus;
+  const now = performance.now() + clockOffset;
   const myTurn = state && state.currentPlayer === mySeat;
   let secs = null;
   if (state && state.turnDeadline && myTurn) {
-    secs = Math.max(0, Math.ceil((state.turnDeadline - Date.now()) / 1000));
+    secs = Math.max(0, Math.ceil((state.turnDeadline - now) / 1000));
   }
-  if (secs !== null) text = myPrompt() || text;
-  if (statusEl) statusEl.textContent = secs === null ? text : `${text} — ${secs} ثانیه مانده`;
+  if (secs !== null && !errorText) text = myPrompt() || text;
+  const timer = secs === null ? '' : `${faNum(secs)} ثانیه مانده`;
+  if (statusEl.textContent !== text) statusEl.textContent = text;
+  if (timerEl.textContent !== timer) timerEl.textContent = timer;
 
   // Ring on the acting seat when a human owes a move (there is a deadline);
   // bots have no deadline, so no ring ever appears for them.
@@ -982,20 +846,25 @@ function updateCountdowns() {
       const acting = state.currentPlayer !== null && state.currentPlayer !== undefined
         && displaySeat(state.currentPlayer) === d;
       const own = acting && Boolean(state.turnDeadline);
-      // The avatar clips its own overflow, so the ring hangs on the wrapper.
+      // Seconds in text and a clock-synchronised, composited stroke on the active portrait.
       const ringEl = av.parentElement || av;
       ringEl.classList.toggle('with-ring', own);
-      if (own) {
-        const left = Math.max(0, state.turnDeadline - Date.now());
-        ringEl.style.setProperty('--left', String(left / TURN_MS));
-        ringEl.style.setProperty('--ring-dur', `${Math.max(1, Math.ceil(left / 1000))}s`);
+      if(!own){ringEl.querySelector('.turn-clock')?.remove();delete ringEl.dataset.deadline;}
+      else if(ringEl.dataset.deadline!==String(state.turnDeadline)){
+        ringEl.dataset.deadline=state.turnDeadline;
+        ringEl.querySelector('.turn-clock')?.remove();
+        ringEl.insertAdjacentHTML('beforeend','<svg class="turn-clock" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" pathLength="100"/></svg>');
+        const left=Math.max(0,state.turnDeadline-now);
+        const start=100-100*Math.min(1,left/(state.turnDuration||30000));
+        ringEl.querySelector('.turn-clock circle').animate(
+          [{strokeDashoffset:String(start)},{strokeDashoffset:'100'}],{duration:left,fill:'forwards'});
       }
     }
   }
 
   const nextIn = document.getElementById('nextIn');
   if (nextIn && state && state.nextHandAt) {
-    nextIn.textContent = String(Math.max(0, Math.ceil((state.nextHandAt - Date.now()) / 1000)));
+    nextIn.textContent = faNum(Math.max(0, Math.ceil((state.nextHandAt - now) / 1000)));
   }
 }
 
@@ -1005,11 +874,11 @@ function updateCountdowns() {
 function myPrompt() {
   if (!state) return null;
   if (state.legalBid && state.legalBid.length > 0) {
-    return 'نوبت شماست: پیشنهاد بدهید یا پاس بدهید';
+    return 'پیشنهاد بدهید یا پاس بدهید';
   }
-  if (state.canPickTrump) return 'نوبت شماست: حکم را انتخاب کنید';
-  if (state.canDiscard) return 'نوبت شماست: چهار ورق را زمین بگذارید';
-  return 'نوبت شماست: یک ورق بازی کنید';
+  if (state.canPickTrump) return 'نوبت انتخاب حکم شماست';
+  if (state.canDiscard) return 'چهار ورق را برای زمین انتخاب کنید';
+  return selectedCardId ? 'همین ورق را دوباره بزنید' : 'نوبت شماست!';
 }
 setInterval(updateCountdowns, 1000);
 
@@ -1078,15 +947,22 @@ function openStickerDrawer() {
   closeGiftDrawer();
   closeSettingsPanel();
   closeSocialPanel();
+  resetStickerOffer();
   renderStickers();
   $('stickerBackdrop').hidden = false;
   $('stickerDrawer').hidden = false;
+  $('stickerBtn').setAttribute('aria-expanded', 'true');
+  $('stickerClose').focus({ preventScroll: true });
 }
 function closeStickerDrawer() {
   const d = $('stickerDrawer');
   const b = $('stickerBackdrop');
+  const btn = $('stickerBtn');
+  const restoreFocus = d?.contains(document.activeElement);
   if (d) d.hidden = true;
   if (b) b.hidden = true;
+  btn?.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) btn?.focus({ preventScroll: true });
 }
 
 function renderStickers() {
@@ -1097,9 +973,10 @@ function renderStickers() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'sticker-btn';
-    btn.textContent = emoji;
+    btn.innerHTML=giftIcon(emoji);
+    btn.setAttribute('aria-label',stickerName(emoji));
     btn.addEventListener('click', () => {
-      send({ type: 'chat', text: emoji });
+      send({ type: 'chat', text: '[نشان '+emoji+']' });
       closeStickerDrawer();
       setStatus('شکلک فرستاده شد.');
     });
@@ -1112,11 +989,12 @@ function renderStickers() {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'sticker-btn';
-      btn.textContent = emoji;
+      btn.innerHTML=giftIcon(emoji);
+    btn.setAttribute('aria-label',stickerName(emoji));
       btn.addEventListener('click', () => {
-        send({ type: 'chat', text: emoji });
+        send({ type: 'chat', text: '[نشان '+emoji+']' });
         closeStickerDrawer();
-        setStatus('شکلک VIP فرستاده شد.');
+        setStatus('شکلک ویژه فرستاده شد.');
       });
       vipEl.appendChild(btn);
     }
@@ -1129,6 +1007,7 @@ function updateStickerVip() {
   if (!wrap) return;
   // VIP row shows only while the player's sticker pack is unexpired.
   wrap.hidden = !(vipStickersUntil() > Date.now());
+  $('stickerOffer').hidden = !wrap.hidden;
   const bal = $('stickerBalance');
   if (bal) {
     const coins = myCoins();
@@ -1202,14 +1081,14 @@ function renderGiftTabs() {
     btn.className = 'gift-item';
     btn.dataset.gift = item.id;
     const emoji = document.createElement('span');
-    emoji.textContent = item.emoji;
+    emoji.innerHTML = giftIcon(item.id);
     btn.appendChild(emoji);
     const name = document.createElement('small');
     name.textContent = item.fa;
     btn.appendChild(name);
     const price = document.createElement('span');
     price.className = 'gift-price' + (item.price === 0 ? ' free' : '');
-    price.textContent = item.price === 0 ? 'رایگان' : `🪙 ${faNum(item.price)}`;
+    price.textContent = item.price === 0 ? 'رایگان' : `${faNum(item.price)}`;
     btn.appendChild(price);
     if (item.price > 0 && coins !== null && coins < item.price) {
       btn.disabled = true;
@@ -1229,12 +1108,12 @@ function openPlayerActions(seat) {
   if (!modal) return;
   $('paName').textContent = nameFor(seat);
   const muteBtn = $('paMute');
-  muteBtn.textContent = myMutedPeers.has(seat) ? '🔊 صدایش را باز کن' : '🔇 بی‌صدا برای من';
+  muteBtn.textContent = myMutedPeers.has(seat) ? 'صدایش را باز کن' : 'بی‌صدا برای من';
   const blockBtn = $('paBlock');
-  blockBtn.textContent = blockedSeats.has(seat) ? 'رفع بلاک' : '🚫 بلاک';
+  blockBtn.textContent = blockedSeats.has(seat) ? 'رفع بلاک' : 'بلاک';
   const hostBtn = $('paHostMute');
   hostBtn.hidden = !amHost;
-  hostBtn.textContent = mutedSeats.has(seat) ? '🔊 رفع بی‌صدا توسط میزبان' : '🔇 بی‌صدا کردن توسط میزبان';
+  hostBtn.textContent = mutedSeats.has(seat) ? 'رفع بی‌صدا توسط میزبان' : 'بی‌صدا کردن توسط میزبان';
   modal.hidden = false;
 }
 function closePlayerActions() {
@@ -1245,19 +1124,27 @@ function closePlayerActions() {
 
 // -- WebSocket ------------------------------------------------------------------
 function send(obj) {
-  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+  if (sessionReplaced || ws?.readyState !== WebSocket.OPEN) return false;
+  ws.send(JSON.stringify(obj));
+  return true;
 }
 
 function sendAction(action) {
+  if (awaitingAction) return false;
+  if (!send({ type: 'action', action })) {
+    setStatus('ارتباط با میز قطع است؛ در حال اتصال دوباره…');
+    return false;
+  }
+  awaitingAction = true;
   selectedCardId = null;
-  send({ type: 'action', action });
+  return true;
 }
 
 function connect() {
+  let joined = false;
   setStatus('در حال اتصال به میز…');
   ws = new WebSocket(wsUrl());
   ws.addEventListener('open', () => {
-    reconnectAttempts = 0;
     if (token && roomId) {
       ws.send(JSON.stringify({ type: 'rejoin', roomId, token }));
     } else if (joinCode) {
@@ -1276,14 +1163,30 @@ function connect() {
       return;
     }
     if (msg.type === 'joined') {
+      joined = true;
+      $('felt').inert = false;
+      reconnectAttempts = 0;
       mySeat = msg.seat;
       token = msg.token;
       roomId = msg.roomId;
       if (msg.game) game = msg.game;
       localStorage.setItem(`pasur-token-${roomId}`, token);
       setFelt();
+      if (voice.active) send({ type: 'voiceReady', ready: true });
+    } else if (msg.type === 'profile' && msg.profile && state) {
+      const me = state.players[mySeat];
+      if (me) me.coins = msg.profile.coins;
+      state.vipStickersUntil = msg.profile.shop.vipStickersUntil;
+      updateStickerVip();
+      if(me) $('coins0').textContent = faNum(me.coins);
+    } else if (msg.type === 'shopResult' && msg.bought) {
+      resetStickerOffer();
+      celebrate();
+      playTableSound('win');
     } else if (msg.type === 'state') {
+      awaitingAction = false;
       state = msg;
+      clockOffset = (msg.serverTime || Date.now()) - performance.now();
       if (mySeat === null) mySeat = msg.seat;
       // The gift catalog may have arrived/changed: re-render the drawer.
       const key = JSON.stringify(msg.gifts || []);
@@ -1299,7 +1202,7 @@ function connect() {
       for (const m of msg.messages || []) appendChat(chatLineEl(m));
     } else if (msg.type === 'gift') {
       const fromName = msg.from === mySeat ? 'شما' : state?.players[msg.from]?.name || 'بازیکن';
-      showGift(msg.to, msg.emoji || giftEmojiFor(msg.giftId), fromName);
+      showGift(msg.to, msg.giftId, fromName);
     } else if (msg.type === 'moderation') {
       const targetName = msg.seat === mySeat ? 'شما' : state?.players[msg.seat]?.name || 'بازیکن';
       appendChat(systemLineEl(
@@ -1315,15 +1218,39 @@ function connect() {
       renderPlayersRow();
       setStatus(msg.blocked ? 'این بازیکن بلاک شد.' : 'بلاک برداشته شد.');
     } else if (msg.type === 'voice') {
-      voice.handleSignal(msg.from, msg.kind, msg.data, sendVoiceSignal);
+      if (!blockedSeats.has(msg.from)) {
+        voice.handleSignal(msg.from, msg.kind, msg.data, sendVoiceSignal).then(() => {
+          voice.setPeerMuted(msg.from, myMutedPeers.has(msg.from) || mutedSeats.has(msg.from));
+        });
+      }
     } else if (msg.type === 'error') {
+      awaitingAction = false;
+      if ($('stickerAccept').disabled) resetStickerOffer(msg.message);
       errorText = msg.message;
+      if (!joined) $('felt').inert = true;
       updateCountdowns();
+    } else if (msg.type === 'sessionReplaced') {
+      sessionReplaced = true;
+      state = null;
+      errorText = '';
+      $('felt').inert = true;
+      voice.disable();
+      setStatus('این صندلی در زبانهٔ دیگری فعال شد.');
+      ws.close();
     } else if (msg.type === 'left') {
+      if (roomId) localStorage.removeItem(`pasur-token-${roomId}`);
       location.href = 'lobby.html';
     }
   });
   ws.addEventListener('close', () => {
+    if (sessionReplaced) return;
+    state = null;
+    awaitingAction = false;
+    errorText = '';
+    $('felt').inert = true;
+    setPtt(false);
+    for (const id of voice.peers.keys()) voice.removePeer(id);
+    voicePeers.clear();
     // Reconnect with the saved token; the room keeps the seat and a bot
     // plays for us meanwhile.
     reconnectAttempts += 1;
@@ -1341,6 +1268,8 @@ function connect() {
 }
 
 $('leaveBtn').addEventListener('click', () => {
+  if (roomId) localStorage.removeItem(`pasur-token-${roomId}`);
+  voice.disable();
   send({ type: 'leave' });
   setTimeout(() => {
     location.href = 'lobby.html';
@@ -1370,7 +1299,7 @@ let selfMuted = false;
 function toggleSelfMute() {
   selfMuted = !selfMuted;
   voice.setSelfMuted(selfMuted);
-  $('selfMuteBtn').textContent = selfMuted ? '🔊 رفع بی‌صدایی خودم' : '🔇 بی‌صدا کردن خودم';
+  $('selfMuteBtn').textContent = selfMuted ? 'رفع بی‌صدایی خودم' : 'بی‌صدا کردن خودم';
   if (selfMuted) setPtt(false);
 }
 $('voiceBtn').addEventListener('click', async () => {
@@ -1379,6 +1308,16 @@ $('voiceBtn').addEventListener('click', async () => {
     return;
   }
   const btn = $('voiceBtn');
+  if (voice.active) {
+    setPtt(false);
+    voice.disable();
+    voicePeers.clear();
+    send({ type: 'voiceReady', ready: false });
+    btn.textContent = 'روشن کردن صدا';
+    $('pttBtn').disabled = true;
+    $('selfMuteBtn').disabled = true;
+    return;
+  }
   btn.disabled = true;
   const ok = await voice.enable();
   btn.disabled = false;
@@ -1386,21 +1325,26 @@ $('voiceBtn').addEventListener('click', async () => {
     setStatus('دسترسی به میکروفون ممکن نشد؛ اجازهٔ مرورگر را بررسی کنید.');
     return;
   }
-  btn.textContent = '🎙️ صدا روشن است';
-  btn.disabled = true; // stays on for this table session
+  if (sessionReplaced) {
+    voice.disable();
+    return;
+  }
+  btn.textContent = 'خاموش کردن صدا';
   $('pttBtn').disabled = false;
   $('selfMuteBtn').disabled = false;
   $('voiceHint').textContent = 'دکمهٔ «نگه دار» را نگه دار تا حرف بزنی؛ بقیه صدایت را می‌شنوند.';
-  syncVoicePeers();
+  send({ type: 'voiceReady', ready: true });
 });
 
 const pttBtn = $('pttBtn');
 const setPtt = (on) => {
+  on = Boolean(on && voice.active && !selfMuted && !mutedSeats.has(mySeat));
   voice.setTalking(on);
   pttBtn.classList.toggle('talking', on);
-  pttBtn.textContent = on ? '🎙️ در حال حرف زدن…' : 'نگه دار تا حرف بزنی';
+  pttBtn.textContent = on ? 'در حال حرف زدن…' : 'نگه دار تا حرف بزنی';
 };
 pttBtn.addEventListener('pointerdown', (ev) => {
+  if (ev.button !== 0) return;
   ev.preventDefault();
   setPtt(true);
 });
@@ -1408,6 +1352,16 @@ for (const evName of ['pointerup', 'pointercancel', 'pointerleave']) {
   pttBtn.addEventListener(evName, () => setPtt(false));
 }
 pttBtn.addEventListener('contextmenu', (ev) => ev.preventDefault());
+pttBtn.addEventListener('keydown', (event) => {
+  if (event.code === 'Space' || event.code === 'Enter') {
+    event.preventDefault();
+    setPtt(true);
+  }
+});
+pttBtn.addEventListener('keyup', () => setPtt(false));
+pttBtn.addEventListener('blur', () => setPtt(false));
+window.addEventListener('blur', () => setPtt(false));
+window.addEventListener('pagehide', () => voice.disable());
 
 $('selfMuteBtn').addEventListener('click', toggleSelfMute);
 
@@ -1415,7 +1369,7 @@ $('selfMuteBtn').addEventListener('click', toggleSelfMute);
 document.querySelectorAll('#giftRow button[data-gift]').forEach((btn) => {
   btn.addEventListener('click', () => {
     const giftId = btn.dataset.gift;
-    const gift = GIFTS.find((g) => g.id === giftId) || { id: giftId, emoji: '🎁', fa: giftId, price: 0 };
+    const gift = GIFTS.find((g) => g.id === giftId) || { id: giftId, fa: giftId, price: 0 };
     armGift({ ...gift, price: 0 });
   });
 });
@@ -1479,59 +1433,41 @@ function openTableMenu() {
   const menu = $('tableMenu');
   const btn = $('tableMenuBtn');
   if (!menu) return;
+  const open = menu.hidden;
   closeAllPanels();
-  menu.hidden = false;
-  if (btn) btn.setAttribute('aria-expanded', 'true');
+  menu.hidden = !open;
+  if (btn) btn.setAttribute('aria-expanded', String(open));
 }
 
 function openSocialPanel() {
   const panel = $('socialPanel');
   const btn = $('chatPanelBtn');
   if (!panel) return;
+  const open = panel.hidden;
   closeAllPanels();
-  panel.hidden = false;
-  if (btn) btn.setAttribute('aria-expanded', 'true');
+  if (open) {
+    panel.hidden = false;
+    btn?.setAttribute('aria-expanded', 'true');
+    $('socialClose').focus({ preventScroll: true });
+  }
 }
 
 function closeSocialPanel() {
   const panel = $('socialPanel');
   const btn = $('chatPanelBtn');
+  const restoreFocus = panel?.contains(document.activeElement);
   if (panel) panel.hidden = true;
-  if (btn) btn.setAttribute('aria-expanded', 'false');
-}
-
-function readFlag(key) {
-  try {
-    return localStorage.getItem(key) !== 'off';
-  } catch {
-    return true;
-  }
-}
-
-function writeFlag(key, on) {
-  try {
-    localStorage.setItem(key, on ? 'on' : 'off');
-  } catch {
-    // storage blocked; the switch still applies to this session
-  }
-}
-
-function paintMusicButton() {
-  const btn = $('musicBtn');
-  const toggle = $('musicToggle');
-  if (!btn) return;
-  const on = toggle ? toggle.checked : readFlag('pasur-music');
-  btn.textContent = on ? '🎵' : '🔇';
-  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-  btn.setAttribute('aria-label', on ? 'خاموش کردن موسیقی' : 'روشن کردن موسیقی');
+  btn?.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) btn?.focus({ preventScroll: true });
 }
 
 function wireCornerControls() {
+  wireTableArt();
+  mountAppearance($('appearanceBtn'));
   const musicToggle = $('musicToggle');
   const sfxToggle = $('sfxToggle');
-  if (musicToggle) musicToggle.checked = readFlag('pasur-music');
-  if (sfxToggle) sfxToggle.checked = readFlag('pasur-sfx');
-  paintMusicButton();
+  const musicBtn = $('musicBtn');
+  wireTableAudio(musicBtn, musicToggle, sfxToggle);
 
   const settingsBtn = $('settingsBtn');
   const settingsPanel = $('settingsPanel');
@@ -1545,23 +1481,6 @@ function wireCornerControls() {
   }
   const menuBtn = $('tableMenuBtn');
   if (menuBtn) menuBtn.addEventListener('click', openTableMenu);
-  const musicBtn = $('musicBtn');
-  if (musicBtn && musicToggle) {
-    musicBtn.addEventListener('click', () => {
-      musicToggle.checked = !musicToggle.checked;
-      writeFlag('pasur-music', musicToggle.checked);
-      paintMusicButton();
-    });
-  }
-  if (musicToggle) {
-    musicToggle.addEventListener('change', () => {
-      writeFlag('pasur-music', musicToggle.checked);
-      paintMusicButton();
-    });
-  }
-  if (sfxToggle) {
-    sfxToggle.addEventListener('change', () => writeFlag('pasur-sfx', sfxToggle.checked));
-  }
   document.addEventListener('click', (ev) => {
     const target = ev.target;
     if (!target || typeof target.closest !== 'function') return;
@@ -1592,17 +1511,30 @@ $('stickerBtn').addEventListener('click', openStickerDrawer);
 $('stickerClose').addEventListener('click', closeStickerDrawer);
 $('stickerClose2').addEventListener('click', closeStickerDrawer);
 $('stickerBackdrop').addEventListener('click', closeStickerDrawer);
+function resetStickerOffer(reason='') {
+  $('stickerBuyBtn').hidden=false;
+  $('stickerAccept').disabled=false;
+  $('stickerConfirm').hidden=true;
+  $('stickerNote').textContent=reason;
+}
 $('stickerBuyBtn').addEventListener('click', () => {
-  setStatus('بستهٔ شکلک VIP (۱۰۰۰ سکه، ۷ روز) را از فروشگاه در صفحهٔ پروفایل بخرید.');
+  if(myCoins()<1000)return resetStickerOffer('سکهٔ کافی ندارید.');
+  $('stickerBuyBtn').hidden=true;
+  $('stickerConfirm').hidden=false;
+});
+$('stickerCancel').addEventListener('click',()=>resetStickerOffer());
+$('stickerAccept').addEventListener('click',()=>{
+  $('stickerAccept').disabled=true;
+  send({type:'shopBuy',itemId:'sticker-vip-7'});
 });
 $('giftBtn').addEventListener('click', () => openGiftDrawer(null));
 $('giftClose').addEventListener('click', closeGiftDrawer);
 $('giftClose2').addEventListener('click', closeGiftDrawer);
 $('giftBackdrop').addEventListener('click', closeGiftDrawer);
-$('prizeToggle').addEventListener('click', () => {
-  const panel = $('prizePanel');
-  panel.classList.toggle('collapsed');
-  $('prizeChevron').textContent = panel.classList.contains('collapsed') ? '▾' : '▴';
+$('prizeToggle').addEventListener('click', (event) => {
+  const collapsed = $('prizePanel').classList.toggle('collapsed');
+  event.currentTarget.setAttribute('aria-expanded', String(!collapsed));
+  $('prizeChevron').textContent = collapsed ? '▾' : '▴';
 });
 
 // -- per-player actions modal ---------------------------------------------
@@ -1644,25 +1576,4 @@ document.addEventListener('keydown', (ev) => {
 
 connect();
 
-// A start button for the table creator: the lobby only seats players;
-// the table starts when any seated player presses شروع (shown while
-// the table is waiting and the human count is > 0).
-const startBtn = document.createElement('button');
-startBtn.type = 'button';
-startBtn.textContent = 'شروع بازی (بات‌ها صندلی‌های خالی را می‌گیرند)';
-startBtn.classList.add('primary');
-startBtn.addEventListener('click', () => send({ type: 'start' }));
-// The button lives under the status line and is shown only while waiting.
-const statusWrap = document.querySelector('.status');
-if (statusWrap) {
-  const wrap = document.createElement('div');
-  wrap.id = 'startWrap';
-  wrap.style.marginTop = '8px';
-  wrap.appendChild(startBtn);
-  statusWrap.after(wrap);
-  const refreshStartBtn = () => {
-    const show = state && state.status === 'waiting' && state.players.some((p) => !p.isBot);
-    wrap.style.display = show ? '' : 'none';
-  };
-  setInterval(refreshStartBtn, 500);
-}
+$('waitingStart').addEventListener('click', () => send({ type: 'start' }));

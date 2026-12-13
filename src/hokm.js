@@ -169,7 +169,7 @@ export class HokmGame {
     if (this.currentTrick.length === NUM_PLAYERS) {
       const winner = trickWinner(this.currentTrick, this.trump);
       const cards = this.currentTrick.map((p) => p.card);
-      this.tricks.push({ winner, cards });
+      this.tricks.push({ winner, cards, leader: this.trickLeader });
       this.tricksWon[winner] += 1;
       this.currentTrick = [];
       this.trickLeader = winner;

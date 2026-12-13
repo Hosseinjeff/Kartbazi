@@ -2,7 +2,7 @@
 // match settlement. Dates are injected as strings so the streak logic
 // is deterministic. Run with: node test/accounts.test.js
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -258,6 +258,19 @@ assert.equal(top[0].gamesPlayed, 6);
 assert.equal(top[0].level, 3, 'level from XP (240 XP = level 3)');
 assert.ok(top.every((t) => 'name' in t && 'level' in t && 'wins' in t && 'gamesPlayed' in t));
 assert.deepEqual(s4.topPlayers(2).map((t) => t.name), ['p1aaaaaa', 'p3cccccc'], 'limit is honoured');
+
+// A free match still records results, and failed writes cannot apply a
+// debit or award progress twice when the same operation is retried.
+const freeSeat = { playerId: p.id, team: 0, paid: false, stillHuman: true };
+const beforeWrite = { coins: p.coins, games: p.gamesPlayed, xp: p.xp };
+mkdirSync(`${store.file}.tmp`);
+assert.throws(() => store.charge(p.id, 100));
+assert.throws(() => store.settleMatch({ entryFee: 0, winnerTeam: 0, seats: [freeSeat] }));
+assert.deepEqual({ coins: p.coins, games: p.gamesPlayed, xp: p.xp }, beforeWrite);
+rmSync(`${store.file}.tmp`, { recursive: true });
+store.settleMatch({ entryFee: 0, winnerTeam: 0, seats: [freeSeat] });
+assert.equal(p.gamesPlayed, beforeWrite.games + 1);
+assert.equal(p.coins, beforeWrite.coins);
 
 // Persistence: a fresh store on the same dir sees the same players.
 const reopened = createAccountsStore({ dataDir: dir });
