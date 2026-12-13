@@ -1,4 +1,5 @@
 // Animation is a projection of visible state only. It never deals, ranks or plays a card.
+import { playTableSound } from './table-audio.js';
 import { suitMark } from './playing-cards.js';
 
 function animated(board) {
@@ -12,7 +13,7 @@ export function fanPose(i, count, own) {
   const pos = i - (count - 1) / 2;
   const maxAngle = own ? 24 : 23;
   const angle = pos * Math.min(count <= 6 ? 14 : 8, maxAngle * 2 / Math.max(1, count - 1));
-  const radius = own ? Math.min(72, 49 + Math.max(0, count - 5) * 7.7) : 68;
+  const radius = own ? Math.min(72, 50 + Math.max(0, count - 5) * 6.4) : Math.min(68, 42 + count * 2.65);
   const rad = angle * Math.PI / 180;
   return { angle, x: radius * Math.sin(rad), y: radius * (1 - Math.cos(rad)) };
 }
@@ -81,7 +82,7 @@ export function dealPackets(rounds, suit, live = false) {
   if (!animated(board)) return;
   const deck = document.getElementById('deck');
   const fans = [0, 1, 2, 3].map(fanAt);
-  const pause = suit ? (live ? 180 : 495) : 0;
+  const pause = suit ? (live ? 180 : 495) : (live ? 140 : 530);
   const rhythm = live ? 80 : [0, 330, 405, 244][rounds];
   const flight = live ? 200 : 415;
   const openAt = pause + (rounds * 4 - 1) * rhythm + flight;
@@ -95,6 +96,20 @@ export function dealPackets(rounds, suit, live = false) {
   const deckBox = deck.getBoundingClientRect();
   const targets = fans.map(fan => fan.getBoundingClientRect());
   const temps = [];
+  playTableSound('deal');
+  // Split the pack, interleave both halves, then square them for the deal.
+  if(!suit)for(const side of [-1,1]){
+    const half=document.createElement('div');
+    half.className='packet';
+    layer.appendChild(half);
+    half.animate([
+      {transform:'translate(0)'},
+      {transform:'translate('+side*68+'%,-14%) rotate('+side*13+'deg)',offset:.32},
+      {transform:'translate('+side*31+'%,1%) rotate('+side*3+'deg)',offset:.64},
+      {transform:'translate('+side*9+'%,-3%) rotate('+side*4+'deg)',offset:.78},
+      {transform:'translate(0)'}
+    ],{duration:pause,easing:'ease-in-out'}).onfinish=()=>half.remove();
+  }
   if (suit) {
     const badge = document.getElementById('trumpBadgeSuit').getBoundingClientRect();
     const flash = document.createElement('div');
@@ -178,8 +193,7 @@ export function landCard(who, seat, id) {
   who.animate([{ zIndex: 4 }, { zIndex: 4 }], 305);
   card.animate([
     { transform: `translate(${x}px, ${y}px) rotate(${angle}deg) rotateY(${seat ? 180 : 0}deg) scale(${scale})` },
-    { transform: `translate(${x*.45}px, ${y*.52}px) rotate(-5deg) rotateY(0deg) scale(${lift})`, offset: .45,
-      boxShadow: '0 0 17px #ffda44, 0 12px 20px #0005' },
+    { transform: `translate(${x*.45}px, ${y*.52}px) rotate(-5deg) rotateY(0deg) scale(${lift})`, offset: .45 },
     { transform: 'translate(0,0) rotate(0deg) scale(1)' },
   ], { duration: 390, easing: 'cubic-bezier(.37,.1,.18,1)' });
   const fan = fanAt(seat);

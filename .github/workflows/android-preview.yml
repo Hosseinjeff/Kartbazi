@@ -11,6 +11,10 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'pasur-preview-single.html'
+      - '.github/workflows/android-preview.yml'
   push:
     branches: [main]
 
@@ -19,7 +23,7 @@ permissions:
 
 env:
   APP_VERSION_NAME: 0.8.0
-  APP_VERSION_CODE: 2
+  APP_VERSION_CODE: 3
 
 jobs:
   apk:
@@ -29,7 +33,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - uses: actions/setup-java@v4
         with:

@@ -1,3 +1,5 @@
+import { giftIcon } from './gift-art.js';
+import { celebrate } from './icons.js';
 // Hokm table vs bots — browser UI (Persian, RTL).
 // Imports the same dependency-free engine and bots as the Node tests.
 // Mirrors app.js (Shelem): two-tap card play, trick-collect animation,
@@ -68,7 +70,7 @@ function wireTableMenu() {
 function wireGiftButtons() {
   if (giftWired) return;
   giftWired = true;
-  const gifts = ['🎁', '🌹', '👏', '❤️', '👑'];
+  const gifts = ['present','flower','clap','heart','crown'];
   let next = 0;
   for (const p of [0, 1, 2, 3]) {
     const btn = $('plateGift' + p);
@@ -77,7 +79,7 @@ function wireGiftButtons() {
       const seat = $('seat' + p);
       const float = document.createElement('div');
       float.className = 'gift-float';
-      float.textContent = gifts[next++ % gifts.length];
+      float.innerHTML = giftIcon(gifts[next++ % gifts.length]);
       seat.appendChild(float);
       setTimeout(() => float.remove(), 2100);
     });
@@ -230,13 +232,13 @@ function showRoundResult() {
   const matchWinnerText = matchOver
     ? (game.matchWinnerTeam === 0 ? 'تیم شما برندهٔ مسابقه شد!' : 'تیم حریف برندهٔ مسابقه شد.')
     : '';
-  $('overlayCard').innerHTML = `
+  $('overlayCard').innerHTML = faDigits(`
     <h2>${matchOver ? 'پایان مسابقه' : 'پایان دست'}</h2>
     <p>${winnerName} این دست را برد (${r.tricksTeam0} - ${r.tricksTeam1} دست) و ${r.points} امتیاز گرفت.</p>
     <p>${kotText}</p>
     <p>حکم این دست: ${SUIT_FA[r.trump]} ${SUIT_SYMBOL[r.trump]} — حاکم: ${nameFor(r.ruler)}</p>
     <p>امتیاز مسابقه — تیم شما: ${game.matchPoints[0]} | تیم حریف: ${game.matchPoints[1]}</p>
-    <p>${matchWinnerText}</p>`;
+    <p>${matchWinnerText}</p>`);
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.classList.add('primary');
@@ -255,6 +257,11 @@ function showRoundResult() {
   $('overlayCard').appendChild(btn);
   $('overlay').classList.remove('hidden');
   $('overlayCard').focus?.();
+  const won=matchOver ? game.matchWinnerTeam===0 : r.winnerTeam===0;
+  if (won) { celebrate(matchOver); playTableSound('win'); }
+  if (matchOver && document.dispatchEvent) {
+    document.dispatchEvent(new CustomEvent('kartbazi:finished',{detail:{won}}));
+  }
 }
 
 // Main driver: performs bot moves with a short pause, and waits for the

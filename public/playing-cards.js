@@ -74,7 +74,7 @@ function courtPortrait(suit, rank) {
 }
 
 export function printCard({ rank, suit }, label) {
-  const index = `<text x="12" y="22" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="24" fill="currentColor" textLength="${rank === 10 ? 20 : 16}" lengthAdjust="spacingAndGlyphs">${label}</text>${suitMark(suit, 12, 33, .85)}`;
+  const index = `<text x="12" y="22" text-anchor="middle" font-family="${rank <= 10 ? 'Vazirmatn' : 'Arial'},sans-serif" font-weight="700" font-size="24" fill="currentColor" textLength="${rank === 10 ? 20 : 16}" lengthAdjust="spacingAndGlyphs">${label}</text>${suitMark(suit, 12, 33, .85)}`;
   const body = rank === 14 ? suitMark(suit, 50, 71, 2.62)
     : rank > 10 ? courtPortrait(suit, rank)
       : spotLayouts[rank].map(([x, y]) => suitMark(suit, x, y, (y > 71 ? -1 : 1) * (rank < 4 ? 1.21 : 1))).join('');

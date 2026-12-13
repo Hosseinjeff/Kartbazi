@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "test": "node test/selfplay.js && node test/hokm-engine.js && node test/hokm-selfplay.js && node test/ws.test.js && node test/room.test.js && node test/accounts.test.js && node test/coins.test.js && node test/server-play.js && node test/server-reconnect.js && node test/social.test.js && node test/deploy.test.js && node test/shelem-trump-flow.js && node test/hokm-hand-sort.js && node test/android.test.js"
+    "test": "node test/selfplay.js && node test/hokm-engine.js && node test/hokm-selfplay.js && node test/ws.test.js && node test/room.test.js && node test/accounts.test.js && node test/coins.test.js && node test/server-play.js && node test/server-reconnect.js && node test/social.test.js && node test/deploy.test.js && node test/shelem-trump-flow.js && node test/hokm-hand-sort.js && node test/android.test.js && node test/community.js && node test/radif.js"
   },
   "type": "module",
   "version": "0.8.0",

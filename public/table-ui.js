@@ -1,3 +1,4 @@
+import { wireTableArt } from './icons.js';
 // Shared table UI helpers — cards, suits, Persian labels (no game logic).
 // Used by both the Shelem driver (app.js) and the Hokm driver
 // (hokm-app.js) so the two tables share one 3D card language.
@@ -58,7 +59,7 @@ export function rankShort(rank) {
   if (rank === 13) return 'K';
   if (rank === 12) return 'Q';
   if (rank === 11) return 'J';
-  return String(rank);
+  return faDigits(rank);
 }
 
 export const $ = (id) => document.getElementById(id);
@@ -114,7 +115,18 @@ export function wireCornerControls({ onNewMatch } = {}) {
   if (typeof document.addEventListener !== 'function' || !menuBtn) return;
 
   if (!menu) return;
+  wireTableArt();
   mountAppearance($('appearanceBtn'), { practice: true });
+  try {
+    const gear=JSON.parse(localStorage.getItem('kb-gear-'+(window.frameElement?'practice':'real')));
+    if(gear){
+      document.body.dataset.back=gear.back;
+      if(gear.felt!=='felt-classic') $('felt').classList.add(gear.felt);
+      const portrait=$('seat0').querySelector('.plate-avatar');
+      portrait.dataset.look=gear.avatar;
+      portrait.classList.toggle('vip',gear.vip>Date.now());
+    }
+  } catch {}
 
   const closeMenu = () => {
     menu.hidden = true;

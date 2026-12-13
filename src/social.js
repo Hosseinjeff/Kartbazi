@@ -134,3 +134,5 @@ export function filterProfanity(text) {
   }
   return { text: out, filtered };
 }
+
+export const STICKERS_VIP = ['crown','trophy-gold','golden-key','medal','rocket','guitar','red-car','camera'];

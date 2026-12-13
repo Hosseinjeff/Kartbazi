@@ -1,84 +1,21 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#111a17">
-  <meta name="description" content="حکم و شلم را با دوستان یا بات‌ها، دور میز دلخواه خود بازی کنید.">
-  <title>کارت‌بازی — حکم و شلم</title>
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="kartbazi.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#380513">
+<title>کارت‌بازی | حکم و شلم</title>
+<link rel="stylesheet" href="royal.css">
 </head>
-<body class="club-page">
-  <header class="club-header">
-    <a class="wordmark" href="index.html" aria-current="page"><span aria-hidden="true">✦</span> کارت‌بازی</a>
-    <nav aria-label="ناوبری اصلی">
-      <a href="lobby.html">میزهای آنلاین</a>
-      <a href="leaderboard.html">رده‌بندی</a>
-    </nav>
-    <a class="club-profile" href="profile.html"><span class="club-avatar" id="clubAvatar" aria-hidden="true">م</span> حساب من</a>
-  </header>
-
-  <main class="club-main">
-    <section class="club-hero" aria-labelledby="club-title">
-      <div class="club-intro">
-        <h1 id="club-title">حکم و شلم</h1>
-        <p class="club-lede">با دوستانتان یک میز خصوصی بسازید، یا هر وقت خواستید با بات‌ها بازی کنید.</p>
-        <div class="club-actions">
-          <a class="club-button club-primary" href="lobby.html">رفتن به لابی</a>
-          <a class="club-button club-secondary" href="#practice">بازی با بات‌ها</a>
-        </div>
-      </div>
-      <div class="hero-table" aria-hidden="true">
-        <img src="scenes/tea.webp" width="626" height="626" alt="" fetchpriority="high">
-        <div class="hero-card hero-card-one"><span>A<br>♠</span><strong>♠</strong><span>A<br>♠</span></div>
-        <div class="hero-card hero-card-two"><span>Q<br>♥</span><strong>♥</strong><span>Q<br>♥</span></div>
-      </div>
-    </section>
-
-    <section class="club-section" id="practice" aria-labelledby="practice-title">
-      <div class="club-section-head">
-        <h2 id="practice-title">بازی با بات‌ها</h2>
-        <button type="button" class="club-text-button" id="rulesBtn">راهنمای بازی</button>
-      </div>
-      <div class="practice-grid">
-        <a class="practice-tile" href="hokm.html">
-          <span class="practice-suit" aria-hidden="true">♠</span>
-          <span><strong>حکم</strong><small>حکم را انتخاب کنید و ۷ دست بگیرید.</small></span>
-          <span class="practice-arrow" aria-hidden="true">←</span>
-        </a>
-        <a class="practice-tile practice-shelem" href="shelem.html">
-          <span class="practice-suit" aria-hidden="true">♦</span>
-          <span><strong>شلم</strong><small>پیشنهاد بدهید و به امتیازتان برسید.</small></span>
-          <span class="practice-arrow" aria-hidden="true">←</span>
-        </a>
-      </div>
-    </section>
-
-    <section class="club-section" aria-labelledby="scenes-title">
-      <div class="club-section-head">
-        <h2 id="scenes-title">میز دلخواه شما</h2>
-        <button type="button" class="club-text-button" id="appearanceBtn">انتخاب میز و ورق</button>
-      </div>
-      <div class="scene-gallery" id="sceneGallery"></div>
-    </section>
-  </main>
-  <footer class="club-footer"><a class="wordmark" href="index.html"><span aria-hidden="true">✦</span> کارت‌بازی</a><a href="lobby.html">بازی با دوستان</a></footer>
-
-  <dialog class="club-dialog" id="rulesDialog" aria-labelledby="rulesTitle">
-    <form method="dialog" class="dialog-close"><button type="submit" class="icon-button" aria-label="بستن">×</button></form>
-    <h2 id="rulesTitle">راهنمای بازی</h2>
-    <details open>
-      <summary>حکم</summary>
-      <p>چهار نفر، دو تیم. حاکم با دیدن پنج ورق اول خال حکم را انتخاب می‌کند. در هر نوبت، اگر از خال شروع‌شده ورق دارید باید همان خال را بازی کنید. بالاترین ورق حکم، یا در نبود حکم بالاترین ورق از خال شروع‌شده، دست را می‌برد.</p>
-      <p>تیمی که ۷ دست بگیرد، دور را می‌برد. برد معمولی ۱ امتیاز، کت ۲ امتیاز، و کت کردن تیم حاکم ۳ امتیاز دارد. هدف مسابقه ۷ امتیاز است.</p>
-    </details>
-    <details>
-      <summary>شلم</summary>
-      <p>هر بازیکن ۱۲ ورق می‌گیرد. پیشنهادها از ۱۰۰ تا ۱۶۵، با گام ۵ هستند. برندهٔ پیشنهاد چهار ورق زمین را برمی‌دارد، چهار ورق کنار می‌گذارد و با اولین ورق، خال حکم را تعیین می‌کند.</p>
-      <p>آس و ۱۰ هر کدام ۱۰ امتیاز، ورق ۵ پنج امتیاز و هر دست پنج امتیاز دارد. زمین هم یک دست حساب می‌شود. تیم پیشنهاددهنده اگر به تعهدش برسد به اندازهٔ پیشنهاد امتیاز می‌گیرد، وگرنه همان مقدار را از دست می‌دهد. هدف مسابقه ۱۱۵ امتیاز است.</p>
-    </details>
-  </dialog>
-  <script type="module" src="home.js"></script>
+<body>
+<div id="hall">
+<header id="account"></header>
+<main id="page"></main>
+<nav id="dock" aria-label="منوی اصلی"></nav>
+</div>
+<dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
+<div id="notice" role="status" hidden></div>
+<iframe id="gameFrame" title="میز کارت‌بازی" hidden></iframe>
+<script type="module" src="club.js"></script>
 </body>
 </html>

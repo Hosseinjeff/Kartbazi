@@ -1,3 +1,5 @@
+import { giftIcon } from './gift-art.js';
+import { celebrate } from './icons.js';
 // Shelem table vs bots — browser UI (Persian, RTL).
 // Imports the same dependency-free engine and bots as the Node test.
 import { ShelemGame, cardId, sortHand, teamOf, trickWinner } from '../src/shelem.js';
@@ -60,7 +62,7 @@ function wireTableMenu() {
 function wireGiftButtons() {
   if (giftWired) return;
   giftWired = true;
-  const gifts = ['🎁', '🌹', '👏', '❤️', '👑'];
+  const gifts = ['present','flower','clap','heart','crown'];
   let next = 0;
   for (const p of [0, 1, 2, 3]) {
     const btn = $('plateGift' + p);
@@ -69,7 +71,7 @@ function wireGiftButtons() {
       const seat = $('seat' + p);
       const float = document.createElement('div');
       float.className = 'gift-float';
-      float.textContent = gifts[next++ % gifts.length];
+      float.innerHTML = giftIcon(gifts[next++ % gifts.length]);
       seat.appendChild(float);
       setTimeout(() => float.remove(), 2100);
     });
@@ -238,13 +240,13 @@ function showHandResult() {
   const matchWinnerText = matchOver
     ? (game.matchWinnerTeam === 0 ? 'تیم شما برندهٔ مسابقه شد!' : 'تیم حریف برندهٔ مسابقه شد.')
     : '';
-  $('overlayCard').innerHTML = `
+  $('overlayCard').innerHTML = faDigits(`
     <h2>${matchOver ? 'پایان مسابقه' : 'پایان دست'}</h2>
     <p>پیشنهاددهنده: ${bidderName} — پیشنهاد ${r.bid}<br>
     تیم پیشنهاددهنده ${r.bidderPoints} امتیاز گرفت و ${r.made ? 'به پیشنهادش رسید' : 'به پیشنهادش نرسید'}.</p>
     <p>امتیاز این دست — تیم شما: ${yourTeamPoints} | تیم حریف: ${oppPoints}</p>
     <p>امتیاز مسابقه — تیم شما: ${game.matchScores[0]} | تیم حریف: ${game.matchScores[1]}</p>
-    <p>${matchWinnerText}</p>`;
+    <p>${matchWinnerText}</p>`);
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.classList.add('primary');
@@ -264,6 +266,11 @@ function showHandResult() {
   $('overlayCard').appendChild(btn);
   $('overlay').classList.remove('hidden');
   $('overlayCard').focus?.();
+  const won=matchOver ? game.matchWinnerTeam===0 : (teamOf(r.bidder)===0)===Boolean(r.made);
+  if (won) { celebrate(matchOver); playTableSound('win'); }
+  if (matchOver && document.dispatchEvent) {
+    document.dispatchEvent(new CustomEvent('kartbazi:finished',{detail:{won}}));
+  }
 }
 
 // Main driver: performs bot moves with a short pause, and waits for the

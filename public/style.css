@@ -957,11 +957,11 @@ select#createMode { min-width: 120px; }
 .shop-preview.avatar-preview { font-size: 30px; }
 .shop-preview.avatar-preview::after { content: none; }
 .shop-preview.coin-preview { font-size: 26px; color: #ffd54a; }
-.shop-preview.coin-preview::after { content: "🪙"; }
+.shop-preview.coin-preview::after { content: ""; }
 .shop-preview.boost-preview { font-size: 26px; color: #ffd54a; }
-.shop-preview.boost-preview::after { content: "⚡"; }
+.shop-preview.boost-preview::after { content: ""; }
 .shop-preview.sticker-preview { font-size: 26px; }
-.shop-preview.sticker-preview::after { content: "😀"; }
+.shop-preview.sticker-preview::after { content: ""; }
 
 /* --- رده‌بندی --- */
 .lb-tabs { display: flex; gap: 8px; margin: 14px 0; flex-wrap: wrap; }

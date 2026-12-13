@@ -122,6 +122,7 @@ export function handleConnection(lobby, conn, accounts = null) {
     const id = validPlayerId(playerId) ? playerId : newPlayerId();
     const player = accounts.getOrCreate(id, name);
     state.playerId = player.id;
+    accounts.presence?.add(state);
     state.name = player.name;
     return player;
   };
@@ -173,6 +174,13 @@ export function handleConnection(lobby, conn, accounts = null) {
           }
           identify(msg.playerId, String(msg.name || 'بازیکن').slice(0, 24));
           sendProfile();
+          break;
+        }
+        case 'club': {
+          if(!accounts || !state.playerId || state.room) throw new Error('دسترسی به باشگاه ممکن نیست.');
+          const data = accounts.club(state.playerId,msg);
+          if(msg.op && msg.page!=='clan') sendProfile();
+          send({type:'club',page:msg.page,request:msg.request,data});
           break;
         }
         case 'daily': {
@@ -268,6 +276,7 @@ export function handleConnection(lobby, conn, accounts = null) {
           state.token = found.token;
           state.name = room.seats[found.seat].name;
           state.playerId = room.seats[found.seat].playerId || state.playerId;
+          if (state.playerId) accounts?.presence?.add(state);
           send({ type: 'joined', roomId: room.id, code: room.code, game: room.game, seat: found.seat, token: found.token });
           sendProfile();
           room.sendStateTo(found.seat);
@@ -437,6 +446,7 @@ export function handleConnection(lobby, conn, accounts = null) {
   });
 
   conn.on('close', () => {
+    accounts?.presence?.delete(state);
     state.closed = true;
     clearInterval(keepalive);
     detach();

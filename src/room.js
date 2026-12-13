@@ -21,7 +21,7 @@ import { botMove, BOT_LEVELS, LEVEL_FA } from './bot.js';
 import { hokmBotMove } from './hokmBot.js';
 import { RAKE_RATE, levelFor } from './accounts.js';
 import {
-  CHAT_MAX_LEN,
+  CHAT_MAX_LEN, STICKERS_VIP,
   CHAT_RATE_MS,
   GIFT_RATE_MS,
   VOICE_PAYLOAD_MAX_LEN,
@@ -248,6 +248,10 @@ export class Room {
     if (this.mutedSeats.has(seatIndex)) throw new Error('muted by host');
     const text = String(rawText ?? '').trim();
     if (!text) throw new Error('empty chat');
+    const sticker = /^\[نشان ([a-z-]+)\]$/.exec(text)?.[1];
+    if (STICKERS_VIP.includes(sticker) && !(this.accounts?.get(seat.playerId)?.stickers?.vipUntil > Date.now())) {
+      throw new Error('برای این شکلک باید بستهٔ ویژه فعال باشد.');
+    }
     if (text.length > CHAT_MAX_LEN) throw new Error('chat too long');
     const now = Date.now();
     if (now - this.chatLastAt[seatIndex] < CHAT_RATE_MS) {
@@ -742,12 +746,13 @@ export class Room {
     // display-only stake — the entry fee — at level 1.
     const players = this.seats.map((s) => {
       let coins = this.entryFee;
-      let level = 1;
+      let level = 1, avatar='avatar-classic', vip=false;
       if (this.accounts && s.playerId) {
         const p = this.accounts.get(s.playerId);
         if (p) {
           coins = p.coins;
           level = levelFor(p.xp);
+          avatar=p.shop.avatar;vip=p.vipUntil>Date.now();
         }
       }
       return {
@@ -760,7 +765,7 @@ export class Room {
         voiceReady: s.voiceReady,
         isYou: s.seat === forSeat,
         coins,
-        level,
+        level, avatar, vip,
       };
     });
     // The viewer's own equipped cosmetics (card back + felt + avatar);
@@ -788,6 +793,7 @@ export class Room {
       seat: forSeat,
       players,
       cosmetics,
+      vipStickersUntil: this.accounts?.get(viewer?.playerId)?.stickers?.vipUntil || 0,
       entryFee: this.entryFee,
       pot,
       rake,

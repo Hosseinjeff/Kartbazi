@@ -67,7 +67,7 @@ export class Lobby {
       stillHuman: !s.isBot,
     }));
     const result = this.accounts.settleMatch({
-      entryFee: room.entryFee,
+      game: room.game, entryFee: room.entryFee,
       winnerTeam,
       seats,
     });

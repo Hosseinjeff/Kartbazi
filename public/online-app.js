@@ -1,3 +1,6 @@
+import { wireTableArt, celebrate, icon } from './icons.js';
+import { giftIcon } from './gift-art.js';
+import { GIFTS as giftsCatalog, STICKERS_VIP } from '../src/social.js';
 // Online table — browser driver for a server room (Shelem or Hokm).
 // The server owns the game: this file only renders the censored state it
 // receives and sends the human's actions back over the WebSocket.
@@ -37,58 +40,7 @@ import { wsUrl, loadClientConfig } from './client-config.js';
 // 2 s cap so a slow server never stalls the page.
 const clientConfig = await loadClientConfig();
 
-// Free gifts — mirrors the server list in src/social.js (keep in sync).
-const GIFTS = [
-  { id: 'flower', emoji: '🌹', fa: 'گل' },
-  { id: 'trophy', emoji: '🏆', fa: 'جام' },
-  { id: 'clap', emoji: '👏', fa: 'تشویق' },
-  { id: 'heart', emoji: '❤️', fa: 'قلب' },
-  { id: 'crown', emoji: '👑', fa: 'تاج' },
-];
-
-// Priced کلاسیک gifts — exact 18-item list from the rebuild contract.
-// Used only until the server sends its own gift catalog (state.gifts);
-// once the catalog arrives, the server list wins (its ids are the ones
-// the server accepts).
-const CLASSIC_PRICED = [
-  { id: 'football', emoji: '⚽', fa: 'توپ فوتبال', price: 50 },
-  { id: 'amfootball', emoji: '🏈', fa: 'توپ فوتبال آمریکایی', price: 75 },
-  { id: 'redcar', emoji: '🚗', fa: 'ماشین قرمز', price: 100 },
-  { id: 'headphones', emoji: '🎧', fa: 'هدفون', price: 150 },
-  { id: 'tree', emoji: '🎄', fa: 'درخت کریسمس', price: 200 },
-  { id: 'butterfly', emoji: '🦋', fa: 'پروانه', price: 300 },
-  { id: 'fish', emoji: '🐟', fa: 'ماهی', price: 350 },
-  { id: 'saturn', emoji: '🪐', fa: 'زحل', price: 600 },
-  { id: 'rocket', emoji: '🚀', fa: 'موشک', price: 850 },
-  { id: 'skateboard', emoji: '🛹', fa: 'اسکیت‌بورد', price: 1100 },
-  { id: 'rose', emoji: '🌹', fa: 'رز', price: 1500 },
-  { id: 'parrot', emoji: '🦜', fa: 'طوطی', price: 1900 },
-  { id: 'extinguisher', emoji: '🧯', fa: 'کپسول آتش‌نشانی', price: 2400 },
-  { id: 'cash', emoji: '💵', fa: 'دسته پول', price: 2900 },
-  { id: 'trophy-gold', emoji: '🏆', fa: 'جام طلایی', price: 3500 },
-  { id: 'medal', emoji: '🎖', fa: 'مدال', price: 4100 },
-  { id: 'hookah', emoji: '💨', fa: 'قلیان', price: 5000 },
-  { id: 'ashtray', emoji: '🚬', fa: 'زیرسیگاری', price: 6000 },
-];
-
-// Fallback خوراکی / اشیاء items (same rule: server catalog wins).
-const FOOD_FALLBACK = [
-  { id: 'cake', emoji: '🎂', fa: 'کیک', price: 500 },
-  { id: 'pizza', emoji: '🍕', fa: 'پیتزا', price: 300 },
-  { id: 'coffee', emoji: '☕', fa: 'قهوه', price: 200 },
-  { id: 'icecream', emoji: '🍦', fa: 'بستنی', price: 250 },
-  { id: 'burger', emoji: '🍔', fa: 'برگر', price: 400 },
-  { id: 'chocolate', emoji: '🍫', fa: 'شکلات', price: 150 },
-];
-const OBJECT_FALLBACK = [
-  { id: 'car', emoji: '🚗', fa: 'ماشین', price: 2000 },
-  { id: 'watch', emoji: '⌚', fa: 'ساعت', price: 1500 },
-  { id: 'phone', emoji: '📱', fa: 'گوشی', price: 2500 },
-  { id: 'ring', emoji: '💍', fa: 'انگشتر', price: 3000 },
-  { id: 'guitar', emoji: '🎸', fa: 'گیتار', price: 1800 },
-  { id: 'crown-gold', emoji: '👑', fa: 'تاج طلایی', price: 1000 },
-];
-
+const GIFTS = giftsCatalog.filter(g=>!g.price);
 // Quick-chat phrases (بستهٔ چت). The عمومی tab is the exact list from
 // the reference video; the other tabs are our own short phrases.
 const CHAT_PACK = {
@@ -98,20 +50,9 @@ const CHAT_PACK = {
   'حکم بازها': ['حکم بده', 'حکم خوب بده', 'حکمت چیه؟', 'خشت بده', 'پیک بده', 'دل بده'],
 };
 
-const STICKERS_FREE = ['😀', '😂', '😎', '😍', '😢', '😡', '👍', '🎉', '👏', '🙏', '😴', '🤔'];
-const STICKERS_VIP = ['👑', '💎', '🔥', '🌟', '🦁', '🚀', '🎩', '💰'];
+const STICKERS_FREE = ['flower','heart','clap','butterfly','coffee','icecream','football','fish','book','cake','parrot','pizza'];
 
-const AVATAR_EMOJI = {
-  'avatar-classic': '👤',
-  'avatar-king': '🤴',
-  'avatar-queen': '👸',
-  'avatar-lion': '🦁',
-  'avatar-eagle': '🦅',
-  'avatar-fox': '🦊',
-  'avatar-panda': '🐼',
-  'avatar-tiger': '🐯',
-};
-
+const stickerName=id=>giftsCatalog.find(g=>g.id===id)?.fa||'هدیه';
 const SUITS = ['D', 'C', 'S', 'H'];
 const params = new URLSearchParams(location.search);
 let game = params.get('game') === 'hokm' ? 'hokm' : 'shelem';
@@ -182,60 +123,8 @@ function vipStickersUntil() {
   }
 }
 
-function avatarFor(player, fallbackName) {
-  if (!player) return '؟';
-  const avatarId = state && state.cosmetics && state.cosmetics.avatar;
-  if (player.seat === mySeat && avatarId && AVATAR_EMOJI[avatarId]) {
-    return AVATAR_EMOJI[avatarId];
-  }
-  if (player.avatar && AVATAR_EMOJI[player.avatar]) return AVATAR_EMOJI[player.avatar];
-  const name = (fallbackName || player.name || '').trim();
-  return name ? name.charAt(0) : '؟';
-}
-
-// Gift catalog: the server's list (state.gifts) wins when present; the
-// local contract lists are the fallback until Agent A lands.
-function serverGiftCatalog() {
-  if (state && Array.isArray(state.gifts) && state.gifts.length > 0) return state.gifts;
-  return null;
-}
-
-function giftItemsForTab(tab) {
-  const catalog = serverGiftCatalog();
-  if (catalog) {
-    // Server tabs are عمومی / خوراکی / اشیاء; عمومی maps to کلاسیک here.
-    const want = tab === 'کلاسیک' ? ['کلاسیک', 'عمومی'] : [tab];
-    return catalog
-      .filter((g) => want.includes(g.tab))
-      .map((g) => ({
-        id: g.id,
-        emoji: g.emoji || '🎁',
-        fa: g.fa || g.id,
-        price: typeof g.price === 'number' ? g.price : 0,
-      }));
-  }
-  if (tab === 'کلاسیک') {
-    return [
-      ...GIFTS.map((g) => ({ id: g.id, emoji: g.emoji, fa: g.fa, price: 0 })),
-      ...CLASSIC_PRICED,
-    ];
-  }
-  if (tab === 'خوراکی') return FOOD_FALLBACK;
-  return OBJECT_FALLBACK;
-}
-
-function giftEmojiFor(id) {
-  const catalog = serverGiftCatalog();
-  if (catalog) {
-    const hit = catalog.find((g) => g.id === id);
-    if (hit) return hit.emoji || '🎁';
-  }
-  const free = GIFTS.find((g) => g.id === id);
-  if (free) return free.emoji;
-  const priced = CLASSIC_PRICED.find((g) => g.id === id)
-    || FOOD_FALLBACK.find((g) => g.id === id)
-    || OBJECT_FALLBACK.find((g) => g.id === id);
-  return priced ? priced.emoji : '🎁';
+function giftItemsForTab(tab){
+  return (state?.gifts?.length?state.gifts:giftsCatalog).filter(g=>g.tab===tab);
 }
 
 const voice = new VoiceChat({
@@ -290,14 +179,17 @@ function chatLineEl(entry) {
   const line = document.createElement('div');
   line.className = 'chat-msg' + (entry.seat === mySeat ? ' mine' : '');
   const name = document.createElement('b');
-  name.textContent = entry.seat === mySeat ? 'شما' : entry.name;
+  name.textContent = entry.seat === mySeat ? 'شما' : faNum(entry.name);
   line.appendChild(name);
-  line.appendChild(document.createTextNode(`: ${entry.text}`));
+  const sticker = /^\[نشان ([a-z-]+)\]$/.exec(entry.text)?.[1];
+  if(sticker && [...STICKERS_FREE,...STICKERS_VIP].includes(sticker)){
+    const tag=document.createElement('span');tag.innerHTML=giftIcon(sticker);tag.title=stickerName(sticker);line.appendChild(tag);
+  }else line.appendChild(document.createTextNode(' · '+faNum(entry.text)));
   if (entry.seat !== undefined && entry.seat !== null && entry.seat !== mySeat) {
     const reportBtn = document.createElement('button');
     reportBtn.type = 'button';
     reportBtn.className = 'chat-report';
-    reportBtn.textContent = '🚩 گزارش';
+    reportBtn.textContent = 'گزارش';
     reportBtn.title = 'گزارش این بازیکن';
     reportBtn.addEventListener('click', () => {
       send({ type: 'report', target: entry.seat, reason: 'گزارش از چت میز' });
@@ -322,15 +214,15 @@ function appendChat(node) {
   log.scrollTop = log.scrollHeight;
 }
 
-function showGift(toSeat, emoji, fromName) {
+function showGift(toSeat, giftID, fromName) {
   const seatEl = $('seat' + displaySeat(toSeat));
   if (!seatEl) return;
   const float = document.createElement('span');
   float.className = 'gift-float';
-  float.textContent = emoji;
+  float.innerHTML = giftIcon(giftID);
   seatEl.appendChild(float);
   setTimeout(() => float.remove(), 2000);
-  appendChat(systemLineEl(`${fromName} به ${nameFor(toSeat)} هدیه داد ${emoji}`));
+  appendChat(systemLineEl(`${fromName} به ${nameFor(toSeat)} هدیه داد · ${stickerName(giftID)}`));
 }
 
 function sendGiftTo(seat, gift) {
@@ -381,7 +273,7 @@ function renderPlayersRow() {
     if (!p || p.isBot || p.seat === mySeat) continue;
     const chip = document.createElement('span');
     chip.className = 'player-chip';
-    chip.textContent = p.name + (mutedSeats.has(p.seat) ? ' 🔇' : '');
+    chip.textContent = faNum(p.name) + (mutedSeats.has(p.seat) ? ' (بی‌صدا)' : '');
     chip.title = armedGift ? 'بزن تا هدیه را بفرستی' : p.name;
     chip.addEventListener('click', () => {
       if (!armedGift) return;
@@ -401,7 +293,7 @@ function renderPlayersRow() {
       const muteBtn = document.createElement('button');
       muteBtn.type = 'button';
       muteBtn.className = 'mini';
-      muteBtn.textContent = mutedSeats.has(p.seat) ? '🔊 رفع بی‌صدا' : '🔇 بی‌صدا';
+      muteBtn.textContent = mutedSeats.has(p.seat) ? 'رفع بی‌صدا' : 'بی‌صدا';
       muteBtn.addEventListener('click', () => {
         send({ type: 'hostMute', target: p.seat, muted: !mutedSeats.has(p.seat) });
       });
@@ -435,15 +327,15 @@ function nameFor(seat) {
   if (!state) return '';
   const p = state.players[seat];
   if (!p) return '';
-  let name = p.name;
+  let name = faNum(p.name);
   if (seat === mySeat) name = 'شما';
   else if (teamOf(seat) === teamOf(mySeat)) name += ' — هم‌تیمی';
   if (!p.isBot && !p.connected) name += ' (قطع شده)';
-  if (state.game === 'hokm' && state.ruler === seat) name += ' 👑 حاکم';
+  if (state.game === 'hokm' && state.ruler === seat) name += ' حاکم';
   return name;
 }
 
-const FELT_CLASSES = ['felt-blue', 'felt-emerald', 'felt-crimson', 'felt-midnight', 'felt-gold'];
+const FELT_CLASSES = ['felt-royal','felt-diamond','felt-blue', 'felt-emerald', 'felt-crimson', 'felt-midnight', 'felt-gold'];
 
 function setFelt() {
   const felt = $('felt');
@@ -487,7 +379,7 @@ function render() {
   document.body.classList.toggle('mode-silent', silent);
   document.body.classList.toggle('mode-voice', !silent);
   const modeBadge = $('modeBadge');
-  if (modeBadge) modeBadge.textContent = silent ? 'میز سکوت 🤫' : 'میز ویس‌چت 🎙️';
+  if (modeBadge) modeBadge.textContent = silent ? 'میز سکوت' : 'میز ویس‌چت ';
 
   // Scores.
   const myTeam = teamOf(mySeat);
@@ -544,7 +436,7 @@ function render() {
     $('seat' + d).classList.toggle('bot', Boolean(p?.isBot));
     const nameEl = $('seatName' + d);
     if (nameEl) {
-      nameEl.textContent = p?.isBot ? p.name.split(' · ')[0] : nameFor(seat).replace(/ 👑 حاکم$/, '');
+      nameEl.textContent = p?.isBot ? p.name.split(' · ')[0] : nameFor(seat).replace(/ حاکم$/, '');
       nameEl.title = nameFor(seat);
     }
     const infoEl = $('info' + d);
@@ -553,9 +445,8 @@ function render() {
     const avatarEl = $('avatar' + d);
     if (avatarEl) {
       avatarEl.innerHTML = '';
-      const span = document.createElement('span');
-      span.textContent = avatarFor(p, nameFor(seat));
-      avatarEl.appendChild(span);
+      avatarEl.dataset.look=p?.avatar||'avatar-classic';
+      avatarEl.classList.toggle('vip',!!p?.vip);
       const equippedAvatar = seat === mySeat && s.cosmetics && s.cosmetics.avatar
         && s.cosmetics.avatar !== 'avatar-classic';
       avatarEl.classList.toggle('avatar-equipped', Boolean(equippedAvatar));
@@ -570,7 +461,7 @@ function render() {
     }
     const levelEl = $('level' + d);
     if (levelEl) {
-      levelEl.textContent = p && typeof p.level === 'number' ? `★ ${faNum(p.level)}` : '';
+      levelEl.textContent = p && typeof p.level === 'number' ? `سطح ${faNum(p.level)}` : '';
     }
     const micBtn = $('mic' + d);
     if (micBtn) micBtn.classList.toggle('peer-muted', myMutedPeers.has(seat));
@@ -696,9 +587,8 @@ function renderWaiting() {
       plate.className = 'waiting-plate' + (p ? '' : ' empty');
       const av = document.createElement('div');
       av.className = 'plate-avatar';
-      const avSpan = document.createElement('span');
-      avSpan.textContent = p ? avatarFor(p, nameFor(seat)) : '؟';
-      av.appendChild(avSpan);
+      if(p){av.dataset.look=p.avatar||'avatar-classic';av.dataset.seat=d}
+      else av.textContent='؟';
       plate.appendChild(av);
       const name = document.createElement('div');
       name.className = 'waiting-name';
@@ -711,8 +601,14 @@ function renderWaiting() {
       if (coins === null && p && p.isBot && typeof state.entryFee === 'number') {
         coins = state.entryFee;
       }
-      const level = p && typeof p.level === 'number' ? `★ ${faNum(p.level)}` : '';
-      meta.textContent = p ? `${level}${level && coins !== null ? ' • ' : ''}${coins !== null ? `🪙 ${faNum(coins)}` : ''}` : '';
+      const level = p && typeof p.level === 'number' ? `سطح ${faNum(p.level)}` : '';
+      meta.textContent = p?.isBot ? p.name.split(' · ')[1] || level : level;
+      if (p && coins !== null && !p.isBot) {
+        const wallet = document.createElement('span');
+        wallet.className = 'waiting-coin';
+        wallet.textContent = faNum(coins);
+        meta.appendChild(wallet);
+      }
       plate.appendChild(meta);
       plates.appendChild(plate);
     }
@@ -876,6 +772,9 @@ function renderOverlay() {
     }
   }
   if (!finished) html += `<p>دست بعد تا <span id="nextIn">…</span> ثانیهٔ دیگر شروع می‌شود.</p>`;
+  if(overlay.classList.contains('hidden')&&finished&&s.matchWinnerTeam===myTeam){
+    celebrate(true);playTableSound('win');
+  }
   card.innerHTML = html;
   const person = card.querySelector('[data-person]');
   if (person) person.textContent = personName;
@@ -947,13 +846,18 @@ function updateCountdowns() {
       const acting = state.currentPlayer !== null && state.currentPlayer !== undefined
         && displaySeat(state.currentPlayer) === d;
       const own = acting && Boolean(state.turnDeadline);
-      // The avatar clips its own overflow, so the ring hangs on the wrapper.
+      // Seconds in text and a clock-synchronised, composited stroke on the active portrait.
       const ringEl = av.parentElement || av;
       ringEl.classList.toggle('with-ring', own);
-      if (own) {
-        const left = Math.max(0, state.turnDeadline - now);
-        ringEl.style.setProperty('--left', String(Math.min(1, left / (state.turnDuration || 30000))));
-        ringEl.style.setProperty('--ring-dur', `${Math.max(1, Math.ceil(left / 1000))}s`);
+      if(!own){ringEl.querySelector('.turn-clock')?.remove();delete ringEl.dataset.deadline;}
+      else if(ringEl.dataset.deadline!==String(state.turnDeadline)){
+        ringEl.dataset.deadline=state.turnDeadline;
+        ringEl.querySelector('.turn-clock')?.remove();
+        ringEl.insertAdjacentHTML('beforeend','<svg class="turn-clock" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" pathLength="100"/></svg>');
+        const left=Math.max(0,state.turnDeadline-now);
+        const start=100-100*Math.min(1,left/(state.turnDuration||30000));
+        ringEl.querySelector('.turn-clock circle').animate(
+          [{strokeDashoffset:String(start)},{strokeDashoffset:'100'}],{duration:left,fill:'forwards'});
       }
     }
   }
@@ -1043,6 +947,7 @@ function openStickerDrawer() {
   closeGiftDrawer();
   closeSettingsPanel();
   closeSocialPanel();
+  resetStickerOffer();
   renderStickers();
   $('stickerBackdrop').hidden = false;
   $('stickerDrawer').hidden = false;
@@ -1068,9 +973,10 @@ function renderStickers() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'sticker-btn';
-    btn.textContent = emoji;
+    btn.innerHTML=giftIcon(emoji);
+    btn.setAttribute('aria-label',stickerName(emoji));
     btn.addEventListener('click', () => {
-      send({ type: 'chat', text: emoji });
+      send({ type: 'chat', text: '[نشان '+emoji+']' });
       closeStickerDrawer();
       setStatus('شکلک فرستاده شد.');
     });
@@ -1083,11 +989,12 @@ function renderStickers() {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'sticker-btn';
-      btn.textContent = emoji;
+      btn.innerHTML=giftIcon(emoji);
+    btn.setAttribute('aria-label',stickerName(emoji));
       btn.addEventListener('click', () => {
-        send({ type: 'chat', text: emoji });
+        send({ type: 'chat', text: '[نشان '+emoji+']' });
         closeStickerDrawer();
-        setStatus('شکلک VIP فرستاده شد.');
+        setStatus('شکلک ویژه فرستاده شد.');
       });
       vipEl.appendChild(btn);
     }
@@ -1100,6 +1007,7 @@ function updateStickerVip() {
   if (!wrap) return;
   // VIP row shows only while the player's sticker pack is unexpired.
   wrap.hidden = !(vipStickersUntil() > Date.now());
+  $('stickerOffer').hidden = !wrap.hidden;
   const bal = $('stickerBalance');
   if (bal) {
     const coins = myCoins();
@@ -1173,14 +1081,14 @@ function renderGiftTabs() {
     btn.className = 'gift-item';
     btn.dataset.gift = item.id;
     const emoji = document.createElement('span');
-    emoji.textContent = item.emoji;
+    emoji.innerHTML = giftIcon(item.id);
     btn.appendChild(emoji);
     const name = document.createElement('small');
     name.textContent = item.fa;
     btn.appendChild(name);
     const price = document.createElement('span');
     price.className = 'gift-price' + (item.price === 0 ? ' free' : '');
-    price.textContent = item.price === 0 ? 'رایگان' : `🪙 ${faNum(item.price)}`;
+    price.textContent = item.price === 0 ? 'رایگان' : `${faNum(item.price)}`;
     btn.appendChild(price);
     if (item.price > 0 && coins !== null && coins < item.price) {
       btn.disabled = true;
@@ -1200,12 +1108,12 @@ function openPlayerActions(seat) {
   if (!modal) return;
   $('paName').textContent = nameFor(seat);
   const muteBtn = $('paMute');
-  muteBtn.textContent = myMutedPeers.has(seat) ? '🔊 صدایش را باز کن' : '🔇 بی‌صدا برای من';
+  muteBtn.textContent = myMutedPeers.has(seat) ? 'صدایش را باز کن' : 'بی‌صدا برای من';
   const blockBtn = $('paBlock');
-  blockBtn.textContent = blockedSeats.has(seat) ? 'رفع بلاک' : '🚫 بلاک';
+  blockBtn.textContent = blockedSeats.has(seat) ? 'رفع بلاک' : 'بلاک';
   const hostBtn = $('paHostMute');
   hostBtn.hidden = !amHost;
-  hostBtn.textContent = mutedSeats.has(seat) ? '🔊 رفع بی‌صدا توسط میزبان' : '🔇 بی‌صدا کردن توسط میزبان';
+  hostBtn.textContent = mutedSeats.has(seat) ? 'رفع بی‌صدا توسط میزبان' : 'بی‌صدا کردن توسط میزبان';
   modal.hidden = false;
 }
 function closePlayerActions() {
@@ -1265,6 +1173,16 @@ function connect() {
       localStorage.setItem(`pasur-token-${roomId}`, token);
       setFelt();
       if (voice.active) send({ type: 'voiceReady', ready: true });
+    } else if (msg.type === 'profile' && msg.profile && state) {
+      const me = state.players[mySeat];
+      if (me) me.coins = msg.profile.coins;
+      state.vipStickersUntil = msg.profile.shop.vipStickersUntil;
+      updateStickerVip();
+      if(me) $('coins0').textContent = faNum(me.coins);
+    } else if (msg.type === 'shopResult' && msg.bought) {
+      resetStickerOffer();
+      celebrate();
+      playTableSound('win');
     } else if (msg.type === 'state') {
       awaitingAction = false;
       state = msg;
@@ -1284,7 +1202,7 @@ function connect() {
       for (const m of msg.messages || []) appendChat(chatLineEl(m));
     } else if (msg.type === 'gift') {
       const fromName = msg.from === mySeat ? 'شما' : state?.players[msg.from]?.name || 'بازیکن';
-      showGift(msg.to, msg.emoji || giftEmojiFor(msg.giftId), fromName);
+      showGift(msg.to, msg.giftId, fromName);
     } else if (msg.type === 'moderation') {
       const targetName = msg.seat === mySeat ? 'شما' : state?.players[msg.seat]?.name || 'بازیکن';
       appendChat(systemLineEl(
@@ -1307,6 +1225,7 @@ function connect() {
       }
     } else if (msg.type === 'error') {
       awaitingAction = false;
+      if ($('stickerAccept').disabled) resetStickerOffer(msg.message);
       errorText = msg.message;
       if (!joined) $('felt').inert = true;
       updateCountdowns();
@@ -1380,7 +1299,7 @@ let selfMuted = false;
 function toggleSelfMute() {
   selfMuted = !selfMuted;
   voice.setSelfMuted(selfMuted);
-  $('selfMuteBtn').textContent = selfMuted ? '🔊 رفع بی‌صدایی خودم' : '🔇 بی‌صدا کردن خودم';
+  $('selfMuteBtn').textContent = selfMuted ? 'رفع بی‌صدایی خودم' : 'بی‌صدا کردن خودم';
   if (selfMuted) setPtt(false);
 }
 $('voiceBtn').addEventListener('click', async () => {
@@ -1394,7 +1313,7 @@ $('voiceBtn').addEventListener('click', async () => {
     voice.disable();
     voicePeers.clear();
     send({ type: 'voiceReady', ready: false });
-    btn.textContent = '🎙️ روشن کردن صدا';
+    btn.textContent = 'روشن کردن صدا';
     $('pttBtn').disabled = true;
     $('selfMuteBtn').disabled = true;
     return;
@@ -1410,7 +1329,7 @@ $('voiceBtn').addEventListener('click', async () => {
     voice.disable();
     return;
   }
-  btn.textContent = '🎙️ خاموش کردن صدا';
+  btn.textContent = 'خاموش کردن صدا';
   $('pttBtn').disabled = false;
   $('selfMuteBtn').disabled = false;
   $('voiceHint').textContent = 'دکمهٔ «نگه دار» را نگه دار تا حرف بزنی؛ بقیه صدایت را می‌شنوند.';
@@ -1422,7 +1341,7 @@ const setPtt = (on) => {
   on = Boolean(on && voice.active && !selfMuted && !mutedSeats.has(mySeat));
   voice.setTalking(on);
   pttBtn.classList.toggle('talking', on);
-  pttBtn.textContent = on ? '🎙️ در حال حرف زدن…' : 'نگه دار تا حرف بزنی';
+  pttBtn.textContent = on ? 'در حال حرف زدن…' : 'نگه دار تا حرف بزنی';
 };
 pttBtn.addEventListener('pointerdown', (ev) => {
   if (ev.button !== 0) return;
@@ -1450,7 +1369,7 @@ $('selfMuteBtn').addEventListener('click', toggleSelfMute);
 document.querySelectorAll('#giftRow button[data-gift]').forEach((btn) => {
   btn.addEventListener('click', () => {
     const giftId = btn.dataset.gift;
-    const gift = GIFTS.find((g) => g.id === giftId) || { id: giftId, emoji: '🎁', fa: giftId, price: 0 };
+    const gift = GIFTS.find((g) => g.id === giftId) || { id: giftId, fa: giftId, price: 0 };
     armGift({ ...gift, price: 0 });
   });
 });
@@ -1543,6 +1462,7 @@ function closeSocialPanel() {
 }
 
 function wireCornerControls() {
+  wireTableArt();
   mountAppearance($('appearanceBtn'));
   const musicToggle = $('musicToggle');
   const sfxToggle = $('sfxToggle');
@@ -1591,8 +1511,21 @@ $('stickerBtn').addEventListener('click', openStickerDrawer);
 $('stickerClose').addEventListener('click', closeStickerDrawer);
 $('stickerClose2').addEventListener('click', closeStickerDrawer);
 $('stickerBackdrop').addEventListener('click', closeStickerDrawer);
+function resetStickerOffer(reason='') {
+  $('stickerBuyBtn').hidden=false;
+  $('stickerAccept').disabled=false;
+  $('stickerConfirm').hidden=true;
+  $('stickerNote').textContent=reason;
+}
 $('stickerBuyBtn').addEventListener('click', () => {
-  setStatus('بستهٔ شکلک VIP (۱۰۰۰ سکه، ۷ روز) را از فروشگاه در صفحهٔ پروفایل بخرید.');
+  if(myCoins()<1000)return resetStickerOffer('سکهٔ کافی ندارید.');
+  $('stickerBuyBtn').hidden=true;
+  $('stickerConfirm').hidden=false;
+});
+$('stickerCancel').addEventListener('click',()=>resetStickerOffer());
+$('stickerAccept').addEventListener('click',()=>{
+  $('stickerAccept').disabled=true;
+  send({type:'shopBuy',itemId:'sticker-vip-7'});
 });
 $('giftBtn').addEventListener('click', () => openGiftDrawer(null));
 $('giftClose').addEventListener('click', closeGiftDrawer);

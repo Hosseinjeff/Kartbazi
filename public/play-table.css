@@ -1,3 +1,4 @@
+@font-face{font-family:Vazirmatn;font-weight:100 900;font-display:swap;src:url("fonts/Vazirmatn-wght.woff2") format("woff2")}
 /* Game-only composition. All measurements are relative to the safe playable
    area. --u is one hundredth of a full fan, --v scales the three other hands. */
 body.game-page {
@@ -14,7 +15,7 @@ body.game-page::before, body.game-page::after { display: none; }
   --rim: 1.5px solid transparent;
   --enamel: var(--wine) padding-box,var(--gilt) border-box;
   --ink-back: var(--back-ink,#182b4f);
-  position: relative; display: block; width: min(100%,165dvh); height: 100%; padding: 0;
+  position: relative; display: block; width: 100%; height: 100%; padding: 0;
   min-height: 0; margin: 0 auto; border: 0; max-width: none; border-radius: 0;
   isolation: isolate; container: arena / size; overflow: clip;
   background: radial-gradient(ellipse at 50% 11%, #680824 0%, transparent 55%),
@@ -27,8 +28,8 @@ body.game-page::before, body.game-page::after { display: none; }
   --u: min(1cqw, .555cqh); --v: min(1cqw, .495cqh);
   --p: min(20.3cqw, 9.9cqh); --rail: 16cqw; --play-y: 44.6cqh;
   --top: 9.5cqh; --edge: 13cqw; --apex: 83.3cqh;
-  --tile: clamp(32px, min(10.2cqw, 5cqh), 53px);
-  --tile-gap: clamp(4px,.9cqh,9px); --tool-y: 10.1cqh;
+  --tile: clamp(30px, min(10.2cqw, 4.65cqh), 53px);
+  --tile-gap: clamp(3px,.65cqh,8px); --tool-y: 9.8cqh;
   --size: clamp(11px, min(3.35cqw,1.77cqh), 18px);
   --plate-w: min(31.3cqw, 19.5cqh, 198px); --plate-h: clamp(36px,6.35cqh,73px);
 }
@@ -223,7 +224,7 @@ body[data-surface="felt"] #arena #felt:is(.felt-blue,.felt-emerald,.felt-crimson
 #seat2 .plate-avatar { background-position: 66.667% 0; }
 #seat3 .plate-avatar { background-position: 100% 0; }
 #arena #felt .ruler .plate-avatar-wrap::after {
-  content: '♛'; position: absolute; z-index: 2; top: -.78em; right: -.22em;
+  content: ''; position: absolute; z-index: 2; top: -.78em; right: -.22em;
   font: bold calc(var(--size)*1.95)/1 Georgia,serif; color: #ffcf46; transform: rotate(14deg);
   text-shadow: 0 1px 0 #57240c,1px 0 2px #773608,-1px -1px 0 #fff0a7; pointer-events: none;
 }
@@ -513,3 +514,168 @@ body[data-surface="felt"] #arena #felt:is(.felt-blue,.felt-emerald,.felt-crimson
   #arena #felt #hand0 { --u: min(.97cqw,.79cqh); }
 }
 body[data-motion="off"] #arena #felt * { animation: none; transition: none; }
+
+/* Keep controls and all four grips in separate bands. */
+#arena{width:100%;--treasures:url('royal/treasures.webp')}
+#arena svg.ico,#arena .gift-icon{pointer-events:none;vertical-align:middle;flex-shrink:0}
+#arena #cornerRail button .ico,#arena #tableMenuBtn .ico{width:62%;height:62%}
+#arena #tableMenu :is(button,a){display:flex;align-items:center;gap:10px}
+#arena #tableMenu .ico{color:#ffd780}
+#arena #settingsPanel{width:min(76%,310px);gap:9px;max-height:65%;overscroll-behavior:contain;scrollbar-width:thin}
+#arena #settingsPanel .sound-slide,#arena #settingsPanel .sound-song{display:flex;align-items:center;justify-content:space-between;gap:8px;line-height:1.7}
+#arena #settingsPanel .sound-song{display:grid;width:100%;grid-template-columns:1fr}
+#arena #settingsPanel .sound-song select{font:inherit;min-width:0;width:100%;border:1px solid #b97940;background:#3b0915;color:#ffe8b2;border-radius:8px;padding:7px}
+#arena #settingsPanel input[type=range]{width:48%;padding:0;height:31px;accent-color:#ffcd52}
+#arena #settingsPanel input{accent-color:#ffbf4c}
+#arena #felt #hand0[data-count="1"],#arena #felt #cards2[data-count="1"]{--thumb-x:-22}
+#arena #felt .seat .plate{border-radius:100px;--plate-w:min(28cqw,20cqh,202px);padding:3px 5px;top:72.7%;--plate-h:clamp(34px,5.9cqh,66px)}
+#arena #felt #seat0 .plate{bottom:auto;left:var(--offset);top:72.7%}
+#arena #felt #seat2 .plate{top:10.9%}
+#arena #felt #seat1 .plate{right:2.4%}
+#arena #felt #seat3 .plate{left:2.4%}
+#arena #felt .seat .plate .plate-avatar-wrap{width:min(36%,calc(var(--plate-h)*.77))}
+#arena #felt .plate .plate-avatar,#arena #felt #seat0 .plate .plate-avatar,#arena #waitingOverlay .plate-avatar[data-seat]{
+  border-radius:50%;font-size:0;border:1px solid #ffcc65;background-image:var(--treasures);background-size:453% 453%;background-position:var(--px,1.9%) 1.75%;
+}
+#seat1,.plate-avatar[data-seat="1"]{--px:33.95%}#seat2,.plate-avatar[data-seat="2"]{--px:66.05%}#seat3,.plate-avatar[data-seat="3"]{--px:98.15%}
+#arena .plate-avatar[data-look="avatar-crown"]{--px:1.9%}
+#arena .plate-avatar[data-look="avatar-royal"]{--px:33.95%}
+#arena .plate-avatar[data-look="avatar-fox"]{--px:98.15%}
+#arena .plate-avatar[data-look="avatar-lion"]{--px:66.05%}
+#arena #felt .plate .plate-avatar.vip,#arena #felt .plate .plate-avatar[data-look="avatar-crown"]{outline:2px solid #ffdf78;box-shadow:0 0 14px #ffc043}
+#arena #felt .plate .plate-meta .plate-coins:before,.gift-price:not(.free):before,#arena .drawer-balance:before,.coin-shower{
+ content:'';display:inline-block;width:1.2em;vertical-align:middle;aspect-ratio:1;background:url('royal/treasures.webp') 0 66.666%/400% 400%;border-radius:50%;
+ mask-image:radial-gradient(closest-side,#000 80%,transparent 100%);margin-left:2px;
+}
+.coin-shower{position:fixed;z-index:90;pointer-events:none;left:calc(50% - 18px);top:46%;width:36px}
+#arena #felt .seat.active-turn .plate{
+  background:linear-gradient(125deg,#ae2237,#63091f) padding-box,linear-gradient(105deg,#fb9021,#fff8aa,#ffbc3e) border-box;
+  box-shadow:0 0 0 1.5px #fff5a5,0 0 12px #ffb93488,inset 0 -3px 10px #591019aa;
+}
+#arena #felt .seat.active-turn .plate::before{content:'';display:block;position:absolute;bottom:calc(100% + 3px);right:calc(50% - 6px);width:12px;height:6px;clip-path:polygon(0 0,100% 0,50% 100%);background:#fff4a5}
+#arena #felt #seat2.active-turn .plate::before{bottom:auto;top:calc(100% + 3px);transform:rotate(180deg)}
+#arena #felt .plate-avatar-wrap.with-ring::before{display:none}
+#arena #felt .turn-clock,#arena #felt .active-turn .plate-avatar-wrap:not(.with-ring):before{
+ content:'';position:absolute;inset:-3px;width:calc(100% + 6px);height:calc(100% + 6px);pointer-events:none;display:block;
+}
+#arena #felt .turn-clock{z-index:2;transform:rotate(-90deg);overflow:visible}
+#arena .turn-clock circle{stroke:#ffe876;stroke-width:3;stroke-dasharray:100;stroke-linecap:round;fill:none}
+#arena #felt .active-turn .plate-avatar-wrap:not(.with-ring):before{border:2px solid #ffec9d;border-bottom-color:transparent;border-radius:50%;box-sizing:border-box;animation:turn-lit 3s linear infinite}
+@keyframes turn-lit{to{transform:rotate(360deg)}}
+#arena #felt .seat.ruler .plate-avatar-wrap:after{
+  content:'';position:absolute;top:-28%;right:-23%;width:55%;aspect-ratio:1;
+  background:var(--treasures) 100% 33.333%/400% 400%;clip-path:polygon(1% 25%,26% 31%,50% 0,74% 32%,99% 24%,94% 92%,7% 92%);
+}
+#arena #felt #seat2.ruler .plate-avatar-wrap:after{right:-31%;top:0}
+#arena #felt .plate .plate-gift{width:clamp(20px,3.1cqh,32px);top:-6px;left:-4px}
+#arena #felt #seat2 .plate .plate-gift{top:0}
+#arena #felt #seat3 .plate .plate-gift{right:-4px;left:auto}
+#arena #felt #seat0 .plate .plate-gift{left:-4px}
+#arena #felt .plate .plate-mic{width:clamp(18px,3cqh,28px);top:auto;bottom:-5px;right:-7px;left:auto;color:#ffeab7}
+#arena #felt .plate .plate-mic.peer-muted{color:#ff635a}
+#arena #felt :is(#trickCounter,#teamUs){left:calc(var(--rail) + var(--welt));top:45.4%}
+#arena #felt .inlay{background:url('table-art/grain.svg') repeat;opacity:.82}
+#arena #felt .inlay span{opacity:.18}
+#arena #felt .plate .plate-lines{padding-inline:0 3px}
+#arena #felt .plate .seat-name{font-size:max(12px,var(--size))}
+#arena #felt .plate .plate-meta{font-size:12px;line-height:1.28;gap:1px}
+#arena #felt .seat .plate-gift .ico{display:none}
+#arena #felt .plate .plate-meta .plate-coins:not(:empty)~.plate-level{display:none}
+#arena #felt .gift-float svg{width:1em;vertical-align:middle}
+#arena .gift-icon{font-size:32px}
+#arena .gift-item .gift-icon{width:1.2em;height:1.2em}
+#arena .chat-msg .gift-icon{font-size:30px}
+#arena #felt .card-back,#arena .packet,#arena .card .reverse{border-color:#fff9ed;box-shadow:0 0 1px 1px #1f040c4a,0 2px 4px #1607085c}
+#arena #felt #hand0 .card:not(.disabled) .paper{box-shadow:inset 0 0 0 .7px #2e1b163d,inset 0 1px #fffef1}
+#arena #felt #hand0 .card.legal .paper{box-shadow:inset 0 2px #ffde80,inset 0 0 0 .55px #3d190f55}
+#arena #felt #hand0 .card.selected{--up:-15%}
+#arena #felt .hand-hint{white-space:nowrap}
+#arena #felt .seat #handHint{top:69.6%}
+#arena #felt #seat0 .plate,#arena #felt #seat1 .plate,#arena #felt #seat3 .plate{z-index:5}
+#arena #felt .seat .plate:has(.plate-level:not(:empty)) .plate-meta .plate-level{display:none}
+#arena #felt .seat .plate:has(.plate-level:not(:empty)) .plate-meta .plate-coins{direction:ltr}
+#arena #felt #trick .played .card{box-shadow:0 4px 6px #001b1380,0 0 1px #160318}
+#arena .overlay-card{max-height:min(80dvh,650px);overflow:auto;border-radius:18px;text-align:center}
+#arena .overlay-card .primary,#arena #waitingOverlay #waitingStart,#arena #felt .action-bar .primary{
+  color:#521207;text-shadow:0 1px #ffe795;background:linear-gradient(#fff1a9,#ffc853 37%,#f2a82e 80%,#ffcf66);
+  box-shadow:inset 0 1px #fff8c4,0 3px #9f5019,0 5px 10px #3102087a;border:1px solid #ffda73;border-radius:11px;
+}
+#arena .overlay-card .primary{min-height:44px;min-width:58%;margin-block:12px}
+#arena .overlay-card p{font-size:1rem;line-height:1.8}
+#arena .overlay-card h2{font-weight:900}
+#arena .drawer,#arena .player-actions-card,#arena .chat-pack-card,#arena #socialPanel,#arena #giftDrawer,#arena #stickerDrawer,.appearance-dialog{
+  font-family:Vazirmatn,Tahoma,sans-serif;color:#fff1cd;background:linear-gradient(150deg,#75152b,#360513 72%) padding-box,linear-gradient(135deg,#ffeb96,#b7662d,#ffd778) border-box;border:1px solid transparent;
+  border-radius:17px;box-shadow:0 12px 34px #1c010c85;
+}
+dialog.appearance-dialog{--club-text:#fff0d3;--club-muted:#ebc9b4;--club-gold:#fed673}
+dialog.appearance-dialog .appearance-choice,dialog.appearance-dialog .appearance-options legend,dialog.appearance-dialog .icon-button,dialog.appearance-dialog h2,dialog.appearance-dialog .appearance-grid{color:#ffdfab}
+dialog.appearance-dialog .appearance-choice{background:#370614;border-color:#a76237}
+dialog.appearance-dialog .appearance-choice:has(:checked){background:#83152f;border-color:#ffdd7a}
+[data-card-back=equipped][data-back=back-royal] #arena{--ink-back:#770119}
+[data-card-back=equipped][data-back=back-diamond] #arena{--ink-back:#005069}
+[data-card-back=equipped]:is([data-back=back-royal],[data-back=back-diamond]) #arena #felt :is(.card-back,.reverse,.packet,#deck){
+ border-color:#ffe39a;background-image:url('table-art/back.svg'),radial-gradient(#ffc85955,transparent 54%);
+}
+body[data-surface=felt] #arena #felt:is(.felt-royal,.felt-diamond)::after{
+  background:radial-gradient(ellipse at 50% 45%,var(--rare),#160a19) padding-box,var(--gilt) border-box;box-shadow:inset 0 0 0 2px #ffde8561,inset 0 0 22px #140105;
+}
+.felt-royal{--rare:#b2153a}.felt-diamond{--rare:#13697a}
+body[data-surface=felt] #arena #felt:is(.felt-royal,.felt-diamond) .inlay{
+  border:3px double #f7c6739e;background:url('table-art/grain.svg'),url('table-art/velvet.svg') center/40px;opacity:.44;
+}
+#arena #felt .action-bar #trumpPanel svg{pointer-events:none}
+@container arena (min-aspect-ratio:3/5){
+ #arena #felt .seat .plate{--plate-w:min(27cqw,21.5cqh);--plate-h:5.8cqh}
+ #arena #felt #seat0 .plate{left:var(--offset)}
+ #arena #felt #seat1 .plate{right:5%}#arena #felt #seat3 .plate{left:5%}
+}
+@container arena (min-aspect-ratio:9/10){
+ #arena #felt{--apex:83cqh;--play-y:43cqh}
+ #arena #felt #seat0 .plate{top:72.5%}
+ #arena #felt #seat1 .plate{right:14%}#arena #felt #seat3 .plate{left:14%}
+ #arena #felt .seat .plate{top:70%}
+ #arena #felt #seat2 .plate{top:11%}
+ #arena #felt #hand0{--u:min(.79cqh,.98cqw)}
+ #arena #felt #hand0 .card.selected{--up:-12%}
+ #arena #felt .seat #handHint{top:69.1%}
+}
+@container arena (max-height:560px){
+ #arena #felt .seat .plate{--plate-w:min(29cqw,24cqh);--plate-h:7.8cqh;--size:max(10px,2.4cqh)}
+ #arena #felt .plate .plate-meta{display:none}
+ #arena #felt .plate .seat-name{font-size:max(10px,2.65cqh)}
+ #arena #felt #seat2 .plate{top:11.3%}
+ #arena #felt .seat .plate .plate-gift{top:0;width:18px}
+ #arena #felt .plate .plate-avatar-wrap{width:28%}
+ #arena #felt #seat0 .plate{top:71.3%}
+ #arena #felt #hand0{--u:min(.94cqw,.72cqh)}
+ #arena #felt #hand0 .card.selected{--up:-10%}
+ #arena #felt .seat #handHint{top:68.8%}
+ #arena #felt .seat.active-turn .plate::before{display:none}
+ #arena #felt .seat .plate{top:71.3%}
+ #arena #status:not(:empty){line-height:1.2}
+}
+@container arena (max-height:560px) and (min-aspect-ratio:3/2){
+ #arena #felt #seat0 .plate{left:2%;top:auto;bottom:3%}
+ #arena #felt{--apex:79cqh}
+ #arena #felt #seat1 .plate{right:7%}#arena #felt #seat3 .plate{left:7%}
+}
+/* Keep the corner controls above the side fans on wide and short displays. */
+@container arena (min-aspect-ratio:9/10){
+ #arena #cornerRail #musicBtn{top:var(--tool-y);right:calc(2.4% + var(--tile) + var(--tile-gap))}
+ #arena #cornerRail #settingsBtn{top:var(--tool-y);right:calc(2.4% + 2*(var(--tile) + var(--tile-gap)))}
+ #arena #cornerRail #giftBtn{top:calc(var(--tool-y) + var(--tile) + var(--tile-gap));right:calc(2.4% + 2*(var(--tile) + var(--tile-gap)))}
+ #arena #trumpBadge{left:11%;top:15%}
+}
+@container arena (min-aspect-ratio:13/10){
+ #arena #cornerRail #giftBtn{top:var(--tool-y);right:calc(2.4% + 3*(var(--tile) + var(--tile-gap)))}
+}
+@media(prefers-reduced-motion:reduce){#arena #felt *{animation:none!important;transition:none!important}}
+
+#arena .drawer .drawer-foot .drawer-close{width:auto;padding:0 16px;white-space:nowrap;font-size:15px}
+#arena .drawer .drawer-head button{display:grid;place-items:center}
+#arena .drawer-balance{border:1px solid #ffc86377;background:#27050d;padding:5px 12px;border-radius:20px;direction:ltr;display:inline-flex;gap:6px;align-items:center}
+#arena #stickerOffer button{border-radius:10px;background:var(--enamel);color:#ffecbc;border:var(--rim);padding:7px 13px;font:600 15px Vazirmatn,sans-serif}
+#arena #stickerOffer :is(#stickerBuyBtn,#stickerAccept){background:var(--gilt);color:#4d0a12}
+#arena #waitingOverlay .waiting-meta{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+#arena #waitingOverlay .waiting-coin{display:inline-flex;align-items:center;gap:2px;direction:ltr;white-space:nowrap}
+#arena #waitingOverlay .waiting-coin:before{content:'';display:inline-block;width:1.2em;aspect-ratio:1;background:var(--treasures) 0 66.666%/400% 400%}
